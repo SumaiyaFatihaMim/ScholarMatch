@@ -14,7 +14,7 @@ export default function OverviewScreen(){
         <h1>Good to see you, {firstName}{"\u00a0"}<span className="wave">✳</span></h1>
         <p>Track live opportunities, matched researchers from Scholar/OpenAlex, and outreach progress in one place.</p>
       </div>
-      <button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Find your fit <ArrowRight size={17}/></button>
+      <button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Discover Professor <ArrowRight size={17}/></button>
     </div>
 
     <div className="metrics-grid">

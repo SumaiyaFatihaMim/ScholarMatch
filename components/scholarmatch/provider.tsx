@@ -165,11 +165,13 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     return true;
   };
   const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);notify("Copied to clipboard");}catch{notify("Clipboard unavailable; select and copy the text manually");}};
-  const onSearch=async()=>{
-    if(profSearch.trim().length<3){notify("Enter a research topic of at least 3 characters");return;}
+  const onSearch=async(overrideQuery?:string)=>{
+    const query=(typeof overrideQuery==="string"?overrideQuery:profSearch).trim();
+    if(query.length<3){notify("Enter a research topic of at least 3 characters");return;}
+    if(typeof overrideQuery==="string"&&overrideQuery!==profSearch)setProfSearch(query);
     setResearchLoading(true);setResearchError("");
     try{
-      const response=await fetch(`/api/openalex?q=${encodeURIComponent(profSearch.trim())}`);
+      const response=await fetch(`/api/openalex?q=${encodeURIComponent(query)}`);
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"OpenAlex request failed");
       if(!Array.isArray(data.professors)||!data.professors.length){setResearchError("No authors found. Try a broader research topic.");return;}

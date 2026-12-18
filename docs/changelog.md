@@ -35,6 +35,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Step 4: Dual-layer email finder (Homepage regex + arXiv/Semantic Scholar PDF first-page `pypdf` scan + DuckDuckGo `ddgs` search dorking)
 - [x] `POST /api/scholar` route handler bridging Next.js and `python/scholar_pipeline.py`
 - [x] Integrated Scholar pipeline UI on `/professors` and email/source badges on `/professors`, `/professors/[id]`, and `/outreach`
+- [x] Added global **Discover Professor** CTA across topbar, sidebar, overview, and `/professors` header
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`)
 - [ ] Real Gmail / Microsoft Graph OAuth sending and reply tracking

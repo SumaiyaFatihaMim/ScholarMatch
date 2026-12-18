@@ -31,6 +31,19 @@ export default function ProfessorsScreen(){
     scholarWarnings,scholarDiscoveryMode,scholarProfile,runScholarMatch}=useScholarMatch();
 
   const currentScholarUrl=scholarUrlInput||p.scholarUrl||"";
+  const handleDiscoverProfessor=()=>{
+    if(currentScholarUrl.trim()){
+      void runScholarMatch(currentScholarUrl);
+      return;
+    }
+    const fallbackQuery=(profSearch||p.interests||p.field).trim();
+    if(fallbackQuery.length>=3){
+      void onSearch(fallbackQuery);
+      return;
+    }
+    document.getElementById("scholarUrlInput")?.focus();
+    notify("Enter a Google Scholar URL or research topic to discover professors");
+  };
 
   return <>
     <div className="page-heading">
@@ -40,6 +53,10 @@ export default function ProfessorsScreen(){
         <p>Match via your Google Scholar profile pipeline, search OpenAlex, or add a professor to your list.</p>
       </div>
       <div className="header-actions">
+        <button className="btn btn-primary" disabled={scholarLoading||researchLoading} onClick={handleDiscoverProfessor}>
+          {(scholarLoading||researchLoading)?<RefreshCw size={16} className="spin"/>:<Search size={16}/>}
+          {(scholarLoading||researchLoading)?"Discovering...":"Discover Professor"}
+        </button>
         <button className="btn btn-light" onClick={()=>setAddingProfessor(value=>!value)}><Plus size={16}/> Add a professor</button>
         {liveProfessors.length>0&&<button className="btn btn-light" onClick={()=>{setLiveProfessors([]);notify("Showing live database catalog");}}><RefreshCw size={16}/> Catalog view</button>}
       </div>
@@ -95,7 +112,7 @@ export default function ProfessorsScreen(){
         <label htmlFor="researchQuery">Search live publication authors by research topic (OpenAlex)</label>
         <div className="search-entry">
           <input id="researchQuery" value={profSearch} placeholder="e.g. multilingual NLP, computer vision, bioinformatics" onKeyDown={e=>{if(e.key==="Enter")void onSearch();}} onChange={e=>setProfSearch(e.target.value)}/>
-          <button className="btn btn-primary" disabled={researchLoading} onClick={onSearch}>{researchLoading?<RefreshCw size={16} className="spin"/>:<Search size={16}/>} {researchLoading?"Searching...":"Search OpenAlex"}</button>
+          <button className="btn btn-primary" disabled={researchLoading} onClick={()=>void onSearch()}>{researchLoading?<RefreshCw size={16} className="spin"/>:<Search size={16}/>} {researchLoading?"Searching...":"Search OpenAlex"}</button>
         </div>
         <small>Research authorship confirms publications; always confirm supervision availability on the university website.</small>
       </div>

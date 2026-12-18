@@ -93,7 +93,7 @@ ScholarMatch/
     │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form
     └── scholarmatch/
         ├── account-profile.tsx           # Account name/email & password change forms
-        ├── dashboard-shell.tsx           # Responsive sidebar, top bar, mobile nav, sign-out, sync toast
+        ├── dashboard-shell.tsx           # Responsive sidebar, topbar with Discover Professor CTA, mobile nav, sign-out, sync toast
         ├── provider.tsx                  # Central client state, API sync queue, localStorage/sessionStorage
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config, stages, URL sanitizer, Ring, ScoreBar, Empty
