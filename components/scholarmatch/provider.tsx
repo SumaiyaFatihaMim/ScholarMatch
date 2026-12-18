@@ -28,6 +28,15 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const [liveProfessors,setLiveProfessors]=useState<Professor[]>([]);
   const [researchLoading,setResearchLoading]=useState(false);
   const [researchError,setResearchError]=useState("");
+  const [scholarUrlInput,setScholarUrlInput]=useState("");
+  const [scholarSortMode,setScholarSortMode]=useState<"highest"|"peer">("highest");
+  const [scholarLoading,setScholarLoading]=useState(false);
+  const [scholarError,setScholarError]=useState("");
+  const [scholarWarnings,setScholarWarnings]=useState<string[]>([]);
+  const [scholarDiscoveryMode,setScholarDiscoveryMode]=useState("");
+  const [scholarProfile,setScholarProfile]=useState<{id:string;name:string;affiliation:string;h_index:number;interests:string[];verified_domain:string;homepage:string;scholar_url:string}|null>(null);
+  const [oppsLoading,setOppsLoading]=useState(false);
+  const [oppsError,setOppsError]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [cvText,setCvText]=useState("");
   const [extracting,setExtracting]=useState(false);
@@ -121,7 +130,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const notify=useCallback((message:string)=>{setToast(message);window.setTimeout(()=>setToast(""),3500);},[]);
   const navigate=(next:View)=>{setMobileMenu(false);setActiveOpportunity(null);router.push(VIEW_PATHS[next]);window.scrollTo({top:0,behavior:"smooth"});};
   const setProfile=(patch:Partial<Profile>)=>setStore(s=>({...s,profile:{...s.profile,...patch}}));
-  const reset=()=>{if(window.confirm("Reset profile, tracker and outreach drafts to the example?")){setStore({...initialStore,profile:{...initialProfile,name:userName,email:userEmail}});setLiveProfessors([]);notify("Demo data reset");}};
+  const reset=()=>{if(window.confirm("Reset your profile, tracker and outreach drafts?")){setStore({...initialStore,profile:{...initialProfile,name:userName,email:userEmail}});setLiveProfessors([]);setScholarProfile(null);notify("Workspace reset");}};
   const p=store.profile;
   const strength=profileStrength(p);
   const matchList=useMemo(()=>opportunityCatalog.map(o=>({...o,fit:scoreOpportunity(p,o)})).sort((a,b)=>b.fit.score-a.fit.score),[p,opportunityCatalog]);
@@ -168,6 +177,79 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       notify(`${data.professors.length} research authors found via OpenAlex`);
     }catch(e){setResearchError(e instanceof Error?e.message:"Research search unavailable");}finally{setResearchLoading(false);}
   };
+  const runScholarMatch=async(overrideUrl?:string)=>{
+    const target=(overrideUrl??(scholarUrlInput||store.profile.scholarUrl||"")).trim();
+    if(!target){notify("Paste your Google Scholar profile URL first");return;}
+    setScholarLoading(true);setScholarError("");setScholarWarnings([]);
+    try{
+      const response=await fetch("/api/scholar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarUrl:target,mode:"match",sortMode:scholarSortMode,limit:12})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Scholar pipeline failed");
+      if(data.userProfile){
+        setScholarProfile(data.userProfile);
+        setProfile({
+          scholarUrl:data.userProfile.scholar_url||target,
+          affiliation:data.userProfile.affiliation||store.profile.affiliation,
+          hIndex:typeof data.userProfile.h_index==="number"?data.userProfile.h_index:store.profile.hIndex,
+          interests:store.profile.interests||((data.userProfile.interests||[]).join(", ")),
+          university:store.profile.university||data.userProfile.affiliation||"",
+        });
+      }
+      setScholarDiscoveryMode(data.discoveryMode||"");
+      setScholarWarnings(Array.isArray(data.warnings)?data.warnings:[]);
+      if(Array.isArray(data.professors)&&data.professors.length){
+        setLiveProfessors(data.professors);
+        notify(`${data.professors.length} matched researchers found`);
+      }else{
+        setScholarError("No verified-domain candidates matched your Scholar interest tags.");
+      }
+    }catch(e){
+      setScholarError(e instanceof Error?e.message:"Could not run the Google Scholar pipeline");
+    }finally{
+      setScholarLoading(false);
+    }
+  };
+  const importScholarProfile=async(overrideUrl:string)=>{
+    const target=overrideUrl.trim();
+    if(!target){notify("Enter a Google Scholar profile URL");return;}
+    setScholarLoading(true);setScholarError("");
+    try{
+      const response=await fetch("/api/scholar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarUrl:target,mode:"profile"})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Could not parse Google Scholar profile");
+      if(data.userProfile){
+        setScholarProfile(data.userProfile);
+        setProfile({
+          scholarUrl:data.userProfile.scholar_url||target,
+          affiliation:data.userProfile.affiliation||"",
+          university:store.profile.university||data.userProfile.affiliation||"",
+          hIndex:typeof data.userProfile.h_index==="number"?data.userProfile.h_index:0,
+          interests:(data.userProfile.interests||[]).join(", "),
+        });
+        notify(`Imported Scholar profile for ${data.userProfile.name}`);
+      }
+    }catch(e){
+      setScholarError(e instanceof Error?e.message:"Could not import Google Scholar profile");
+    }finally{
+      setScholarLoading(false);
+    }
+  };
+  const refreshLiveOpportunities=async()=>{
+    setOppsLoading(true);setOppsError("");
+    try{
+      const response=await fetch("/api/opportunities/discover?sync=1");
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Could not fetch live opportunities");
+      if(Array.isArray(data.opportunities)){
+        setOpportunityCatalog(data.opportunities);
+        notify(`Synced ${data.opportunities.length} live EURAXESS listings`);
+      }
+    }catch(e){
+      setOppsError(e instanceof Error?e.message:"Live opportunity sync failed");
+    }finally{
+      setOppsLoading(false);
+    }
+  };
   const doBasicExtract=async()=>{
     let text=cvText.trim();
     if(file&&/\.(txt|md)$/i.test(file.name))text=(await file.text()).slice(0,100000);
@@ -200,9 +282,12 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     opportunities:opportunityCatalog,sampleProfessors:professorCatalog,
     oppQuery,setOppQuery,country,setCountry,fundedOnly,setFundedOnly,
     profSearch,setProfSearch,liveProfessors,setLiveProfessors,researchLoading,researchError,
+    scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,scholarWarnings,scholarDiscoveryMode,scholarProfile,
+    oppsLoading,oppsError,
     file,setFile,cvText,setCvText,extracting,activeOpportunity,setActiveOpportunity,
     notify,navigate,setProfile,reset,p,strength,matchList,eligible,strong,actions,
     professors,ranked,shownOpp,countries,addTracked,addRecipient,addCustomProfessor,copy,onSearch,
+    runScholarMatch,importScholarProfile,refreshLiveOpportunities,
     doBasicExtract,doAIExtract,exportData,profileFields};
 }
 type StateValue=ReturnType<typeof useStateValue>;

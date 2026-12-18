@@ -19,9 +19,9 @@ function validOpportunity(value:unknown):value is Opportunity{
 function validProfessor(value:unknown):value is Professor{
   if(!isRecord(value))return false;
   return typeof value.id==="string"&&value.id.length<=500&&typeof value.name==="string"&&value.name.length<=200
-    &&typeof value.institution==="string"&&value.institution.length<=200&&typeof value.country==="string"&&value.country.length<=100
+    &&typeof value.institution==="string"&&value.institution.length<=300&&typeof value.country==="string"&&value.country.length<=100
     &&isStringList(value.topics)&&typeof value.paper==="string"&&value.paper.length<=1000&&typeof value.url==="string"&&value.url.length<=1000
-    &&(value.source==="sample"||value.source==="openalex")&&value.accepting==="Unknown";
+    &&(value.source==="sample"||value.source==="openalex"||value.source==="scholar"||value.source==="curated")&&value.accepting==="Unknown";
 }
 
 export async function GET(){

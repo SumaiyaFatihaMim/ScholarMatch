@@ -17,6 +17,9 @@ ScholarMatch/
 ├── next.config.ts                        # Legacy /dashboard/* permanent redirects + allowedDevOrigins
 ├── package.json                          # Next.js 16, React 19, pg, mammoth, lucide-react, TypeScript
 ├── tsconfig.json                         # Path alias @/* -> ./*
+├── python/
+│   ├── requirements.txt                  # beautifulsoup4, requests, pypdf, ddgs, lxml
+│   └── scholar_pipeline.py               # 4-step Google Scholar parser, ranker, and dual-layer email finder
 ├── database/
 │   ├── schema.sql                        # Core tables: users, user_workspaces, platform_catalog, auth_sessions
 │   └── admin-panel-migration.sql         # Adds is_admin, user_workspaces, platform_catalog to older DBs
@@ -32,9 +35,10 @@ ScholarMatch/
 ├── lib/
 │   ├── auth-http.ts                      # Form/JSON auth request parser and cookie/redirect response helpers
 │   ├── auth.ts                           # scrypt hashing, SHA-256 session tokens, user/account/password DB ops
-│   ├── catalog.ts                        # getPlatformCatalog & savePlatformCatalog against platform_catalog
-│   ├── data.ts                           # Domain types, initialProfile, initialStore, sample opportunities & professors
+│   ├── catalog.ts                        # getPlatformCatalog (auto-populates live EURAXESS/OpenAlex) & savePlatformCatalog
+│   ├── data.ts                           # Domain types (Profile, Opportunity, Professor, Store) & clean empty defaults
 │   ├── db.ts                             # Global singleton pg.Pool (max: 10) using DATABASE_URL
+│   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
 │   ├── matching.ts                       # Scoring, tiering, gap simulation, strength, regex CV parser, email drafter
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
@@ -77,6 +81,9 @@ ScholarMatch/
 │       │   ├── signout/route.ts          # POST revoke session & clear cookie
 │       │   └── signup/route.ts           # POST register user & issue session cookie
 │       ├── openalex/route.ts             # GET cached OpenAlex /works author search
+│       ├── opportunities/
+│       │   └── discover/route.ts         # GET live EURAXESS opportunities (?q=..., ?sync=1)
+│       ├── scholar/route.ts              # POST 4-step Python Scholar pipeline runner
 │       └── workspace/route.ts            # GET/PUT authenticated user's Store + shared catalog
 └── components/
     ├── admin/
@@ -91,13 +98,13 @@ ScholarMatch/
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config, stages, URL sanitizer, Ring, ScoreBar, Empty
         └── screens/
-            ├── overview.tsx              # Dashboard KPIs, gap actions, top 4 professors
-            ├── profile.tsx               # CV upload/parse + profile form + JSON export/reset
-            ├── explore.tsx               # Opportunity search, country/funded filters, inline breakdown
+            ├── overview.tsx              # Dashboard KPIs, gap actions, top 4 matched researchers
+            ├── profile.tsx               # Google Scholar import + CV upload/parse + profile form
+            ├── explore.tsx               # Opportunity search, EURAXESS refresh, filters, breakdown
             ├── opportunity-detail.tsx    # Single opportunity eligibility & score view
-            ├── recommendations.tsx       # OpenAlex search, ranked professors, custom professor modal/form
-            ├── professor-detail.tsx      # Single professor metadata & outreach/tracker actions
-            ├── outreach.tsx              # Draft builder preview, approval toggle, clipboard copy
+            ├── recommendations.tsx       # 4-step Scholar pipeline UI + OpenAlex search + custom professor
+            ├── professor-detail.tsx      # Single professor metadata, email/source & outreach/tracker actions
+            ├── outreach.tsx              # Draft builder preview, discovered email copy, approval toggle
             ├── tracker.tsx               # 5-column Kanban stage manager
             └── settings.tsx              # Account summary, counts, export/reset controls
 ```
@@ -112,49 +119,36 @@ ScholarMatch/
 app/(protected|admin)/layout.tsx
   └─▶ lib/auth.ts (getAuthenticatedUser) ─▶ lib/db.ts (getPool)
   └─▶ components/scholarmatch/provider.tsx
-        ├─▶ lib/data.ts (types, initialStore)
+        ├─▶ lib/data.ts (types, empty initialStore)
         ├─▶ lib/matching.ts (scoring, gaps, CV regex, draft builder)
         ├─▶ lib/workspace-validation.ts (isValidWorkspace)
         ├─▶ components/scholarmatch/routes.ts (pathToView, VIEW_PATHS)
-        └─▶ fetch: /api/workspace, /api/openalex, /api/ai/extract
+        └─▶ fetch: /api/workspace, /api/scholar, /api/openalex, /api/opportunities/discover, /api/ai/extract
 ```
 
 ### Key Business Logics
 
-1. **Opportunity Scoring & Hard Gates (`lib/matching.ts` -> `scoreOpportunity`)**
-   - Normalizes GPA to a 4.0 scale: `gpa = p.gpaScale > 0 ? (p.gpa / p.gpaScale) * 4 : 0`.
-   - **Eligibility Gate**:
-     - `"Not met"` if `p.gpa` is provided and `< o.gpaMin`, OR `p.ielts` is provided and `< o.ieltsMin`.
-     - `"Unknown"` if either `gpaMin`/`ieltsMin` is `null` or the student left `gpa`/`ielts` as `0`/empty (unless already `"Not met"`).
-     - `"Pass"` only when both thresholds exist and are met.
-   - **Weights (Total 100)**:
-     - `academic` (`35`): average of `acadG` and `acadI` (`0.7` if threshold is `null`, `0.3` if student value is `0`, else `min(1, student / threshold)`).
-     - `research` (`30`): `min(1, 0.2 + overlap(studentText, oppAreaDesc) * 2)` using token overlap for words `length >= 3`.
-     - `skills` (`15`): fraction of `o.skills` matching `p.skills` by substring or `overlap >= 0.5` (`0.5` fallback if `o.skills` is empty).
-     - `experience` (`20`): `min(1, 0.35 + (projects ? 0.38 : 0) + (statement ? 0.15 : 0))`.
-   - **Final Score**: `eligibility === "Not met" ? 0 : Math.round(weighted)`.
+1. **4-Step Google Scholar Discovery & Email Pipeline (`python/scholar_pipeline.py`)**
+   - **Step 1 (`parse_scholar_profile`)**: Validates `?user=` ID, fetches `scholar.google.com/citations?user={uid}&hl=en`, parses `#gsc_prf_in`, `.gsc_prf_il`, `#gsc_rsb_st td.gsc_rsb_std` (`h_index` at index 2), `#gsc_prf_int a` (up to 5 tags), `#gsc_prf_ivh` (`Verified email at ...` + homepage link), and `#gsc_a_b .gsc_a_tr` (latest paper sorted by year).
+   - **Step 2 (`_discover_via_scholar_labels` / `_discover_via_openalex`)**: Attempts `scholar.google.com/citations?view_op=search_authors&hl=en&mauthors=label:{slug}` with `5–10s` `time.sleep()`. If Google Sign-In (`accounts.google.com`) or CAPTCHA (`#gs_captcha_ccl`) is returned, falls back to OpenAlex `/works` + batch `/authors` + batch `/institutions` (resolving `homepage_url` -> `verified_domain`).
+   - **Step 3 (`filter_and_rank_candidates`)**: Hard-filters out profiles without `verified_domain`; computes `match_score` & `priority` (`High` for `>= 2` exact/synonym tag matches, `Medium` for `1`) using `SYNONYM_GROUPS` + token overlap; sorts by `highest` (`-len(matched_tags), -match_score, -h_index`) or `peer` (`abs(cand.h_index - user.h_index)`).
+   - **Step 4 (`extract_email_dual_layer`)**: Default Layer scrapes `homepage` regex, then scans page 1 of recent paper PDF (`pdf_url` / arXiv API / Semantic Scholar API) via `pypdf.PdfReader`; Fallback Layer runs DuckDuckGo (`ddgs`) dork queries `"{name}" "@{domain}" email` matching both the researcher's name and verified domain.
 
-2. **Professor Ranking (`lib/matching.ts` -> `scoreProfessor` & `tier`)**
-   - `scoreProfessor`: `Math.round(Math.min(90, Math.max(35, 45 + overlap(studentText, topics + " " + paper) * 57)))`.
-   - `tier`: `>= 72` -> `"Match"`, `>= 55` -> `"Explore"`, `< 55` -> `"Reach"`.
+2. **Live EURAXESS Opportunity Ingestion (`lib/euraxess.ts` & `lib/catalog.ts`)**
+   - `fetchLiveOpportunities(pages, query)` fetches `https://euraxess.ec.europa.eu/jobs/search?page={0,1}` with Chrome headers and extracts title, organization, country, research area, deadline, description, and `/jobs/{id}` URL.
+   - `getPlatformCatalog()` automatically replaces empty or legacy dummy `Demo University` / `Sample Researcher` catalog rows in `platform_catalog` with live EURAXESS opportunities and live OpenAlex researchers.
 
-3. **Gap Simulation (`lib/matching.ts` -> `gapActions`)**
-   - Counts opportunities with `eligibility !== "Not met" && score >= 60`.
-   - Simulates 3 patches (`ielts: max(current, 7)`, `gpa: max(current, 3.5 / gpaScale * 4)`, `projects` keyword boost) and sorts by `impact` descending.
+3. **Opportunity & Professor Scoring (`lib/matching.ts`)**
+   - `scoreOpportunity`: Normalizes GPA to 4.0 scale; `"Not met"` hard gate sets `score = 0`; weighted sum `35` Academic + `30` Research + `15` Skills + `20` Experience.
+   - `scoreProfessor`: Uses `prof.matchScore` directly when populated by the 4-step Scholar pipeline; otherwise computes keyword overlap (`35..90`).
+   - `gapActions`: Simulates IELTS `7.0`, GPA `3.5 / 4.0`, and project keyword boosts against live catalog opportunities.
 
 4. **Workspace Validation (`lib/workspace-validation.ts`)**
-   - `isValidProfile`: checks string lengths, valid email regex `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`, `graduationYear` in `1950..2100`, `degree` in `["Master's", "PhD"]`, `gpaScale` in `[4, 5, 10, 100]`, `0 <= gpa <= gpaScale`, `0 <= ielts <= 9`.
-   - `isValidWorkspace`: validates `profile`, `tracked` (`<= 500`, valid stage), `recipients` (`<= 500`), `customProfessors` (`<= 200`), and serialized byte/char length `<= 1_000_000`.
-   - **Gotcha**: `initialProfile.email` defaults to `""`, which fails `isValidProfile` until the user has a valid email (supplied from `userEmail` during `ScholarMatchProvider` initialization).
+   - `isValidProfile`: validates field bounds, email regex, `graduationYear` (`1950..2100`), `degree`, `gpaScale` (`4, 5, 10, 100`), `ielts` (`0..9`), and optional `scholarUrl`, `affiliation`, `hIndex`.
+   - `isValidWorkspace`: validates `tracked` (`<= 500`), `recipients` (`<= 500`), `customProfessors` (`<= 200`), Professor `email`/`emailSource`/`matchedTags`, and `<= 1_000_000` JSON bytes.
 
 5. **Auth & Session Cryptography (`lib/auth.ts`)**
-   - Passwords: `scrypt` with 16-byte random salt and 64-byte key, stored as `scrypt$<salt_b64url>$<key_b64url>`, verified via `timingSafeEqual`.
-   - Sessions: 32-byte random `base64url` token in `scholarmatch_session` HTTP-only cookie (`7 days` TTL); database stores `SHA-256` hex hash in `auth_sessions.token_hash`.
-   - Password change (`changePassword`) uses a `FOR UPDATE` row lock, updates `password_hash`, deletes all existing sessions for that user, and issues a fresh session token.
-
-6. **Catalog Seeding & Sync (`lib/catalog.ts`)**
-   - `getPlatformCatalog` inserts default `opportunities` and `sampleProfessors` from `lib/data.ts` with `ON CONFLICT DO NOTHING` if `platform_catalog` rows are absent, then reads and decodes JSONB.
-   - `savePlatformCatalog` runs inside a transaction updating `opportunities` and `professors`.
+   - `scrypt` (16-byte salt, 64-byte key) + `timingSafeEqual`; `scholarmatch_session` HTTP-only cookie (`7 days` TTL) stored as SHA-256 hash in `auth_sessions`.
 
 ---
 
@@ -176,20 +170,12 @@ app/(protected|admin)/layout.tsx
 | `/admin`, `/admin/users`, `/admin/professors`, `/admin/website`, `/admin/exports` | `(admin)/layout.tsx` (`user.isAdmin` required) | `AdminPanel` |
 | `/admin/cvs` | `(admin)/layout.tsx` (`user.isAdmin` required) | `CvProfiles` |
 
-Legacy `/dashboard/*` paths redirect permanently via `next.config.ts` (`redirects()`).
+Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 
 ### State & Persistence (`components/scholarmatch/provider.tsx`)
-- **Hydration order**:
-  1. Reads `localStorage` key `scholarmatch-demo-v2-${userId}-${encodedEmail}`.
-  2. Fetches `GET /api/workspace`. If `data.workspace` exists and passes `isValidWorkspace`, it becomes `store`. If `data.workspace` is null, it seeds the server via `PUT /api/workspace` with the local fallback.
-  3. Subsequent `store` mutations write to `localStorage` and enqueue serialized `PUT /api/workspace` calls via `workspaceSaveQueue.current` (only when `hydrated && workspaceSyncReady && isValidWorkspace(store)`).
-- **Cross-component Catalog Refresh**: `AdminPanel.saveCatalog` dispatches `window.dispatchEvent(new Event("scholarmatch-catalog-updated"))`; `ScholarMatchProvider` listens and reloads `/api/workspace`.
-- **OpenAlex Cache**: `liveProfessors` is persisted in `sessionStorage` under `"scholarmatch-live-professors-v1"`. Clearing `profSearch` back to sample mode calls `setLiveProfessors([])`.
-
-### UI Primitives (`components/scholarmatch/ui.tsx` & `routes.ts`)
-- `VIEW_PATHS` / `pathToView`: maps `View` union (`overview`, `profile`, `explore`, `recommendations`, `outreach`, `tracker`, `settings`) to Next.js URLs.
-- `safeURL(url)`: only allows `http:` or `https:` URLs to prevent `javascript:` links.
-- `DashboardShell`: renders admin sidebar links vs student sidebar + mobile bottom tab bar (`<= 780px` body scroll lock when mobile menu opens).
+- Hydrates from `localStorage` (`scholarmatch-demo-v2-${userId}-${encodedEmail}`) + `GET /api/workspace`; queues `PUT /api/workspace` writes via `workspaceSaveQueue.current` when `isValidWorkspace(store)` passes.
+- Exposes `runScholarMatch`, `importScholarProfile`, `refreshLiveOpportunities`, `onSearch`, `doBasicExtract`, `doAIExtract`, `addTracked`, `addRecipient`, `addCustomProfessor`.
+- Persists `liveProfessors` in `sessionStorage` (`"scholarmatch-live-professors-v1"`).
 
 ---
 
@@ -202,27 +188,29 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts` (`redirect
 | `/api/auth/signup` | `POST` | Public | `users`, `auth_sessions` | `name` (2..100), valid `email`, `password` (8..128); `409` on duplicate email |
 | `/api/auth/signin` | `POST` | Public | `users`, `auth_sessions` | `401` on bad credentials; redirects admins to `/admin`, students to `/dashboard` |
 | `/api/auth/signout` | `POST` | Cookie | `auth_sessions` | Revokes token hash & clears cookie |
-| `/api/auth/account` | `POST` | Session (`401`) | `users` | Verifies `currentPassword`; updates `name` & `email`; `409` on email conflict |
-| `/api/auth/password` | `POST` | Session (`401`) | `users`, `auth_sessions` | Validates `newPassword` (8..128) & `confirmPassword`; revokes all old sessions |
+| `/api/auth/account` | `POST` | Session (`401`) | `users` | Verifies `currentPassword`; updates `name` & `email` |
+| `/api/auth/password` | `POST` | Session (`401`) | `users`, `auth_sessions` | Validates `newPassword` & `confirmPassword`; revokes old sessions |
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
-| `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Query `q` (3..100 chars -> `400`); `revalidate: 3600`, 12s timeout; returns up to 18 authors |
+| `/api/scholar` | `POST` | Session (`401`) | `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, `sortMode: highest\|peer`, `limit: 1..15`, `120s` timeout) |
+| `/api/opportunities/discover` | `GET` | Session (`401`) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` refreshes shared `platform_catalog.opportunities` |
+| `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Query `q` (3..100 chars -> `400`); `revalidate: 3600`, `12s` timeout |
 | `/api/ai/extract` | `POST` | Session (`401`) | Anthropic `/v1/messages` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if `ANTHROPIC_API_KEY` unset |
-| `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Blocks self-demotion, self-deletion, or removing/demoting the last admin (`409`) |
-| `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list with unique `id`s (`400`) |
+| `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |
+| `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs (`400`); supports `scholar`/`curated`/`openalex`/`sample` |
 | `/api/admin/cvs` | `GET` | Admin (`403`) | `users`, `user_workspaces` | Returns saved profile summaries (`Cache-Control: no-store`) |
-| `/api/admin/export` | `GET` | Admin (`403`) | `users`, `user_workspaces` | `?type=personal\|academic`; UTF-8 BOM CSV with `csvCell` formula-injection prefixing |
+| `/api/admin/export` | `GET` | Admin (`403`) | `users`, `user_workspaces` | `?type=personal\|academic`; UTF-8 BOM CSV with `csvCell` formula neutralization |
 
 ### PostgreSQL Schema (`database/schema.sql`)
-- `users (id, name, email, password_hash, is_admin, created_at)` + unique index `users_email_lower_unique` on `LOWER(email)`
+- `users (id, name, email, password_hash, is_admin, created_at)`
 - `user_workspaces (user_id PK/FK -> users.id ON DELETE CASCADE, data_json JSONB, updated_at)`
 - `platform_catalog (catalog_key PK, data_json JSONB, updated_at)` (`"opportunities"`, `"professors"`)
-- `auth_sessions (token_hash PK CHAR(64), user_id FK -> users.id ON DELETE CASCADE, expires_at, created_at)` + indexes on `user_id` and `expires_at`
+- `auth_sessions (token_hash PK CHAR(64), user_id FK -> users.id ON DELETE CASCADE, expires_at, created_at)`
 
 ### Environment Variables (`.env.example` / `.env.local`)
 - `DATABASE_URL` (required): PostgreSQL connection string.
-- `ANTHROPIC_API_KEY` (optional): enables `/api/ai/extract`.
-- `ANTHROPIC_MODEL` (optional): defaults to `claude-sonnet-4-5` in `app/api/ai/extract/route.ts`.
-- `OPENALEX_API_KEY` (optional): appended to OpenAlex `/works` query string if present.
+- `PYTHON_BIN` (optional): overrides `.venv/Scripts/python.exe` for `/api/scholar`.
+- `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` (optional): enables `/api/ai/extract`.
+- `OPENALEX_API_KEY` (optional): increases OpenAlex allowance.
 
 ---
 
@@ -230,10 +218,9 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts` (`redirect
 
 | Symptom | Where to Check First |
 | --- | --- |
-| Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` banner in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` (most common cause: invalid email or field length) and `PUT /api/workspace` in `app/api/workspace/route.ts`. |
-| User redirected back to `/sign-in` after login | Check `DATABASE_URL` in `.env.local`, `auth_sessions` expiry, and `secure: process.env.NODE_ENV === "production"` cookie flag in `lib/auth-http.ts` if serving production build over plain HTTP. |
-| Admin cannot demote or delete a user | Intentional guard in `app/api/admin/route.ts`: self-demotion, self-deletion, and modifying the last remaining admin return `409`. |
-| AI CV extraction returns `503` or `415`/`413` | Check `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` in `.env.local`; verify file extension (`.pdf`, `.docx`, `.txt`, `.md`) and size `<= 5 MB` in `app/api/ai/extract/route.ts`. |
-| OpenAlex search fails or shows stale results | Inspect `app/api/openalex/route.ts` (12s timeout, `revalidate: 3600`, `q` min 3 chars) and `sessionStorage` key `scholarmatch-live-professors-v1` in `components/scholarmatch/provider.tsx`. |
+| Google Scholar pipeline fails or cannot spawn Python | Check `resolvePythonBin()` in `app/api/scholar/route.ts` (`.venv/Scripts/python.exe` or `PYTHON_BIN`) and test `python/scholar_pipeline.py --json` directly. |
+| Scholar `label:` search shows fallback warning | Google Scholar `view_op=search_authors` redirects unauthenticated requests to `accounts.google.com`; `scholar_pipeline.py` automatically switches to OpenAlex `/works` fallback. |
+| Email shows `null` for a matched candidate | Check Step 4 in `python/scholar_pipeline.py` (`extract_email_dual_layer`): candidate may have no public homepage link, non-OA paper PDF, or no `ddgs` match containing their name/domain. |
+| Live EURAXESS refresh fails | Inspect `lib/euraxess.ts` (`fetchLiveOpportunities`) and confirm `CHROME_HEADERS` aren't stripped or blocked by `euraxess.ec.europa.eu`. |
+| Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` and `PUT /api/workspace` in `app/api/workspace/route.ts`. |
 | Opportunity score is `0` despite good skills/research | Hard-gate failure in `lib/matching.ts` (`scoreOpportunity`): `gpa < o.gpaMin` or `ielts < o.ieltsMin` forces `score = 0`. |
-| Admin catalog edits don't show in student view | Verify `AdminPanel` saved via `PUT /api/admin/catalog` and fired `"scholarmatch-catalog-updated"`, or reload `/api/workspace`. |

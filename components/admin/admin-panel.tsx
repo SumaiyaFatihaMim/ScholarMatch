@@ -16,7 +16,7 @@ type ProfessorDraft=Omit<Professor,"id"|"topics"> & {id:string;topics:string};
 type Section="overview"|"users"|"cvs"|"professors"|"website"|"exports";
 
 const emptyOpportunity:OpportunityDraft={id:"",title:"",organization:"",country:"",type:"PhD",area:"",gpaMin:null,ieltsMin:null,skills:"",funded:false,description:""};
-const emptyProfessor:ProfessorDraft={id:"",name:"",institution:"",country:"",topics:"",paper:"",url:"",source:"sample",accepting:"Unknown"};
+const emptyProfessor:ProfessorDraft={id:"",name:"",institution:"",country:"",topics:"",paper:"",url:"",source:"curated",accepting:"Unknown"};
 const adminSections=[
   {id:"overview" as const,label:"Overview",icon:Activity,href:"/admin"},
   {id:"users" as const,label:"Users",icon:Users,href:"/admin/users"},
@@ -190,6 +190,8 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
     {path:"/api/auth/account",name:"Account API",access:"Signed-in users"},
     {path:"/api/workspace",name:"Workspace API",access:"Signed-in users"},
     {path:"/api/openalex",name:"Research search API",access:"Signed-in users"},
+    {path:"/api/scholar",name:"Google Scholar 4-step pipeline API",access:"Signed-in users"},
+    {path:"/api/opportunities/discover",name:"Live EURAXESS opportunities API",access:"Signed-in users"},
     {path:"/api/ai/extract",name:"Optional CV extraction API",access:"Signed-in users"},
     {path:"/admin",name:"Admin overview",access:"Administrators"},
     {path:"/admin/users",name:"User management",access:"Administrators"},
@@ -239,7 +241,7 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
           <section className="panel admin-panel admin-quick-actions">
             <div className="admin-panel-head"><div><h2>Platform catalog</h2><p>Keep the discovery content current.</p></div><BookOpen size={19}/></div>
             <div className="admin-catalog-count"><span>Opportunities</span><strong>{catalog.opportunities.length}</strong></div>
-            <div className="admin-catalog-count"><span>Researcher examples</span><strong>{catalog.professors.length}</strong></div>
+            <div className="admin-catalog-count"><span>Curated researchers</span><strong>{catalog.professors.length}</strong></div>
             <Link className="btn btn-light full" href="/admin/cvs">Review CV profiles <ChevronRight size={16}/></Link>
             <Link className="btn btn-light full" href="/admin/professors">Manage professors <ChevronRight size={16}/></Link>
             <Link className="btn btn-primary full" href="/admin/website">Manage website <ChevronRight size={16}/></Link>
@@ -330,7 +332,7 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
       {(section==="website"||section==="professors")&&<section className="admin-section">
         <div className="admin-catalog-intro"><div><h2>{section==="professors"?"Professor and researcher directory":"Shared website content"}</h2><p>{section==="professors"?"Manage curated professor examples shown to all users. Live OpenAlex search results are not stored in this directory.":"Manage the shared opportunity catalog used across researcher pages."}</p></div>{section==="website"&&<span className="count-pill">{catalog.opportunities.length} opportunities</span>}</div>
         {section==="website"?<div className="admin-catalog-layout">
-          <div className="panel admin-panel admin-catalog-list"><div className="admin-panel-head"><div><h2>Opportunity examples</h2><p>Update shared titles, criteria, and descriptions.</p></div><button className="btn btn-primary btn-small" onClick={()=>{setOpportunityDraft(emptyOpportunity);setEditingId("");setError("");}}><Plus size={15}/> Add</button></div>
+          <div className="panel admin-panel admin-catalog-list"><div className="admin-panel-head"><div><h2>Shared opportunities</h2><p>Update live titles, criteria, and descriptions.</p></div><button className="btn btn-primary btn-small" onClick={()=>{setOpportunityDraft(emptyOpportunity);setEditingId("");setError("");}}><Plus size={15}/> Add</button></div>
             {catalog.opportunities.map(item=><article className="admin-catalog-item" key={item.id}><div><strong>{item.title}</strong><small>{item.organization} · {item.country}</small><span>{item.type} · {item.area} {item.funded?"· Funding example":""}</span></div><div className="admin-catalog-actions"><button className="btn btn-light btn-small" onClick={()=>startOpportunityEdit(item)}>Edit</button><button className="admin-icon-danger" aria-label={`Delete ${item.title}`} disabled={busy} onClick={()=>{if(window.confirm(`Remove "${item.title}" from the shared opportunity catalog?`))void saveCatalog({...catalog,opportunities:catalog.opportunities.filter(entry=>entry.id!==item.id)});}}><Trash2 size={15}/></button></div></article>)}
           </div>
           <form className="panel admin-panel admin-editor-form" onSubmit={submitOpportunity}>
@@ -345,7 +347,7 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
             <div className="admin-form-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={15}/>:<Check size={15}/>} Save opportunity</button>{editingId&&<button type="button" className="btn btn-light" onClick={()=>{setOpportunityDraft(emptyOpportunity);setEditingId("");}}>Cancel</button>}</div>
           </form>
         </div>:<div className="admin-catalog-layout">
-          <div className="panel admin-panel admin-catalog-list"><div className="admin-panel-head"><div><h2>Researcher examples</h2><p>Maintain the sample profiles shown to all users.</p></div><button className="btn btn-primary btn-small" onClick={()=>{setProfessorDraft(emptyProfessor);setEditingId("");setError("");}}><Plus size={15}/> Add</button></div>
+          <div className="panel admin-panel admin-catalog-list"><div className="admin-panel-head"><div><h2>Curated researchers</h2><p>Maintain the shared researcher profiles shown to all users.</p></div><button className="btn btn-primary btn-small" onClick={()=>{setProfessorDraft(emptyProfessor);setEditingId("");setError("");}}><Plus size={15}/> Add</button></div>
             {catalog.professors.map(item=><article className="admin-catalog-item" key={item.id}><div><strong>{item.name}</strong><small>{item.institution} · {item.country}</small><span>{item.topics.join(", ")}</span></div><div className="admin-catalog-actions"><button className="btn btn-light btn-small" onClick={()=>startProfessorEdit(item)}>Edit</button><button className="admin-icon-danger" aria-label={`Delete ${item.name}`} disabled={busy} onClick={()=>{if(window.confirm(`Remove "${item.name}" from the shared researcher examples?`))void saveCatalog({...catalog,professors:catalog.professors.filter(entry=>entry.id!==item.id)});}}><Trash2 size={15}/></button></div></article>)}
           </div>
           <form className="panel admin-panel admin-editor-form" onSubmit={submitProfessor}>

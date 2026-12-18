@@ -16,27 +16,32 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Server-backed workspace sync with queued `PUT /api/workspace` saves and `localStorage` fallback (`components/scholarmatch/provider.tsx`)
 - [x] Strict runtime workspace & profile payload validation (`lib/workspace-validation.ts`)
 - [x] Profile strength meter and editable academic/research fields (`components/scholarmatch/screens/profile.tsx`)
+- [x] Google Scholar profile import (`mode=profile` via `POST /api/scholar`)
 - [x] Basic regex CV extraction (`extractBasicCV` in `lib/matching.ts`)
 - [x] Optional Claude API CV extraction for PDF, DOCX (`mammoth`), TXT, and MD (`app/api/ai/extract/route.ts`)
 
-## Module 3: Matching Engine & Opportunities
+## Module 3: Live Opportunities & Matching Engine
+- [x] Removed all static dummy opportunities and fictional sample researchers from `lib/data.ts`, `lib/catalog.ts`, and PostgreSQL `platform_catalog`
+- [x] Live EURAXESS HTML listing parser (`lib/euraxess.ts`) and `GET /api/opportunities/discover` endpoint
+- [x] Auto-population of `platform_catalog` with live EURAXESS positions and live OpenAlex authors
 - [x] Weighted opportunity scoring (`35` Academic / `30` Research / `15` Skills / `20` Experience) and hard-gate eligibility (`lib/matching.ts`)
 - [x] Simulated "what-if" gap action calculator (`gapActions`)
-- [x] Opportunity explore filters, breakdown view, and detail routes (`/opportunities`, `/opportunities/[id]`)
-- [x] Sample catalog seeded into `platform_catalog` (`lib/catalog.ts`, `lib/data.ts`)
+- [x] Opportunity explore filters, refresh action, breakdown view, and detail routes (`/opportunities`, `/opportunities/[id]`)
 
-## Module 4: Researcher Discovery & Outreach
+## Module 4: 4-Step Google Scholar Discovery, Email Finder & Outreach
+- [x] Step 1: Python Google Scholar profile parser (`Name`, `Affiliation`, `h-index`, `3-5` interest tags, verified domain, homepage, recent papers) in `python/scholar_pipeline.py`
+- [x] Step 2: Google Scholar `label:` search parser with `5-10s` sleep guard and automatic OpenAlex `/works` + `/authors` + `/institutions` live fallback when Google Sign-In is required
+- [x] Step 3: Verified-domain hard filter, exact + synonym interest tag overlap scoring, and `h-index` secondary sorting (`highest` or `peer` mode)
+- [x] Step 4: Dual-layer email finder (Homepage regex + arXiv/Semantic Scholar PDF first-page `pypdf` scan + DuckDuckGo `ddgs` search dorking)
+- [x] `POST /api/scholar` route handler bridging Next.js and `python/scholar_pipeline.py`
+- [x] Integrated Scholar pipeline UI on `/professors` and email/source badges on `/professors`, `/professors/[id]`, and `/outreach`
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
-- [x] Custom student-added professor entries (`addCustomProfessor`) and professor detail pages (`/professors/[id]`)
-- [x] Per-researcher outreach draft generator (`buildDraft`), approval toggle, and clipboard copy (`/outreach`)
-- [x] 5-stage application Kanban tracker (`/applications`)
-- [ ] Google Scholar profile parser & `label:` candidate discovery engine (Python pipeline)
-- [ ] Dual-layer email finder (Homepage + PDF scan + search dorking)
+- [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`)
 - [ ] Real Gmail / Microsoft Graph OAuth sending and reply tracking
 
 ## Module 5: Admin Center & Documentation
 - [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/professors`, `/admin/website`, `/admin/exports`)
 - [x] User management, role promotion/demotion with last-admin protection, and catalog editor (`app/api/admin/*`)
 - [x] Formula-safe personal and academic CSV exports (`app/api/admin/export/route.ts`)
-- [x] Initial documentation suite (`docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`)
+- [x] Documentation suite (`docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`)
 - [x] Post-task agent automation rules (`AGENTS.md`, `.agents/skills/post-task-sync/SKILL.md`)

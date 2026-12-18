@@ -39,10 +39,13 @@ export function scoreOpportunity(p:Profile,o:Opportunity):Fit {
   const score=eligibility==="Not met" ? 0 : weighted;
   return {score,eligibility,academic:Math.round(academic*35),research:Math.round(research*30),skills:Math.round(skills*15),experience:Math.round(experience*20),reasons,gaps};
 }
-export function scoreProfessor(p:Profile,prof:Professor):number {
-  const student=`${p.field} ${p.interests} ${p.projects} ${p.statement} ${p.skills}`;
-  const match=overlap(student,prof.topics.join(" ")+" "+prof.paper);
-  return Math.round(Math.min(90,Math.max(35,45+match*57)));
+export function scoreProfessor(p: Profile, prof: Professor): number {
+  if (typeof prof.matchScore === "number" && Number.isFinite(prof.matchScore)) {
+    return Math.round(Math.min(100, Math.max(0, prof.matchScore)));
+  }
+  const student = `${p.field} ${p.interests} ${p.projects} ${p.statement} ${p.skills}`;
+  const match = overlap(student, prof.topics.join(" ") + " " + prof.paper);
+  return Math.round(Math.min(90, Math.max(35, 45 + match * 57)));
 }
 export function tier(score:number):"Reach"|"Match"|"Explore" {
   if(score>=72)return "Match";
@@ -75,7 +78,7 @@ export function buildDraft(p:Profile,prof:Professor): {subject:string;body:strin
   const common=prof.topics.filter(t=>overlap(`${p.interests} ${p.field} ${p.projects}`,t)>0);
   const topic=(common[0]||prof.topics[0]||"your research area");
   const subject=`Prospective ${p.degree} student — interest in ${topic}`;
-  const name=p.name==="Demo Student"?"[Your name]":p.name;
+  const name=!p.name||p.name==="Demo Student"?"[Your name]":p.name;
   const body=`Dear ${prof.name},\n\nI am exploring ${p.degree} research opportunities in ${p.field || "my field"}. I was interested to learn about your work related to ${topic}.\n\nMy relevant background includes ${p.projects.trim() || "[briefly describe a verified project]"}. I am especially interested in ${p.interests.trim() || "[your research interests]"}.\n\nCould you let me know whether your group expects to consider new students, or whether there is an appropriate application route I should follow? I would be glad to share my CV and further details.\n\nThank you for your time.\n\nBest regards,\n${name}`;
   return {subject,body};
 }
