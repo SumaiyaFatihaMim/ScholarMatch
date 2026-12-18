@@ -38,6 +38,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Added global **Discover Professor** CTA across topbar, sidebar, overview, and `/professors` header
 - [x] Added target-country professor filtering across `/professors`, `GET /api/openalex`, `POST /api/scholar`, and `python/scholar_pipeline.py` (`lib/countries.ts`)
 - [x] Enforced required multi-select interested countries before professor discovery/search in UI and API routes
+- [x] Fixed `/professors/[...id]` detail routing for OpenAlex URL IDs and upgraded research profile views with `GET /api/openalex/author` metrics and recent publications
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`)
 - [ ] Real Gmail / Microsoft Graph OAuth sending and reply tracking

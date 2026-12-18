@@ -1,23 +1,25 @@
 "use client";
 import {useState} from "react";
-import {Check,CheckCircle2,Download,FileText,GraduationCap,RefreshCw,ShieldCheck,Sparkles,UploadCloud,WandSparkles} from "lucide-react";
+import {Award,Check,CheckCircle2,Download,ExternalLink,FileText,GraduationCap,RefreshCw,ShieldCheck,Sparkles,UploadCloud,WandSparkles} from "lucide-react";
 import type {Profile} from "@/lib/data";
-import {Ring} from "../ui";
+import {Ring,asList,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
 import AccountProfile from "../account-profile";
 
 export default function ProfileScreen({initialAccountError=""}:{initialAccountError?:string}){
   const [scholarInput,setScholarInput]=useState("");
   const {notify,p,strength,profileFields,exportData,reset,setProfile,file,setFile,cvText,setCvText,extracting,
-    doBasicExtract,doAIExtract,scholarLoading,scholarError,importScholarProfile}=useScholarMatch();
+    doBasicExtract,doAIExtract,scholarLoading,scholarError,scholarProfile,importScholarProfile}=useScholarMatch();
 
   const effectiveScholarUrl=scholarInput||p.scholarUrl||"";
+  const interestTags=asList(p.interests);
+  const skillTags=asList(p.skills);
 
   return <>
     <div className="page-heading">
       <div>
-        <div className="eyebrow">YOUR INFORMATION</div>
-        <h1>Academic profile</h1>
+        <div className="eyebrow">YOUR RESEARCH PROFILE</div>
+        <h1>Academic &amp; research profile</h1>
         <p>Import your Google Scholar profile or upload your CV. Matching updates immediately as you edit.</p>
       </div>
       <div className="header-actions">
@@ -33,7 +35,7 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
       <div className="stack">
         <section className="panel">
           <div className="section-head">
-            <div><h2>Import from Google Scholar</h2><p>Step 1: Extract your affiliation, h-index, and 3–5 Research Interest tags from your Scholar profile URL.</p></div>
+            <div><h2>Google Scholar research profile</h2><p>Step 1: Import your affiliation, h-index, and 3–5 Research Interest tags directly from Google Scholar.</p></div>
             <GraduationCap size={21} color="#5168dd"/>
           </div>
           <div className="search-entry">
@@ -47,8 +49,30 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
               {scholarLoading?"Importing...":"Import Scholar"}
             </button>
           </div>
-          {typeof p.hIndex==="number"&&p.hIndex>0&&(
-            <p className="fineprint" style={{marginTop:8}}>Imported h-index: <strong>{p.hIndex}</strong>{p.affiliation?` · ${p.affiliation}`:""}</p>
+
+          {(scholarProfile||p.scholarUrl||(typeof p.hIndex==="number"&&p.hIndex>0))&&(
+            <div className="panel" style={{marginTop:14,background:"#f8fafd",border:"1px solid #e4e9f2"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap"}}>
+                <div>
+                  <strong>{scholarProfile?.name||p.name||"Imported Scholar Profile"}</strong>
+                  <p className="fineprint" style={{marginTop:4}}>{scholarProfile?.affiliation||p.affiliation||p.university||"Affiliation not listed"}</p>
+                  {scholarProfile?.verified_domain&&<p className="fineprint">Verified domain: <strong>{scholarProfile.verified_domain}</strong></p>}
+                </div>
+                <div className="inline-actions" style={{marginTop:0}}>
+                  <span className="count-pill"><Award size={13}/> h-index: {scholarProfile?.h_index??p.hIndex??0}</span>
+                  {(scholarProfile?.scholar_url||p.scholarUrl)&&(
+                    <a className="btn btn-small btn-light" href={safeURL(scholarProfile?.scholar_url||p.scholarUrl||"")} target="_blank" rel="noreferrer">
+                      Scholar <ExternalLink size={12}/>
+                    </a>
+                  )}
+                </div>
+              </div>
+              {interestTags.length>0&&(
+                <div className="topic-tags" style={{marginTop:10}}>
+                  {interestTags.map(tag=><span className="chip" key={tag}>{tag}</span>)}
+                </div>
+              )}
+            </div>
           )}
           {scholarError&&<div className="error-banner" style={{marginTop:10}}>{scholarError}</div>}
         </section>
@@ -62,7 +86,7 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
         </section>
 
         <section className="panel">
-          <div className="section-head"><div><h2>Personal & academic details</h2><p>Fields used for live eligibility checks and matching.</p></div></div>
+          <div className="section-head"><div><h2>Personal &amp; academic details</h2><p>Fields used for live eligibility checks and matching.</p></div></div>
           <div className="form-grid">
             <label className="field"><span>Current or most recent university</span><input className="form-control" value={p.university} onChange={e=>setProfile({university:e.target.value})}/></label>
             <label className="field"><span>Expected graduation year</span><input className="form-control" type="number" min="1950" max="2100" value={p.graduationYear} onChange={e=>setProfile({graduationYear:e.target.value})}/></label>
@@ -71,16 +95,18 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
             <label className="field"><span>GPA</span><input className="form-control" type="number" min="0" max={p.gpaScale} step="0.01" value={p.gpa||""} onChange={e=>setProfile({gpa:Number(e.target.value)})}/></label>
             <label className="field"><span>GPA scale</span><select className="form-control" value={p.gpaScale} onChange={e=>setProfile({gpaScale:Number(e.target.value)})}><option value={4}>4.0</option><option value={5}>5.0</option><option value={10}>10.0</option><option value={100}>100</option></select></label>
             <label className="field"><span>IELTS overall band</span><input className="form-control" type="number" min="0" max="9" step="0.5" value={p.ielts||""} onChange={e=>setProfile({ielts:Number(e.target.value)})}/></label>
-            <label className="field"><span>Target countries</span><input className="form-control" value={p.targetCountries} onChange={e=>setProfile({targetCountries:e.target.value})}/></label>
+            <label className="field"><span>Target countries</span><input className="form-control" placeholder="e.g. Germany, Canada, Netherlands" value={p.targetCountries} onChange={e=>setProfile({targetCountries:e.target.value})}/></label>
           </div>
           <label className="toggle-row"><input type="checkbox" checked={p.fundingRequired} onChange={e=>setProfile({fundingRequired:e.target.checked})}/><span>I&apos;m looking for funded opportunities</span></label>
         </section>
 
         <section className="panel">
-          <div className="section-head"><div><h2>Skills & research</h2><p>Separate skills and research interests with commas.</p></div></div>
+          <div className="section-head"><div><h2>Skills &amp; research portfolio</h2><p>Separate skills and research interests with commas for accurate tag matching.</p></div></div>
           <div className="fields-stack">
             <label className="field"><span>Skills</span><textarea className="form-control" rows={2} value={p.skills} onChange={e=>setProfile({skills:e.target.value})}/></label>
+            {skillTags.length>0&&<div className="topic-tags">{skillTags.map(s=><span className="chip" key={s}>{s}</span>)}</div>}
             <label className="field"><span>Research interests</span><textarea className="form-control" rows={2} value={p.interests} onChange={e=>setProfile({interests:e.target.value})}/></label>
+            {interestTags.length>0&&<div className="topic-tags">{interestTags.map(t=><span className="chip" key={t}>{t}</span>)}</div>}
             <label className="field"><span>Projects / verified research work</span><textarea className="form-control" rows={3} value={p.projects} onChange={e=>setProfile({projects:e.target.value})}/></label>
             <label className="field"><span>Research statement</span><textarea className="form-control" rows={3} value={p.statement} onChange={e=>setProfile({statement:e.target.value})}/></label>
           </div>
@@ -91,7 +117,11 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
         <section className="panel sticky-panel">
           <div className="section-head"><h2>Profile strength</h2></div>
           <div className="centered"><Ring value={strength} size={152}/><p className="center-note">Completeness, not admission probability</p></div>
-          <div className="check-list">{profileFields.map(([label,value])=><div key={label}><CheckCircle2 size={16} color={value?"#0b9a77":"#cbd5e1"}/>{label}<span>{value?"Added":"Missing"}</span></div>)}</div>
+          <div className="check-list">
+            {profileFields.map(([label,value])=><div key={label}><CheckCircle2 size={16} color={value?"#0b9a77":"#cbd5e1"}/>{label}<span>{value?"Added":"Missing"}</span></div>)}
+            <div><CheckCircle2 size={16} color={p.targetCountries.trim()?"#0b9a77":"#cbd5e1"}/>Target countries<span>{p.targetCountries.trim()?"Added":"Missing"}</span></div>
+            <div><CheckCircle2 size={16} color={p.scholarUrl?.trim()?"#0b9a77":"#cbd5e1"}/>Scholar URL<span>{p.scholarUrl?.trim()?"Linked":"Optional"}</span></div>
+          </div>
           <div className="section-divider"/>
           <p className="fineprint">Your profile syncs to your account in PostgreSQL.</p>
           <button className="btn btn-light full" onClick={reset}><RefreshCw size={16}/> Reset workspace</button>

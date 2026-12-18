@@ -5,7 +5,7 @@ import {
   ArrowRight, BookOpen, Check, ExternalLink, Globe, GraduationCap, Mail, Plus, RefreshCw, Search, Sparkles, X,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
-import {Empty,first,asList,safeURL} from "../ui";
+import {Empty,first,asList,professorHref,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
 
 function formatEmailSource(source:string|null|undefined){
@@ -252,7 +252,7 @@ export default function ProfessorsScreen(){
               <button className="btn btn-small btn-primary" onClick={()=>{addRecipient(pr);navigate("outreach");}}><Mail size={15}/> Draft email</button>
               <button className="btn btn-small btn-light" onClick={()=>{navigate("tracker");addTracked("professor",pr.id,pr.name,pr.institution);}}><Plus size={15}/> Save</button>
             </div>
-            <Link className="source-link" href={`/professors/${encodeURIComponent(pr.id)}`}>View professor details <ArrowRight size={13}/></Link>
+            <Link className="source-link" href={professorHref(pr.id)}>View professor details <ArrowRight size={13}/></Link>
             {pr.url&&<a className="source-link" href={safeURL(pr.url)} target="_blank" rel="noreferrer">Research profile <ExternalLink size={13}/></a>}
           </article>
         ))}

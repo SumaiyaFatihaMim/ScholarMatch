@@ -63,8 +63,9 @@ ScholarMatch/
 │   │   ├── profile/page.tsx              # /profile -> ProfileScreen
 │   │   ├── opportunities/page.tsx        # /opportunities -> OpportunitiesScreen
 │   │   ├── opportunities/[id]/page.tsx   # /opportunities/[id] -> OpportunityDetail
-│   │   ├── professors/page.tsx           # /professors -> ProfessorsScreen
-│   │   ├── professors/[id]/page.tsx      # /professors/[id] -> ProfessorDetail
+│   │   ├── professors/
+│   │   │   ├── page.tsx                  # /professors -> ProfessorsScreen
+│   │   │   └── [...id]/page.tsx          # /professors/[...id] -> ProfessorDetail (decodes OpenAlex & Scholar IDs)
 │   │   ├── outreach/page.tsx             # /outreach -> OutreachScreen
 │   │   ├── applications/page.tsx         # /applications -> ApplicationsScreen
 │   │   └── settings/page.tsx             # /settings -> SettingsScreen
@@ -81,7 +82,9 @@ ScholarMatch/
 │       │   ├── signin/route.ts           # POST verify credentials & issue session cookie
 │       │   ├── signout/route.ts          # POST revoke session & clear cookie
 │       │   └── signup/route.ts           # POST register user & issue session cookie
-│       ├── openalex/route.ts             # GET cached OpenAlex /works author search
+│       ├── openalex/
+│       │   ├── route.ts                  # GET cached OpenAlex /works author search
+│       │   └── author/route.ts           # GET enriched author metrics (h-index, i10, citations, 5 recent works)
 │       ├── opportunities/
 │       │   └── discover/route.ts         # GET live EURAXESS opportunities (?q=..., ?sync=1)
 │       ├── scholar/route.ts              # POST 4-step Python Scholar pipeline runner
@@ -195,6 +198,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/scholar` | `POST` | Session (`401`) | `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`, `limit: 1..15`, `120s` timeout) |
 | `/api/opportunities/discover` | `GET` | Session (`401`) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` refreshes shared `platform_catalog.opportunities` |
 | `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Query `q` (3..100 chars -> `400`), requires `countries` ISO-2/name param (`400` if missing); `revalidate: 3600`, `12s` timeout |
+| `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+` -> `400`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, `orcid`, `institutions`, and 5 recent works |
 | `/api/ai/extract` | `POST` | Session (`401`) | Anthropic `/v1/messages` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if `ANTHROPIC_API_KEY` unset |
 | `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |
 | `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs (`400`); supports `scholar`/`curated`/`openalex`/`sample` |

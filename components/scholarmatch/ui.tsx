@@ -15,7 +15,12 @@ export const nav:Nav[]=[
 export const stages:Stage[]=["Interested","Preparing","Applied","Interview","Result"];
 export const first=(s:string)=>s.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
 export const asList=(s:string)=>s.split(",").map(x=>x.trim()).filter(Boolean);
-export const safeURL=(s:string)=>s.startsWith("https://")?s:"";
+export const safeURL=(s:string)=>s.startsWith("https://")||s.startsWith("http://")?s:"";
+export const professorSlug=(id:string)=>{
+  const openalexMatch=id.match(/^https?:\/\/openalex\.org\/(A\d+)$/i);
+  return openalexMatch?openalexMatch[1]:id;
+};
+export const professorHref=(id:string)=>`/professors/${encodeURIComponent(professorSlug(id))}`;
 export const fmt=(n:number)=>Number.isFinite(n)?n.toFixed(1):"—";
 
 export function Ring({value,size=104}:{value:number;size?:number}){
