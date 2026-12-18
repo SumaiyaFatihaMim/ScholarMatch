@@ -36,7 +36,7 @@ ScholarMatch/
 │   ├── auth-http.ts                      # Form/JSON auth request parser and cookie/redirect response helpers
 │   ├── auth.ts                           # scrypt hashing, SHA-256 session tokens, user/account/password DB ops
 │   ├── catalog.ts                        # getPlatformCatalog (auto-populates live EURAXESS/OpenAlex) & savePlatformCatalog
-│   ├── countries.ts                      # Country name/ISO-2 normalization & target country matching helpers
+│   ├── countries.ts                      # Multi-country name/ISO-2 normalization (`parseCountryList`, `countryMatches`)
 │   ├── data.ts                           # Domain types (Profile, Opportunity, Professor, Store) & clean empty defaults
 │   ├── db.ts                             # Global singleton pg.Pool (max: 10) using DATABASE_URL
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
@@ -192,9 +192,9 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/account` | `POST` | Session (`401`) | `users` | Verifies `currentPassword`; updates `name` & `email` |
 | `/api/auth/password` | `POST` | Session (`401`) | `users`, `auth_sessions` | Validates `newPassword` & `confirmPassword`; revokes old sessions |
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
-| `/api/scholar` | `POST` | Session (`401`) | `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, `sortMode: highest\|peer`, `country`, `limit: 1..15`, `120s` timeout) |
+| `/api/scholar` | `POST` | Session (`401`) | `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`, `limit: 1..15`, `120s` timeout) |
 | `/api/opportunities/discover` | `GET` | Session (`401`) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` refreshes shared `platform_catalog.opportunities` |
-| `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Query `q` (3..100 chars -> `400`), optional `country` ISO-2/name filter; `revalidate: 3600`, `12s` timeout |
+| `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Query `q` (3..100 chars -> `400`), requires `countries` ISO-2/name param (`400` if missing); `revalidate: 3600`, `12s` timeout |
 | `/api/ai/extract` | `POST` | Session (`401`) | Anthropic `/v1/messages` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if `ANTHROPIC_API_KEY` unset |
 | `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |
 | `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs (`400`); supports `scholar`/`curated`/`openalex`/`sample` |

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { normalizeCountryCode } from "@/lib/countries";
+import { parseCountryList } from "@/lib/countries";
 
 type OpenAlexWork = {
   id?: string;
@@ -23,11 +23,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Please enter at least three characters." }, { status: 400 });
   }
 
-  const countryParam = request.nextUrl.searchParams.get("country")?.trim().slice(0, 60) || "";
-  const countryCode = normalizeCountryCode(countryParam);
-  const filter = countryCode
-    ? `from_publication_date:2022-01-01,authorships.institutions.country_code:${countryCode}`
-    : "from_publication_date:2022-01-01";
+  const countriesParam =
+    request.nextUrl.searchParams.get("countries")?.trim().slice(0, 200) ||
+    request.nextUrl.searchParams.get("country")?.trim().slice(0, 200) ||
+    "";
+  const countryCodes = parseCountryList(countriesParam);
+  if (!countryCodes.length) {
+    return NextResponse.json(
+      { error: "Please select at least one interested country before searching." },
+      { status: 400 },
+    );
+  }
+
+  const codeSet = new Set(countryCodes);
+  const filter = `from_publication_date:2022-01-01,authorships.institutions.country_code:${countryCodes.join("|")}`;
 
   const params = new URLSearchParams({ search: query, filter, per_page: "30" });
   if (process.env.OPENALEX_API_KEY) params.set("api_key", process.env.OPENALEX_API_KEY);
@@ -66,16 +75,16 @@ export async function GET(request: NextRequest) {
         const name = author.author?.display_name;
         if (!id || !name || !isHttp(id) || map.has(id)) continue;
 
-        const matchingInst = countryCode
-          ? author.institutions?.find((inst) => (inst.country_code || "").toUpperCase() === countryCode)
-          : author.institutions?.[0];
-        if (countryCode && !matchingInst) continue;
+        const matchingInst = author.institutions?.find((inst) =>
+          codeSet.has((inst.country_code || "").toUpperCase()),
+        );
+        if (!matchingInst) continue;
 
         map.set(id, {
           id,
           name,
-          institution: matchingInst?.display_name || "Institution not listed",
-          country: matchingInst?.country_code || "Unknown",
+          institution: matchingInst.display_name || "Institution not listed",
+          country: matchingInst.country_code || "Unknown",
           topics: workTopics.length ? workTopics : [query],
           paper: title,
           url: id,
@@ -90,7 +99,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       professors: [...map.values()],
       fetchedAt: new Date().toISOString(),
-      countryFilter: countryCode || null,
+      countryFilters: countryCodes,
       note: "OpenAlex verifies research authorship, not admission requirements or whether the professor is accepting students.",
     });
   } catch (e) {

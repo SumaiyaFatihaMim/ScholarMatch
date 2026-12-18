@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { parseCountryList } from "@/lib/countries";
 import type { EmailSource, Professor } from "@/lib/data";
 
 export const runtime = "nodejs";
@@ -60,7 +61,18 @@ export async function POST(request: Request) {
 
   const mode = body.mode === "profile" ? "profile" : "match";
   const sortMode = body.sortMode === "peer" ? "peer" : "highest";
-  const country = typeof body.country === "string" ? body.country.trim().slice(0, 60) : "";
+  const rawCountries = Array.isArray(body.countries)
+    ? body.countries.filter((c): c is string => typeof c === "string")
+    : typeof body.country === "string"
+      ? body.country
+      : "";
+  const countryCodes = parseCountryList(rawCountries);
+  if (mode === "match" && !countryCodes.length) {
+    return NextResponse.json(
+      { error: "Please select at least one interested country before searching." },
+      { status: 400 },
+    );
+  }
   const limitRaw = typeof body.limit === "number" && Number.isFinite(body.limit) ? Math.round(body.limit) : 12;
   const limit = Math.max(1, Math.min(15, limitRaw));
 
@@ -81,8 +93,8 @@ export async function POST(request: Request) {
     "8",
     "--json",
   ];
-  if (country && country.toLowerCase() !== "all countries") {
-    args.push("--country", country);
+  if (countryCodes.length) {
+    args.push("--country", countryCodes.join(","));
   }
 
   try {

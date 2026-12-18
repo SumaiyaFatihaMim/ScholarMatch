@@ -57,28 +57,50 @@ export function normalizeCountryCode(value: string): string {
   return "";
 }
 
+export function parseCountryList(input: string | string[] | null | undefined): string[] {
+  if (!input) return [];
+  const rawList = Array.isArray(input) ? input : input.split(",");
+  const seen = new Set<string>();
+  const codes: string[] = [];
+  for (const item of rawList) {
+    const code = normalizeCountryCode(String(item));
+    if (code && !seen.has(code)) {
+      seen.add(code);
+      codes.push(code);
+    }
+  }
+  return codes;
+}
+
 export function countryLabel(value: string): string {
   const code = normalizeCountryCode(value);
   if (!code) return value;
   return TARGET_COUNTRY_OPTIONS.find((item) => item.code === code)?.name || value;
 }
 
-export function countryMatches(candidateCountry: string, selectedCountry: string, institution = ""): boolean {
-  const rawSelected = selectedCountry.trim();
-  if (!rawSelected || rawSelected.toLowerCase() === "all countries") return true;
+export function countryMatches(
+  candidateCountry: string,
+  selectedCountries: string | string[],
+  institution = "",
+): boolean {
+  const list = Array.isArray(selectedCountries)
+    ? selectedCountries.filter((c) => c.trim() && c.trim().toLowerCase() !== "all countries")
+    : selectedCountries.trim() && selectedCountries.trim().toLowerCase() !== "all countries"
+      ? selectedCountries.split(",").map((c) => c.trim()).filter(Boolean)
+      : [];
 
-  const targetCode = normalizeCountryCode(rawSelected);
-  const candCode = normalizeCountryCode(candidateCountry);
+  if (!list.length) return true;
 
-  if (targetCode && candCode) {
-    return targetCode === candCode;
-  }
+  return list.some((rawSelected) => {
+    const targetCode = normalizeCountryCode(rawSelected);
+    const candCode = normalizeCountryCode(candidateCountry);
+    if (targetCode && candCode) return targetCode === candCode;
 
-  const targetName = countryLabel(rawSelected).toLowerCase();
-  const candLower = candidateCountry.trim().toLowerCase();
-  if (candLower && candLower !== "unknown") {
-    return candLower.includes(targetName) || targetName.includes(candLower);
-  }
-
-  return institution.toLowerCase().includes(targetName);
+    const targetName = countryLabel(rawSelected).toLowerCase();
+    const candLower = candidateCountry.trim().toLowerCase();
+    if (candLower && candLower !== "unknown") {
+      return candLower.includes(targetName) || targetName.includes(candLower);
+    }
+    return institution.toLowerCase().includes(targetName);
+  });
 }

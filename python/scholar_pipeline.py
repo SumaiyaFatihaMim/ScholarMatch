@@ -100,19 +100,30 @@ def _normalize_country_code(country: str) -> str:
     return ""
 
 
+def _parse_country_list(country: str) -> list[str]:
+    items = [part.strip() for part in (country or "").split(",") if part.strip()]
+    return [item for item in items if item.lower() != "all countries"]
+
+
 def _candidate_matches_country(cand: dict[str, Any], target_country: str) -> bool:
-    raw = (target_country or "").strip()
-    if not raw or raw.lower() == "all countries":
+    targets = _parse_country_list(target_country)
+    if not targets:
         return True
-    target_code = _normalize_country_code(raw)
     cand_country = str(cand.get("country") or "").strip()
     cand_code = _normalize_country_code(cand_country)
-    if target_code and cand_code:
-        return target_code == cand_code
-    target_lower = raw.lower()
-    if cand_country and cand_country.lower() != "unknown":
-        return target_lower in cand_country.lower() or cand_country.lower() in target_lower
-    return target_lower in str(cand.get("institution") or "").lower()
+    for target in targets:
+        target_code = _normalize_country_code(target)
+        if target_code and cand_code:
+            if target_code == cand_code:
+                return True
+            continue
+        target_lower = target.lower()
+        if cand_country and cand_country.lower() != "unknown":
+            if target_lower in cand_country.lower() or cand_country.lower() in target_lower:
+                return True
+        elif target_lower in str(cand.get("institution") or "").lower():
+            return True
+    return False
 
 
 class ScholarBlockedError(RuntimeError):
@@ -333,10 +344,11 @@ def _discover_via_openalex(
     author_seeds: dict[str, dict[str, Any]] = {}
     inst_ids: set[str] = set()
     api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
-    country_code = _normalize_country_code(target_country)
+    country_codes = [c for c in (_normalize_country_code(t) for t in _parse_country_list(target_country)) if c]
+    code_set = set(country_codes)
     base_filter = "from_publication_date:2022-01-01"
-    if country_code:
-        base_filter = f"{base_filter},authorships.institutions.country_code:{country_code}"
+    if country_codes:
+        base_filter = f"{base_filter},authorships.institutions.country_code:{'|'.join(country_codes)}"
 
     for tag in tags:
         params: dict[str, str] = {
@@ -365,8 +377,8 @@ def _discover_via_openalex(
                 if not aid or not _looks_like_person_name(name) or name.lower() == exclude_name.lower():
                     continue
                 insts = authorship.get("institutions") or []
-                if country_code:
-                    inst = next((i for i in insts if str(i.get("country_code") or "").upper() == country_code), None)
+                if code_set:
+                    inst = next((i for i in insts if str(i.get("country_code") or "").upper() in code_set), None)
                     if not inst:
                         continue
                 else:

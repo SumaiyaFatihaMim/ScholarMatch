@@ -562,3 +562,7 @@ input[type=checkbox]{accent-color:#365ee8;width:15px;height:15px}
  .admin-export-note{grid-column:auto}
  .admin-routes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.country-picker-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.country-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #dfe5f0;border-radius:999px;background:#f8fafd;color:#526179;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s ease}
+.country-chip:hover{border-color:#93aaf5;color:#315ce6;background:#f2f5ff}
+.country-chip.selected{background:#315ce6;border-color:#315ce6;color:#fff}

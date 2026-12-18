@@ -26,7 +26,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const [country,setCountry]=useState("All countries");
   const [fundedOnly,setFundedOnly]=useState(false);
   const [profSearch,setProfSearch]=useState("");
-  const [profCountry,setProfCountry]=useState("All countries");
+  const [selectedCountries,setSelectedCountries]=useState<string[]>([]);
   const [liveProfessors,setLiveProfessors]=useState<Professor[]>([]);
   const [researchLoading,setResearchLoading]=useState(false);
   const [researchError,setResearchError]=useState("");
@@ -144,12 +144,17 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     const fromProfile=asList(p.targetCountries).map(countryLabel);
     const fromList=professors.map(pr=>pr.country).filter(c=>c&&c!=="Unknown").map(countryLabel);
     const defaults=TARGET_COUNTRY_OPTIONS.map(item=>item.name);
-    return ["All countries",...new Set([...fromProfile,...defaults,...fromList])];
+    return [...new Set([...fromProfile,...defaults,...fromList])];
   },[p.targetCountries,professors]);
+  const toggleCountry=(countryName:string)=>{
+    setSelectedCountries(prev=>prev.includes(countryName)?prev.filter(item=>item!==countryName):[...prev,countryName]);
+    setResearchError("");
+    setScholarError("");
+  };
   const ranked=useMemo(()=>professors
-    .filter(x=>countryMatches(x.country,profCountry,x.institution))
+    .filter(x=>selectedCountries.length===0||countryMatches(x.country,selectedCountries,x.institution))
     .map(x=>({...x,score:scoreProfessor(p,x)}))
-    .sort((a,b)=>b.score-a.score),[professors,p,profCountry]);
+    .sort((a,b)=>b.score-a.score),[professors,p,selectedCountries]);
   const shownOpp=matchList.filter(o=>{
     const t=`${o.title} ${o.organization} ${o.country} ${o.area}`.toLowerCase();
     return t.includes(oppQuery.toLowerCase())&&(country==="All countries"||o.country===country)&&(!fundedOnly||o.funded);
@@ -176,30 +181,41 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     return true;
   };
   const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);notify("Copied to clipboard");}catch{notify("Clipboard unavailable; select and copy the text manually");}};
-  const onSearch=async(overrideQuery?:string,overrideCountry?:string)=>{
+  const onSearch=async(overrideQuery?:string,overrideCountries?:string[])=>{
+    const countries=(overrideCountries??selectedCountries).map(c=>c.trim()).filter(Boolean);
+    if(countries.length===0){
+      const msg="Please select at least one interested country before searching.";
+      setResearchError(msg);
+      notify(msg);
+      return;
+    }
     const query=(typeof overrideQuery==="string"?overrideQuery:profSearch).trim();
-    const targetCountry=(typeof overrideCountry==="string"?overrideCountry:profCountry).trim();
     if(query.length<3){notify("Enter a research topic of at least 3 characters");return;}
     if(typeof overrideQuery==="string"&&overrideQuery!==profSearch)setProfSearch(query);
     setResearchLoading(true);setResearchError("");
     try{
-      const searchParams=new URLSearchParams({q:query});
-      if(targetCountry&&targetCountry!=="All countries")searchParams.set("country",targetCountry);
+      const searchParams=new URLSearchParams({q:query,countries:countries.join(",")});
       const response=await fetch(`/api/openalex?${searchParams.toString()}`);
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"OpenAlex request failed");
-      if(!Array.isArray(data.professors)||!data.professors.length){setResearchError(targetCountry&&targetCountry!=="All countries"?`No authors found in ${targetCountry} for "${query}". Try a broader topic or All countries.`:"No authors found. Try a broader research topic.");setLiveProfessors([]);return;}
+      if(!Array.isArray(data.professors)||!data.professors.length){setResearchError(`No authors found in ${countries.join(", ")} for "${query}". Try a broader topic or add another country.`);setLiveProfessors([]);return;}
       setLiveProfessors(data.professors);
-      notify(`${data.professors.length} research authors found via OpenAlex${targetCountry&&targetCountry!=="All countries"?` in ${targetCountry}`:""}`);
+      notify(`${data.professors.length} research authors found via OpenAlex in ${countries.join(", ")}`);
     }catch(e){setResearchError(e instanceof Error?e.message:"Research search unavailable");}finally{setResearchLoading(false);}
   };
-  const runScholarMatch=async(overrideUrl?:string,overrideCountry?:string)=>{
+  const runScholarMatch=async(overrideUrl?:string,overrideCountries?:string[])=>{
+    const countries=(overrideCountries??selectedCountries).map(c=>c.trim()).filter(Boolean);
+    if(countries.length===0){
+      const msg="Please select at least one interested country before running the Scholar pipeline.";
+      setScholarError(msg);
+      notify(msg);
+      return;
+    }
     const target=(overrideUrl??(scholarUrlInput||store.profile.scholarUrl||"")).trim();
-    const targetCountry=(typeof overrideCountry==="string"?overrideCountry:profCountry).trim();
     if(!target){notify("Paste your Google Scholar profile URL first");return;}
     setScholarLoading(true);setScholarError("");setScholarWarnings([]);
     try{
-      const response=await fetch("/api/scholar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarUrl:target,mode:"match",sortMode:scholarSortMode,limit:12,country:targetCountry!=="All countries"?targetCountry:""})});
+      const response=await fetch("/api/scholar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarUrl:target,mode:"match",sortMode:scholarSortMode,limit:12,countries})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Scholar pipeline failed");
       if(data.userProfile){
@@ -216,10 +232,10 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       setScholarWarnings(Array.isArray(data.warnings)?data.warnings:[]);
       if(Array.isArray(data.professors)&&data.professors.length){
         setLiveProfessors(data.professors);
-        notify(`${data.professors.length} matched researchers found${targetCountry&&targetCountry!=="All countries"?` in ${targetCountry}`:""}`);
+        notify(`${data.professors.length} matched researchers found in ${countries.join(", ")}`);
       }else{
         setLiveProfessors([]);
-        setScholarError(targetCountry&&targetCountry!=="All countries"?`No verified-domain candidates matched your Scholar tags in ${targetCountry}.`:"No verified-domain candidates matched your Scholar interest tags.");
+        setScholarError(`No verified-domain candidates matched your Scholar tags in ${countries.join(", ")}.`);
       }
     }catch(e){
       setScholarError(e instanceof Error?e.message:"Could not run the Google Scholar pipeline");
@@ -299,7 +315,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   return {store,setStore,hydrated,workspaceSyncError,view,account:{name:userName,email:userEmail,isAdmin},toast,setToast,mobileMenu,setMobileMenu,
     opportunities:opportunityCatalog,sampleProfessors:professorCatalog,
     oppQuery,setOppQuery,country,setCountry,fundedOnly,setFundedOnly,
-    profSearch,setProfSearch,profCountry,setProfCountry,profCountries,liveProfessors,setLiveProfessors,researchLoading,researchError,
+    profSearch,setProfSearch,selectedCountries,setSelectedCountries,toggleCountry,profCountries,liveProfessors,setLiveProfessors,researchLoading,researchError,
     scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,scholarWarnings,scholarDiscoveryMode,scholarProfile,
     oppsLoading,oppsError,
     file,setFile,cvText,setCvText,extracting,activeOpportunity,setActiveOpportunity,
