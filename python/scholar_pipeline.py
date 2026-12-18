@@ -61,6 +61,59 @@ SYNONYM_GROUPS: list[set[str]] = [
     {"software engineering", "program analysis", "formal methods"},
 ]
 
+COUNTRY_TO_CODE: dict[str, str] = {
+    "us": "US", "usa": "US", "united states": "US", "united states of america": "US",
+    "gb": "GB", "uk": "GB", "united kingdom": "GB", "england": "GB", "britain": "GB",
+    "ca": "CA", "canada": "CA",
+    "de": "DE", "germany": "DE",
+    "nl": "NL", "netherlands": "NL", "the netherlands": "NL", "holland": "NL",
+    "ch": "CH", "switzerland": "CH",
+    "se": "SE", "sweden": "SE",
+    "fi": "FI", "finland": "FI",
+    "dk": "DK", "denmark": "DK",
+    "no": "NO", "norway": "NO",
+    "fr": "FR", "france": "FR",
+    "be": "BE", "belgium": "BE",
+    "at": "AT", "austria": "AT",
+    "it": "IT", "italy": "IT",
+    "es": "ES", "spain": "ES",
+    "ie": "IE", "ireland": "IE",
+    "au": "AU", "australia": "AU",
+    "nz": "NZ", "new zealand": "NZ",
+    "jp": "JP", "japan": "JP",
+    "kr": "KR", "south korea": "KR",
+    "sg": "SG", "singapore": "SG",
+    "cn": "CN", "china": "CN",
+    "in": "IN", "india": "IN",
+    "bd": "BD", "bangladesh": "BD",
+}
+
+
+def _normalize_country_code(country: str) -> str:
+    raw = (country or "").strip()
+    if not raw or raw.lower() == "all countries":
+        return ""
+    if raw.lower() in COUNTRY_TO_CODE:
+        return COUNTRY_TO_CODE[raw.lower()]
+    if re.fullmatch(r"[A-Za-z]{2}", raw):
+        return raw.upper()
+    return ""
+
+
+def _candidate_matches_country(cand: dict[str, Any], target_country: str) -> bool:
+    raw = (target_country or "").strip()
+    if not raw or raw.lower() == "all countries":
+        return True
+    target_code = _normalize_country_code(raw)
+    cand_country = str(cand.get("country") or "").strip()
+    cand_code = _normalize_country_code(cand_country)
+    if target_code and cand_code:
+        return target_code == cand_code
+    target_lower = raw.lower()
+    if cand_country and cand_country.lower() != "unknown":
+        return target_lower in cand_country.lower() or cand_country.lower() in target_lower
+    return target_lower in str(cand.get("institution") or "").lower()
+
 
 class ScholarBlockedError(RuntimeError):
     """Raised when Google Scholar requires sign-in or CAPTCHA verification."""
@@ -274,16 +327,21 @@ def _discover_via_openalex(
     per_tag: int,
     session: requests.Session,
     exclude_name: str,
+    target_country: str = "",
 ) -> list[dict[str, Any]]:
     """Real-data fallback using OpenAlex /works -> batch /authors + /institutions."""
     author_seeds: dict[str, dict[str, Any]] = {}
     inst_ids: set[str] = set()
     api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
+    country_code = _normalize_country_code(target_country)
+    base_filter = "from_publication_date:2022-01-01"
+    if country_code:
+        base_filter = f"{base_filter},authorships.institutions.country_code:{country_code}"
 
     for tag in tags:
         params: dict[str, str] = {
             "search": tag,
-            "filter": "from_publication_date:2022-01-01",
+            "filter": base_filter,
             "sort": "cited_by_count:desc",
             "per_page": str(min(per_tag, 25)),
         }
@@ -300,14 +358,19 @@ def _discover_via_openalex(
                 for t in (work.get("topics") or [])[:4]
                 if t.get("display_name")
             ]
-            for authorship in (work.get("authorships") or [])[:3]:
+            for authorship in (work.get("authorships") or [])[:4]:
                 author = authorship.get("author") or {}
                 aid = str(author.get("id") or "")
                 name = str(author.get("display_name") or "").strip()
                 if not aid or not _looks_like_person_name(name) or name.lower() == exclude_name.lower():
                     continue
                 insts = authorship.get("institutions") or []
-                inst = insts[0] if insts else {}
+                if country_code:
+                    inst = next((i for i in insts if str(i.get("country_code") or "").upper() == country_code), None)
+                    if not inst:
+                        continue
+                else:
+                    inst = insts[0] if insts else {}
                 inst_id = str(inst.get("id") or "")
                 if inst_id:
                     inst_ids.add(inst_id)
@@ -431,14 +494,17 @@ def filter_and_rank_candidates(
     candidates: list[dict[str, Any]],
     sort_mode: str = "highest",
     limit: int = 12,
+    target_country: str = "",
 ) -> list[dict[str, Any]]:
-    """Step 3: Hard-filter verified domain, score exact/synonym tag overlap, secondary sort by h-index."""
+    """Step 3: Hard-filter verified domain (and optional target country), score overlap, sort by h-index."""
     user_tags: list[str] = user_profile.get("interests") or []
     user_h = int(user_profile.get("h_index") or 0)
     shortlisted: list[dict[str, Any]] = []
 
     for cand in candidates:
         if not cand.get("verified_domain"):
+            continue
+        if target_country and not _candidate_matches_country(cand, target_country):
             continue
         matched_tags: list[str] = []
         total_weight = 0.0
@@ -644,6 +710,7 @@ def run_pipeline(
     per_tag: int = 25,
     sleep_min: float = 5.0,
     sleep_max: float = 10.0,
+    country: str = "",
 ) -> dict[str, Any]:
     session = requests.Session()
     warnings: list[str] = []
@@ -681,9 +748,16 @@ def run_pipeline(
             per_tag=per_tag,
             session=session,
             exclude_name=user_profile["name"],
+            target_country=country,
         )
 
-    ranked = filter_and_rank_candidates(user_profile, raw_candidates, sort_mode=sort_mode, limit=limit)
+    ranked = filter_and_rank_candidates(
+        user_profile,
+        raw_candidates,
+        sort_mode=sort_mode,
+        limit=limit,
+        target_country=country,
+    )
 
     if discovery_mode == "google_scholar_label":
         for idx, cand in enumerate(ranked):
@@ -711,6 +785,7 @@ def main() -> int:
     parser.add_argument("--per-tag", type=int, default=25)
     parser.add_argument("--sleep-min", type=float, default=5.0)
     parser.add_argument("--sleep-max", type=float, default=10.0)
+    parser.add_argument("--country", default="", help="Optional target country name or ISO-2 code")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
 
@@ -723,6 +798,7 @@ def main() -> int:
             per_tag=max(5, min(args.per_tag, 30)),
             sleep_min=max(0.0, args.sleep_min),
             sleep_max=max(args.sleep_min, args.sleep_max),
+            country=args.country,
         )
     except Exception as exc:
         if args.as_json:

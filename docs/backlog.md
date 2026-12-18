@@ -27,6 +27,7 @@ Legend: `[x]` done · `[ ]` undone
 
 ### Step 3: Matching & Ranking Engine
 - [x] Apply hard filter requiring a verified email/institutional domain
+- [x] Support optional target destination country filtering across Scholar & OpenAlex discovery (`lib/countries.ts`)
 - [x] Implement primary match scoring using exact + synonym interest tag overlap (`>= 2` matches = High Priority)
 - [x] Implement secondary sorting by `h-index` (`highest` mode and `peer` mode sorting closest to user's `h-index`)
 

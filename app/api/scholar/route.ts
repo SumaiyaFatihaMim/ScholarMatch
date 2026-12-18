@@ -60,30 +60,35 @@ export async function POST(request: Request) {
 
   const mode = body.mode === "profile" ? "profile" : "match";
   const sortMode = body.sortMode === "peer" ? "peer" : "highest";
+  const country = typeof body.country === "string" ? body.country.trim().slice(0, 60) : "";
   const limitRaw = typeof body.limit === "number" && Number.isFinite(body.limit) ? Math.round(body.limit) : 12;
   const limit = Math.max(1, Math.min(15, limitRaw));
 
   const pythonBin = resolvePythonBin();
   const scriptPath = path.join(process.cwd(), "python", "scholar_pipeline.py");
+  const args = [
+    scriptPath,
+    scholarUrl,
+    "--mode",
+    mode,
+    "--sort",
+    sortMode,
+    "--limit",
+    String(limit),
+    "--sleep-min",
+    "5",
+    "--sleep-max",
+    "8",
+    "--json",
+  ];
+  if (country && country.toLowerCase() !== "all countries") {
+    args.push("--country", country);
+  }
 
   try {
     const { stdout } = await execFileAsync(
       pythonBin,
-      [
-        scriptPath,
-        scholarUrl,
-        "--mode",
-        mode,
-        "--sort",
-        sortMode,
-        "--limit",
-        String(limit),
-        "--sleep-min",
-        "5",
-        "--sleep-max",
-        "8",
-        "--json",
-      ],
+      args,
       {
         timeout: 120_000,
         maxBuffer: 4 * 1024 * 1024,

@@ -2,8 +2,9 @@
 import {useState} from "react";
 import Link from "next/link";
 import {
-  ArrowRight, BookOpen, ExternalLink, GraduationCap, Mail, Plus, RefreshCw, Search, Sparkles,
+  ArrowRight, BookOpen, ChevronDown, ExternalLink, Filter, GraduationCap, Mail, Plus, RefreshCw, Search, Sparkles,
 } from "lucide-react";
+import {countryLabel} from "@/lib/countries";
 import {Ring,ScoreBar,Empty,first,asList,safeURL,fmt,stages} from "../ui";
 import {useScholarMatch} from "../provider";
 
@@ -26,7 +27,7 @@ export default function ProfessorsScreen(){
   const [url,setUrl]=useState("");
   const [emailInput,setEmailInput]=useState("");
   const {p,ranked,liveProfessors,setLiveProfessors,notify,navigate,addTracked,addRecipient,addCustomProfessor,
-    profSearch,setProfSearch,researchLoading,researchError,onSearch,
+    profSearch,setProfSearch,profCountry,setProfCountry,profCountries,researchLoading,researchError,onSearch,
     scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,
     scholarWarnings,scholarDiscoveryMode,scholarProfile,runScholarMatch}=useScholarMatch();
 
@@ -109,12 +110,19 @@ export default function ProfessorsScreen(){
     <div className="research-search">
       <div className="research-search-icon"><Search size={22}/></div>
       <div className="research-search-content">
-        <label htmlFor="researchQuery">Search live publication authors by research topic (OpenAlex)</label>
+        <label htmlFor="researchQuery">Search live publication authors by research topic and destination country (OpenAlex)</label>
         <div className="search-entry">
           <input id="researchQuery" value={profSearch} placeholder="e.g. multilingual NLP, computer vision, bioinformatics" onKeyDown={e=>{if(e.key==="Enter")void onSearch();}} onChange={e=>setProfSearch(e.target.value)}/>
+          <label className="select-wrap" style={{minWidth:185}}>
+            <Filter size={16}/>
+            <select aria-label="Target country" value={profCountry} onChange={e=>setProfCountry(e.target.value)}>
+              {profCountries.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+            <ChevronDown size={15}/>
+          </label>
           <button className="btn btn-primary" disabled={researchLoading} onClick={()=>void onSearch()}>{researchLoading?<RefreshCw size={16} className="spin"/>:<Search size={16}/>} {researchLoading?"Searching...":"Search OpenAlex"}</button>
         </div>
-        <small>Research authorship confirms publications; always confirm supervision availability on the university website.</small>
+        <small>Select a target country above to filter both the 4-step Scholar pipeline and OpenAlex author search to that country only.</small>
       </div>
     </div>
     {researchError&&<div className="error-banner">{researchError}</div>}
@@ -152,7 +160,7 @@ export default function ProfessorsScreen(){
 
     <div className="section-label-row">
       <div>
-        <h2>{liveProfessors.length?"Live matched researchers":"Platform researcher directory"}</h2>
+        <h2>{liveProfessors.length?"Live matched researchers":"Platform researcher directory"}{profCountry!=="All countries"?` · ${profCountry}`:""}</h2>
         <p>{liveProfessors.length?"Live discovery results · verify openings before outreach":"Real OpenAlex & curated researcher profiles"}</p>
       </div>
       <span className="count-pill">{ranked.length} profiles</span>
@@ -160,7 +168,7 @@ export default function ProfessorsScreen(){
 
     {ranked.length===0?(
       <div className="panel">
-        <Empty icon={Search} title="No researchers loaded yet" detail="Run the Google Scholar 4-step pipeline or search OpenAlex above to discover real researchers."/>
+        <Empty icon={Search} title={profCountry!=="All countries"?`No researchers found in ${profCountry}`:"No researchers loaded yet"} detail={profCountry!=="All countries"?`Click Discover Professor or Search OpenAlex with "${profCountry}" selected to fetch live professors in ${profCountry}.`:"Run the Google Scholar 4-step pipeline or search OpenAlex above to discover real researchers."}/>
       </div>
     ):(
       <div className="prof-grid">
@@ -171,7 +179,7 @@ export default function ProfessorsScreen(){
               <div className="prof-fit"><span>{pr.priority?`${pr.priority.toUpperCase()} MATCH`:"TOPIC FIT"}</span><strong>{pr.score}<small>/100</small></strong></div>
             </div>
             <h3>{pr.name}</h3>
-            <p className="prof-org">{pr.institution} <span>·</span> {pr.country}</p>
+            <p className="prof-org">{pr.institution} <span>·</span> {countryLabel(pr.country)}</p>
             <div className="topic-tags">
               {(pr.matchedTags?.length?pr.matchedTags:pr.topics).slice(0,3).map(t=><span className="chip" key={t}>{t}</span>)}
             </div>

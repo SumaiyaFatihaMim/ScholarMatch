@@ -36,6 +36,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] `POST /api/scholar` route handler bridging Next.js and `python/scholar_pipeline.py`
 - [x] Integrated Scholar pipeline UI on `/professors` and email/source badges on `/professors`, `/professors/[id]`, and `/outreach`
 - [x] Added global **Discover Professor** CTA across topbar, sidebar, overview, and `/professors` header
+- [x] Added target-country professor filtering across `/professors`, `GET /api/openalex`, `POST /api/scholar`, and `python/scholar_pipeline.py` (`lib/countries.ts`)
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`)
 - [ ] Real Gmail / Microsoft Graph OAuth sending and reply tracking
