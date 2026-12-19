@@ -25,6 +25,7 @@ ScholarMatch/
 │   └── admin-panel-migration.sql         # Adds is_admin, user_workspaces, platform_catalog to older DBs
 ├── docs/
 │   ├── ORIGINAL_PROJECT_PLAN.md          # Original 60-day / 7-day product specification
+│   ├── ScholarMatch-Chapter3-Requirement-Engineering.pdf # 6-page Chapter 3 Requirement Engineering report & UML diagram
 │   ├── about.md                          # Problem, solution, tech stack, and architecture
 │   ├── backlog.md                        # Modular backlog with [x] / [ ] status
 │   ├── changelog.md                      # Modular changelog with [x] / [ ] status

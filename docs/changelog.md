@@ -48,4 +48,5 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] User management, role promotion/demotion with last-admin protection, and catalog editor (`app/api/admin/*`)
 - [x] Formula-safe personal and academic CSV exports (`app/api/admin/export/route.ts`)
 - [x] Documentation suite (`docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`)
+- [x] Chapter 3 Requirement Engineering PDF (`docs/ScholarMatch-Chapter3-Requirement-Engineering.pdf`)
 - [x] Post-task agent automation rules (`AGENTS.md`, `.agents/skills/post-task-sync/SKILL.md`)
