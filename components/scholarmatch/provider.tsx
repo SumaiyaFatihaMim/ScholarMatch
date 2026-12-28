@@ -27,6 +27,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const [fundedOnly,setFundedOnly]=useState(false);
   const [profSearch,setProfSearch]=useState("");
   const [selectedCountries,setSelectedCountries]=useState<string[]>([]);
+  const [selectedFields,setSelectedFields]=useState<string[]>([]);
   const [liveProfessors,setLiveProfessors]=useState<Professor[]>([]);
   const [researchLoading,setResearchLoading]=useState(false);
   const [researchError,setResearchError]=useState("");
@@ -151,10 +152,52 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     setResearchError("");
     setScholarError("");
   };
+  const fieldOptions=useMemo(()=>{
+    const defaults=[
+      "Machine Learning",
+      "Deep Learning",
+      "Natural Language Processing",
+      "Artificial Intelligence",
+      "Computer Vision",
+      "Data Science",
+      "Bioinformatics",
+      "Cybersecurity",
+      "Robotics",
+      "Software Engineering",
+      "Human-Centered AI",
+      "Statistics",
+    ];
+    const fromProfile=[...asList(p.interests),...(p.field.trim()?[p.field.trim()]:[])];
+    const fromScholar=scholarProfile?.interests||[];
+    const seen=new Set<string>();
+    const out:string[]=[];
+    for(const item of [...fromProfile,...fromScholar,...defaults]){
+      const clean=item.trim();
+      if(clean&&!seen.has(clean.toLowerCase())){
+        seen.add(clean.toLowerCase());
+        out.push(clean);
+      }
+    }
+    return out;
+  },[p.interests,p.field,scholarProfile]);
+  const toggleField=(fieldName:string)=>{
+    setSelectedFields(prev=>prev.includes(fieldName)?prev.filter(item=>item!==fieldName):[...prev,fieldName]);
+    setResearchError("");
+  };
   const ranked=useMemo(()=>professors
     .filter(x=>selectedCountries.length===0||countryMatches(x.country,selectedCountries,x.institution))
+    .filter(x=>{
+      if(selectedFields.length===0)return true;
+      const hay=`${(x.matchedTags||[]).join(" ")} ${x.topics.join(" ")} ${x.paper}`.toLowerCase();
+      return selectedFields.some(f=>{
+        const norm=f.toLowerCase();
+        if(hay.includes(norm))return true;
+        const words=norm.split(/\s+/).filter(w=>w.length>=3);
+        return words.length>0&&words.every(w=>hay.includes(w));
+      });
+    })
     .map(x=>({...x,score:scoreProfessor(p,x)}))
-    .sort((a,b)=>b.score-a.score),[professors,p,selectedCountries]);
+    .sort((a,b)=>b.score-a.score),[professors,p,selectedCountries,selectedFields]);
   const shownOpp=matchList.filter(o=>{
     const t=`${o.title} ${o.organization} ${o.country} ${o.area}`.toLowerCase();
     return t.includes(oppQuery.toLowerCase())&&(country==="All countries"||o.country===country)&&(!fundedOnly||o.funded);
@@ -189,8 +232,8 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       notify(msg);
       return;
     }
-    const query=(typeof overrideQuery==="string"?overrideQuery:profSearch).trim();
-    if(query.length<3){notify("Enter a research topic of at least 3 characters");return;}
+    const query=(typeof overrideQuery==="string"?overrideQuery:(profSearch||selectedFields.join(" "))).trim();
+    if(query.length<3){notify("Enter a research topic or pick a field of interest first");return;}
     if(typeof overrideQuery==="string"&&overrideQuery!==profSearch)setProfSearch(query);
     setResearchLoading(true);setResearchError("");
     try{
@@ -315,7 +358,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   return {store,setStore,hydrated,workspaceSyncError,view,account:{name:userName,email:userEmail,isAdmin},toast,setToast,mobileMenu,setMobileMenu,
     opportunities:opportunityCatalog,sampleProfessors:professorCatalog,
     oppQuery,setOppQuery,country,setCountry,fundedOnly,setFundedOnly,
-    profSearch,setProfSearch,selectedCountries,setSelectedCountries,toggleCountry,profCountries,liveProfessors,setLiveProfessors,researchLoading,researchError,
+    profSearch,setProfSearch,selectedCountries,setSelectedCountries,toggleCountry,profCountries,selectedFields,setSelectedFields,toggleField,fieldOptions,liveProfessors,setLiveProfessors,researchLoading,researchError,
     scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,scholarWarnings,scholarDiscoveryMode,scholarProfile,
     oppsLoading,oppsError,
     file,setFile,cvText,setCvText,extracting,activeOpportunity,setActiveOpportunity,

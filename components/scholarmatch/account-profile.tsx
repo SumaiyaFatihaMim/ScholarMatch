@@ -91,7 +91,7 @@ export default function AccountProfile({initialError=""}:{initialError?:string})
         {accountMessage&&<p className="account-success" role="status">{accountMessage}</p>}
         <button className="btn btn-primary" type="submit" disabled={savingAccount}><Save size={16}/>{savingAccount?"Saving…":"Save account"}</button>
       </form>
-      <p className="fineprint">Changing your email changes the address you use to sign in. Email verification is not configured in this local demo.</p>
+      <p className="fineprint">Changing your email updates the address you use to sign in. Manage Gmail connection, consent, retention, and account deletion in Settings.</p>
     </article>
     <article className="panel account-profile-card">
       <div className="section-head"><div><h2>Change password</h2><p>Use your current password to set a new one.</p></div><KeyRound size={21}/></div>

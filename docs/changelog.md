@@ -13,6 +13,9 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Demo account seeding scripts (`scripts/create-demo-user.mjs`, `scripts/create-demo-accounts.mjs`)
 - [x] Supabase Google OAuth login without OTP or email confirmation (`app/api/auth/google/route.ts`, `app/auth/callback/route.ts`, `lib/supabase-server.ts`, `upsertOAuthUser` in `lib/auth.ts`; Google button placed below email/password form)
 - [x] AES-256-GCM encrypted Gmail mailbox token storage and outreach send logs (`database/oauth-gmail-migration.sql`, `lib/crypto.ts`, `lib/gmail.ts`)
+- [x] Sliding-window rate limiting on auth, AI, and outreach send endpoints (`lib/rate-limit.ts`)
+- [x] User preferences (`consent_accepted_at`, `retention_days`, `daily_send_cap`) and Do-Not-Contact table with RLS (`database/sprint-completion-migration.sql`, `database/schema.sql`, `app/api/auth/preferences/route.ts`)
+- [x] Self-service account deletion (`DELETE /api/auth/account` with `DELETE` confirmation, password or email check, and last-admin protection) and Settings UI (`components/scholarmatch/screens/settings.tsx`)
 
 ## Module 2: Student Workspace & Profile Extraction
 - [x] Server-backed workspace sync with queued `PUT /api/workspace` saves and `localStorage` fallback (`components/scholarmatch/provider.tsx`)
@@ -21,6 +24,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Google Scholar profile import (`mode=profile` via `POST /api/scholar`)
 - [x] Basic regex CV extraction (`extractBasicCV` in `lib/matching.ts`)
 - [x] Optional Claude API CV extraction for PDF, DOCX (`mammoth`), TXT, and MD (`app/api/ai/extract/route.ts`)
+- [x] Multi-provider AI adapter (`lib/ai.ts`) with Gemini email-writing fallback chain (`gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash` via `GEMINI_API_K1`), filtering `thought` parts, plus optional Anthropic/OpenAI/OpenRouter fallbacks
+- [x] AI SOP review and CV bullet rewrite suggestions (`POST /api/ai/review` and panel in `components/scholarmatch/screens/profile.tsx`)
 
 ## Module 3: Live Opportunities & Matching Engine
 - [x] Removed all static dummy opportunities and fictional sample researchers from `lib/data.ts`, `lib/catalog.ts`, and PostgreSQL `platform_catalog`
@@ -45,7 +50,10 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`) with drag-and-drop, filters, manual entries, and direct detail links
 - [x] Gmail API direct email sending (`POST /api/outreach/send`, `GET/DELETE /api/outreach/status`) that automatically updates the Application Tracker to `Applied`
-- [ ] Automated reply tracking and follow-up scheduler
+- [x] Restored two-part **Filter options** on `/professors` (**Interested countries** + **Field of interests** multi-select chips/custom input) and removed `2A.`/`2B.` heading prefixes (`components/scholarmatch/screens/recommendations.tsx`, `components/scholarmatch/provider.tsx`)
+- [x] Gemini outreach email drafting & single follow-up drafts (`POST /api/ai/draft`), tone picker, staggered schedule preview, same-department warning (`>2`), daily send cap enforcement (`1..20`, default `10`), and Do-Not-Contact list (`app/api/outreach/dnc/route.ts`)
+- [x] AI professor reply classification (`POST /api/outreach/classify-reply`: `Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`) with 1-click Do-Not-Contact
+- [ ] Automated inbox polling and scheduled background send/follow-up runner
 
 ## Module 5: Admin Center & Documentation
 - [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/professors`, `/admin/website`, `/admin/exports`)
@@ -54,3 +62,4 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Documentation suite (`docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`)
 - [x] Chapter 3 Requirement Engineering PDF (`docs/ScholarMatch-Chapter3-Requirement-Engineering.pdf`)
 - [x] Post-task agent automation rules (`AGENTS.md`, `.agents/skills/post-task-sync/SKILL.md`)
+- [x] Automated unit test suite covering `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`)

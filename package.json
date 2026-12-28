@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "create-demo-user": "node --env-file=.env.local scripts/create-demo-user.mjs",
     "create-demo-accounts": "node --env-file=.env.local scripts/create-demo-accounts.mjs"
   },

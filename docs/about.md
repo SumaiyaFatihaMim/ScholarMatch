@@ -21,9 +21,9 @@ ScholarMatch solves both problems with real-time external research feeds and an 
 
 ### A. Interactive Web Workspace (Next.js App Router + PostgreSQL)
 - **Account & Workspace Sync**: PostgreSQL-backed authentication (`scrypt` password hashing + HTTP-only sessions) with per-user workspace synchronization and local browser backup.
-- **Profile & CV Parsing**: Google Scholar profile import (`h-index`, affiliation, 3–5 interest tags), regex-based quick CV extraction (`extractBasicCV`), and optional server-side Claude API extraction (`POST /api/ai/extract`) for PDF, DOCX, TXT, and MD files.
+- **Profile & CV Parsing**: Google Scholar profile import (`h-index`, affiliation, 3–5 interest tags), regex-based quick CV extraction (`extractBasicCV`), multi-provider AI CV extraction (`POST /api/ai/extract` via Gemini / Anthropic / OpenAI / OpenRouter) for PDF, DOCX, TXT, and MD files, plus AI SOP review and CV bullet rewrites (`POST /api/ai/review`).
 - **Live Opportunities (EURAXESS)**: `GET /api/opportunities/discover` and `lib/euraxess.ts` parse live PhD, postdoc, and research openings from EURAXESS (`euraxess.ec.europa.eu`) into the shared catalog, scored transparently (`35%` Academic, `30%` Research, `15%` Skills, `20%` Experience) with hard eligibility gating (`Pass`, `Not met`, `Unknown`).
-- **Researcher Search, Outreach Drafts & Tracker**: Live author search via OpenAlex (`/api/openalex`), 4-step Scholar pipeline (`/api/scholar`), custom professor entries, tailored outreach drafts with discovered contact emails, a 5-stage application tracker (`Interested` -> `Result`), and an Admin Center with CSV exports.
+- **Researcher Search, Outreach Drafts & Tracker**: Live author search via OpenAlex (`/api/openalex`) and 4-step Scholar pipeline (`/api/scholar`) filtered by required interested countries and optional field of interests, Gemini-drafted outreach and follow-up emails (`gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`), Gmail API sending with daily cap/DNC/same-department guardrails, AI reply classification, a 5-stage drag-and-drop application tracker (`Interested` -> `Result`), Settings (consent, retention, DNC, account deletion), and an Admin Center with CSV exports.
 
 ### B. Automated 4-Step Google Scholar Discovery & Dual-Layer Email Pipeline (`python/scholar_pipeline.py`)
 1. **Step 1 — User Profile Parsing (Input Processing)**
@@ -56,9 +56,9 @@ ScholarMatch solves both problems with real-time external research feeds and an 
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, `lucide-react`, CSS (`globals.css`) |
 | **Backend / API** | Next.js Route Handlers (`runtime = "nodejs"`), Server Components, Vercel Python Serverless Function (`api/scholar_pipeline.py`) with local `node:child_process` fallback |
 | **Python Engine** | Python 3.9+ (Vercel Python runtime / local `.venv`), `beautifulsoup4`, `lxml`, `requests`, `pypdf`, `ddgs` |
-| **Database** | PostgreSQL (`pg` pool) with `JSONB` workspaces & live catalog |
-| **Auth & Security** | Node `crypto` (`scrypt`, `timingSafeEqual`, SHA-256 session tokens), HTTP-only cookies |
-| **Document & PDF Parsing** | `mammoth` (DOCX), Anthropic Claude Messages API (CV extraction), `pypdf` (paper PDF scan) |
+| **Database** | PostgreSQL / Supabase (`pg` pool) with 8 RLS-enabled tables (`JSONB` workspaces & live catalog, encrypted Gmail tokens, preferences, DNC) |
+| **Auth & Security** | Node `crypto` (`scrypt`, `timingSafeEqual`, SHA-256 session tokens, AES-256-GCM token encryption), HTTP-only cookies, Supabase Google OAuth, sliding-window rate limiting |
+| **AI & Document Parsing** | `mammoth` (DOCX), multi-provider AI adapter (`lib/ai.ts`: Gemini `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`, optional Anthropic/OpenAI/OpenRouter), `pypdf` (paper PDF scan) |
 | **External Data Sources** | Google Scholar profiles & `label:` search, OpenAlex (`/works`, `/authors`, `/institutions`), EURAXESS live listings, arXiv API, Semantic Scholar API, DuckDuckGo (`ddgs`) |
 
 ---
@@ -72,12 +72,13 @@ Browser (Next.js App Router: (protected) & (admin) layouts)
    |
    +--> ScholarMatchProvider (React Context + localStorage + sessionStorage)
            |
-           +--> /api/auth/*                  --> lib/auth.ts (scrypt + auth_sessions) --> PostgreSQL
+           +--> /api/auth/*                  --> lib/auth.ts (scrypt + auth_sessions + Google OAuth) --> PostgreSQL / Supabase
            +--> /api/workspace               --> lib/catalog.ts + lib/euraxess.ts     --> PostgreSQL + EURAXESS / OpenAlex
            +--> /api/opportunities/discover  --> lib/euraxess.ts                      --> EURAXESS live search
            +--> /api/scholar                 --> /api/scholar_pipeline (Vercel) or local python/scholar_pipeline.py --> Scholar / OpenAlex / arXiv / S2 / ddgs
-           +--> /api/openalex                --> OpenAlex /works (1h server cache)
-           +--> /api/ai/extract              --> mammoth / Anthropic Claude API
+           +--> /api/openalex                --> OpenAlex /works + /authors (1h server cache)
+           +--> /api/ai/*                    --> lib/ai.ts (Gemini fallback chain / Anthropic / OpenAI / OpenRouter)
+           +--> /api/outreach/*              --> lib/gmail.ts + DNC + daily cap + reply classifier
            +--> /api/admin/*                 --> Admin user/catalog/CV management & CSV export
 ```
 

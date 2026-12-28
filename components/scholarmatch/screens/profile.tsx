@@ -6,14 +6,50 @@ import {Ring,asList,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
 import AccountProfile from "../account-profile";
 
+type AiReviewResult={summary:string;strengths:string[];suggestions:string[];rewrittenBullets:string[]};
+
 export default function ProfileScreen({initialAccountError=""}:{initialAccountError?:string}){
   const [scholarInput,setScholarInput]=useState("");
+  const [reviewKind,setReviewKind]=useState<"sop"|"cv_bullets">("sop");
+  const [reviewText,setReviewText]=useState("");
+  const [reviewLoading,setReviewLoading]=useState(false);
+  const [reviewError,setReviewError]=useState("");
+  const [reviewModel,setReviewModel]=useState("");
+  const [reviewResult,setReviewResult]=useState<AiReviewResult|null>(null);
+
   const {notify,p,strength,profileFields,exportData,reset,setProfile,file,setFile,cvText,setCvText,extracting,
     doBasicExtract,doAIExtract,scholarLoading,scholarError,scholarProfile,importScholarProfile}=useScholarMatch();
 
   const effectiveScholarUrl=scholarInput||p.scholarUrl||"";
   const interestTags=asList(p.interests);
   const skillTags=asList(p.skills);
+
+  async function runAiReview(){
+    const payloadText=(reviewText||(reviewKind==="sop"?p.statement:p.projects)).trim();
+    if(payloadText.length<20){
+      setReviewError("Paste at least 20 characters of your SOP or project bullets first.");
+      return;
+    }
+    setReviewLoading(true);
+    setReviewError("");
+    setReviewResult(null);
+    try{
+      const res=await fetch("/api/ai/review",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({kind:reviewKind,text:payloadText,targetField:p.field||p.interests}),
+      });
+      const data=await res.json() as {error?:string;review?:AiReviewResult;modelUsed?:string};
+      if(!res.ok||!data.review)throw new Error(data.error||"AI review failed.");
+      setReviewResult(data.review);
+      setReviewModel(data.modelUsed||"");
+      notify(`Reviewed via ${data.modelUsed||"Gemini"}`);
+    }catch(err){
+      setReviewError(err instanceof Error?err.message:"AI review failed.");
+    }finally{
+      setReviewLoading(false);
+    }
+  }
 
   return <>
     <div className="page-heading">
@@ -28,14 +64,14 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
       </div>
     </div>
 
-    <div className="notice"><ShieldCheck size={18}/><span>Your profile, tracker, and outreach drafts sync to PostgreSQL. AI CV extraction runs only when clicked.</span></div>
+    <div className="notice"><ShieldCheck size={18}/><span>Your profile, tracker, and outreach drafts sync to PostgreSQL. AI CV extraction and SOP review run only when clicked.</span></div>
     <AccountProfile initialError={initialAccountError}/>
 
     <div className="profile-layout">
       <div className="stack">
         <section className="panel">
           <div className="section-head">
-            <div><h2>Google Scholar research profile</h2><p>Step 1: Import your affiliation, h-index, and 3–5 Research Interest tags directly from Google Scholar.</p></div>
+            <div><h2>Google Scholar research profile</h2><p>Import your affiliation, h-index, and 3–5 Research Interest tags directly from Google Scholar.</p></div>
             <GraduationCap size={21} color="#5168dd"/>
           </div>
           <div className="search-entry">
@@ -78,11 +114,11 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
         </section>
 
         <section className="panel">
-          <div className="section-head"><div><h2>CV and AI extraction</h2><p>Upload a file for optional extraction, or paste CV text to detect common fields.</p></div><WandSparkles size={21} color="#5168dd"/></div>
+          <div className="section-head"><div><h2>CV and AI extraction</h2><p>Upload a file for optional extraction via Gemini/Claude, or paste CV text to detect common fields.</p></div><WandSparkles size={21} color="#5168dd"/></div>
           <label className="dropzone"><UploadCloud size={30}/><strong>{file?file.name:"Choose your CV"}</strong><span>PDF, DOCX, TXT or MD · Maximum 5 MB</span><input type="file" accept=".pdf,.docx,.txt,.md" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
           <textarea rows={4} className="form-control mt-14" placeholder="Or paste your CV text here for basic local extraction..." value={cvText} onChange={e=>setCvText(e.target.value)}/>
-          <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={16}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={doAIExtract}>{extracting?<RefreshCw size={16} className="spin"/>:<Sparkles size={16}/>} {extracting?"Extracting...":"Extract with Claude (optional)"}</button></div>
-          <p className="fineprint">AI extraction requires your own server-side API key. Always review and correct extracted results.</p>
+          <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={16}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={doAIExtract}>{extracting?<RefreshCw size={16} className="spin"/>:<Sparkles size={16}/>} {extracting?"Extracting...":"Extract with AI (Gemini / Claude)"}</button></div>
+          <p className="fineprint">Uses Gemini fallback sequence (gemini-4-hydrogen → gemini-4-helium → gemini-3.8-flash) or configured secondary providers. Always review extracted fields.</p>
         </section>
 
         <section className="panel">
@@ -108,8 +144,47 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
             <label className="field"><span>Research interests</span><textarea className="form-control" rows={2} value={p.interests} onChange={e=>setProfile({interests:e.target.value})}/></label>
             {interestTags.length>0&&<div className="topic-tags">{interestTags.map(t=><span className="chip" key={t}>{t}</span>)}</div>}
             <label className="field"><span>Projects / verified research work</span><textarea className="form-control" rows={3} value={p.projects} onChange={e=>setProfile({projects:e.target.value})}/></label>
-            <label className="field"><span>Research statement</span><textarea className="form-control" rows={3} value={p.statement} onChange={e=>setProfile({statement:e.target.value})}/></label>
+            <label className="field"><span>Research statement / SOP draft</span><textarea className="form-control" rows={3} value={p.statement} onChange={e=>setProfile({statement:e.target.value})}/></label>
           </div>
+        </section>
+
+        <section className="panel">
+          <div className="section-head">
+            <div><h2>AI SOP Review &amp; CV Bullet Rewrites</h2><p>Get grounded feedback without fabricated experience.</p></div>
+            <Sparkles size={20} color="#5168dd"/>
+          </div>
+          <div className="inline-actions" style={{marginTop:0,marginBottom:10}}>
+            <button type="button" className={`country-chip ${reviewKind==="sop"?"selected":""}`} onClick={()=>setReviewKind("sop")}>SOP Review</button>
+            <button type="button" className={`country-chip ${reviewKind==="cv_bullets"?"selected":""}`} onClick={()=>setReviewKind("cv_bullets")}>CV Bullet Rewrite</button>
+          </div>
+          <textarea
+            className="form-control"
+            rows={4}
+            placeholder={reviewKind==="sop"?"Paste your SOP draft (or leave blank to review your Research statement above)...":"Paste project/experience bullets (or leave blank to rewrite your Projects above)..."}
+            value={reviewText}
+            onChange={e=>setReviewText(e.target.value)}
+          />
+          <div className="inline-actions">
+            <button className="btn btn-primary" type="button" disabled={reviewLoading} onClick={()=>void runAiReview()}>
+              {reviewLoading?<RefreshCw size={15} className="spin"/>:<Sparkles size={15}/>}
+              {reviewLoading?"Reviewing...":"Run Gemini Review"}
+            </button>
+          </div>
+          {reviewError&&<div className="error-banner" style={{marginTop:10}}>{reviewError}</div>}
+          {reviewResult&&(
+            <div className="panel" style={{marginTop:12,background:"#f8fafd",border:"1px solid #e4e9f2"}}>
+              {reviewModel&&<p className="fineprint" style={{marginBottom:6}}>Generated by <strong>{reviewModel}</strong></p>}
+              <p><strong>Summary:</strong> {reviewResult.summary}</p>
+              {reviewResult.strengths.length>0&&<ul className="detail-list" style={{marginTop:8}}>{reviewResult.strengths.map(s=><li key={s}><strong>Strength:</strong> {s}</li>)}</ul>}
+              {reviewResult.suggestions.length>0&&<ul className="detail-list" style={{marginTop:8}}>{reviewResult.suggestions.map(s=><li key={s}>{s}</li>)}</ul>}
+              {reviewResult.rewrittenBullets.length>0&&(
+                <div style={{marginTop:10}}>
+                  <strong>Suggested CV Bullets:</strong>
+                  <ul className="detail-list">{reviewResult.rewrittenBullets.map(b=><li key={b}>{b}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
 

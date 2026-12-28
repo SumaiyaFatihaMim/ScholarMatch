@@ -12,8 +12,8 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap
 - [x] Replace dummy seed data (`lib/data.ts`, `lib/catalog.ts`) with live EURAXESS & OpenAlex data
 - [x] Vercel deployment support with Python Serverless Function (`api/scholar_pipeline.py`), `vercel.json`, root `requirements.txt`, and authenticated `/api/scholar` proxy forwarding
-- [ ] Rate limiting on auth and AI extraction endpoints
-- [ ] User consent, retention policy, and self-service account deletion UI
+- [x] Rate limiting on auth, AI, and outreach send endpoints (`lib/rate-limit.ts`)
+- [x] User consent, retention policy, and self-service account deletion UI (`/settings`, `/api/auth/preferences`, `DELETE /api/auth/account`)
 
 ## Module B: 4-Step Google Scholar Discovery & Email Finder (Python Engine)
 ### Step 1: User Profile Parsing (Input Processing)
@@ -29,7 +29,7 @@ Legend: `[x]` done · `[ ]` undone
 ### Step 3: Matching & Ranking Engine
 - [x] Apply hard filter requiring a verified email/institutional domain
 - [x] Support optional target destination country filtering across Scholar & OpenAlex discovery (`lib/countries.ts`)
-- [x] Require at least one selected interested country before running Scholar or OpenAlex professor searches
+- [x] Require at least one selected interested country before running Scholar or OpenAlex professor searches, plus optional **Field of interests** multi-select filter under clean **Filter options** (removed `2A.`/`2B.` prefixes)
 - [x] Implement primary match scoring using exact + synonym interest tag overlap (`>= 2` matches = High Priority)
 - [x] Implement secondary sorting by `h-index` (`highest` mode and `peer` mode sorting closest to user's `h-index`)
 
@@ -44,22 +44,23 @@ Legend: `[x]` done · `[ ]` undone
 - [x] OpenAlex live author search (`GET /api/openalex`)
 - [x] Live EURAXESS opportunities feed (`GET /api/opportunities/discover`)
 - [x] Claude CV extraction (`POST /api/ai/extract`)
-- [ ] Multi-provider AI adapter layer (Claude / Gemini / OpenAI / OpenRouter)
+- [x] Multi-provider AI adapter layer (Gemini `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash` / Anthropic / OpenAI / OpenRouter in `lib/ai.ts`)
 - [ ] Vector embeddings (`pgvector`) for semantic research-fit scoring
 - [ ] Additional scholarship ingestion sources (DAAD, FindAPhD, EURAXESS detail pages)
-- [ ] SOP review and CV bullet rewrite suggestions
+- [x] SOP review and CV bullet rewrite suggestions (`POST /api/ai/review`, `/profile`)
 
 ## Module D: Outreach Campaigns & Tracker
 - [x] Single-click draft generation (`buildDraft`), approval checkbox, and clipboard copy (with discovered email copy)
 - [x] 5-stage application tracker (`Interested`, `Preparing`, `Applied`, `Interview`, `Result`) with drag-and-drop, filters, manual items, and auto-sync from sent outreach
 - [x] Supabase Google OAuth & Gmail API (`gmail.send`) connection for sending approved drafts from the student's inbox
-- [ ] Gemini API integration for drafting/polishing outreach emails
-- [ ] Staggered campaign sender with daily cap, department limit, and do-not-contact list
-- [ ] Automated reply classification and single follow-up scheduler
+- [x] Gemini API integration for drafting/polishing outreach emails and single follow-up drafts (`POST /api/ai/draft` via `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`)
+- [x] Staggered campaign schedule preview, daily send cap (`1..20`, default `10`), same-department warning (`>2`), and Do-Not-Contact list (`/api/outreach/dnc`, `/api/outreach/send`, `/settings`)
+- [x] AI reply classification (`Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`) and single follow-up draft generation (`POST /api/outreach/classify-reply`, `POST /api/ai/draft`)
+- [ ] Automated background inbox polling and scheduled send/follow-up cron
 
 ## Module E: Admin & Operations
 - [x] User directory, role toggles, and workspace inspection (`/admin/users`)
 - [x] CV profile directory (`/admin/cvs`)
 - [x] Shared catalog editor for opportunities & professors (`/admin/professors`)
 - [x] Personal & academic CSV export with formula-injection neutralization (`/admin/exports`)
-- [ ] Automated test suite (unit tests for `lib/matching.ts`, Python pipeline, and API routes)
+- [x] Automated unit test suite for `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`, Python `unittest`)

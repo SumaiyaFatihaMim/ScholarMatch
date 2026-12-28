@@ -2,7 +2,7 @@
 import {useState} from "react";
 import Link from "next/link";
 import {
-  ArrowRight, BookOpen, Check, ExternalLink, Globe, GraduationCap, Mail, Plus, RefreshCw, Search, Sparkles, X,
+  ArrowRight, BookOpen, Check, ExternalLink, Filter, Globe, GraduationCap, Mail, Plus, RefreshCw, Search, Sparkles, X,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
 import {Empty,first,asList,professorHref,safeURL} from "../ui";
@@ -26,13 +26,16 @@ export default function ProfessorsScreen(){
   const [paper,setPaper]=useState("");
   const [url,setUrl]=useState("");
   const [emailInput,setEmailInput]=useState("");
+  const [customField,setCustomField]=useState("");
   const {p,ranked,liveProfessors,setLiveProfessors,notify,navigate,addTracked,addRecipient,addCustomProfessor,
-    profSearch,setProfSearch,selectedCountries,setSelectedCountries,toggleCountry,profCountries,researchLoading,researchError,onSearch,
+    profSearch,setProfSearch,selectedCountries,setSelectedCountries,toggleCountry,profCountries,
+    selectedFields,setSelectedFields,toggleField,fieldOptions,researchLoading,researchError,onSearch,
     scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,
     scholarWarnings,scholarDiscoveryMode,scholarProfile,runScholarMatch}=useScholarMatch();
 
   const currentScholarUrl=scholarUrlInput||p.scholarUrl||"";
   const profileCountries=asList(p.targetCountries).map(countryLabel);
+  const profileInterests=[...asList(p.interests),...(p.field.trim()?[p.field.trim()]:[])];
   const hasCountries=selectedCountries.length>0;
 
   const requireCountries=()=>{
@@ -42,27 +45,38 @@ export default function ProfessorsScreen(){
     return false;
   };
 
+  const handleAddCustomField=()=>{
+    const trimmed=customField.trim();
+    if(!trimmed)return;
+    if(!selectedFields.some(f=>f.toLowerCase()===trimmed.toLowerCase())){
+      setSelectedFields([...selectedFields,trimmed]);
+    }
+    setCustomField("");
+  };
+
   const handleDiscoverProfessor=()=>{
     if(!requireCountries())return;
     if(currentScholarUrl.trim()){
       void runScholarMatch(currentScholarUrl);
       return;
     }
-    const fallbackQuery=(profSearch||p.interests||p.field).trim();
+    const fallbackQuery=(profSearch||selectedFields.join(" ")||p.interests||p.field).trim();
     if(fallbackQuery.length>=3){
       void onSearch(fallbackQuery);
       return;
     }
     document.getElementById("scholarUrlInput")?.focus();
-    notify("Enter a Google Scholar URL or research topic to discover professors");
+    notify("Enter a Google Scholar URL, field of interest, or research topic");
   };
+
+  const allFieldChips=[...new Set([...fieldOptions,...selectedFields])];
 
   return <>
     <div className="page-heading">
       <div>
         <div className="eyebrow">FIND YOUR RESEARCH FIT</div>
         <h1>Discover your future mentor</h1>
-        <p>Select your interested destination countries first, then run the Google Scholar pipeline or OpenAlex search.</p>
+        <p>Filter by destination countries and field of interests, then run the Google Scholar pipeline or OpenAlex search.</p>
       </div>
       <div className="header-actions">
         <button className="btn btn-primary" disabled={scholarLoading||researchLoading} onClick={handleDiscoverProfessor}>
@@ -77,51 +91,104 @@ export default function ProfessorsScreen(){
     <section id="countrySelectorPanel" className="panel" style={{marginBottom:20}}>
       <div className="section-head">
         <div>
-          <h2>1. Select interested countries (required before search)</h2>
-          <p>{hasCountries?`Searching professors only in: ${selectedCountries.join(", ")}`:"Pick one or more countries where you want to study or work with a professor."}</p>
+          <h2>Filter options</h2>
+          <p>{hasCountries?`Countries: ${selectedCountries.join(", ")}${selectedFields.length?` · Fields: ${selectedFields.join(", ")}`:""}`:"Select interested countries (required) and optional field of interests before searching."}</p>
         </div>
-        <div className="inline-actions" style={{marginTop:0}}>
-          {profileCountries.length>0&&(
-            <button type="button" className="btn btn-small btn-light" onClick={()=>setSelectedCountries(profileCountries)}>
-              <Globe size={14}/> Use profile countries
-            </button>
-          )}
-          {hasCountries&&(
-            <button type="button" className="btn btn-small btn-light" onClick={()=>setSelectedCountries([])}>
-              <X size={14}/> Clear ({selectedCountries.length})
-            </button>
-          )}
+        <Filter size={20} color="#5168dd"/>
+      </div>
+
+      <div style={{marginBottom:18}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+          <strong style={{fontSize:13,color:"#1e293b"}}>Interested countries (required before search)</strong>
+          <div className="inline-actions" style={{marginTop:0}}>
+            {profileCountries.length>0&&(
+              <button type="button" className="btn btn-small btn-light" onClick={()=>setSelectedCountries(profileCountries)}>
+                <Globe size={14}/> Use profile countries
+              </button>
+            )}
+            {hasCountries&&(
+              <button type="button" className="btn btn-small btn-light" onClick={()=>setSelectedCountries([])}>
+                <X size={14}/> Clear ({selectedCountries.length})
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="country-picker-grid" role="group" aria-label="Interested countries">
+          {profCountries.map(c=>{
+            const active=selectedCountries.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                className={`country-chip ${active?"selected":""}`}
+                onClick={()=>toggleCountry(c)}
+              >
+                {active&&<Check size={13}/>}
+                <span>{c}</span>
+              </button>
+            );
+          })}
+        </div>
+        {!hasCountries&&(
+          <p className="fineprint" style={{marginTop:8,color:"#c25b28"}}>
+            Select at least one country above to unlock Google Scholar and OpenAlex professor search.
+          </p>
+        )}
+      </div>
+
+      <div className="section-divider"/>
+
+      <div style={{marginTop:14}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+          <strong style={{fontSize:13,color:"#1e293b"}}>Field of interests</strong>
+          <div className="inline-actions" style={{marginTop:0}}>
+            {profileInterests.length>0&&(
+              <button type="button" className="btn btn-small btn-light" onClick={()=>setSelectedFields([...new Set(profileInterests)])}>
+                <Sparkles size={14}/> Use profile interests
+              </button>
+            )}
+            {selectedFields.length>0&&(
+              <button type="button" className="btn btn-small btn-light" onClick={()=>setSelectedFields([])}>
+                <X size={14}/> Clear ({selectedFields.length})
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="country-picker-grid" role="group" aria-label="Field of interests">
+          {allFieldChips.map(field=>{
+            const active=selectedFields.includes(field);
+            return (
+              <button
+                key={field}
+                type="button"
+                aria-pressed={active}
+                className={`country-chip ${active?"selected":""}`}
+                onClick={()=>toggleField(field)}
+              >
+                {active&&<Check size={13}/>}
+                <span>{field}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="search-entry" style={{marginTop:10,maxWidth:460}}>
+          <input
+            value={customField}
+            placeholder="Add a custom field (e.g. Federated Learning)"
+            onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();handleAddCustomField();}}}
+            onChange={e=>setCustomField(e.target.value)}
+          />
+          <button type="button" className="btn btn-light" onClick={handleAddCustomField}><Plus size={15}/> Add field</button>
         </div>
       </div>
-      <div className="country-picker-grid" role="group" aria-label="Interested countries">
-        {profCountries.map(c=>{
-          const active=selectedCountries.includes(c);
-          return (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={active}
-              className={`country-chip ${active?"selected":""}`}
-              onClick={()=>toggleCountry(c)}
-            >
-              {active&&<Check size={13}/>}
-              <span>{c}</span>
-            </button>
-          );
-        })}
-      </div>
-      {!hasCountries&&(
-        <p className="fineprint" style={{marginTop:10,color:"#c25b28"}}>
-          Select at least one country above to unlock Google Scholar and OpenAlex professor search.
-        </p>
-      )}
     </section>
 
     <section className="panel" style={{marginBottom:20}}>
       <div className="section-head">
         <div>
-          <h2>2A. Google Scholar 4-Step Match & Email Finder</h2>
-          <p>Paste your Google Scholar URL to extract your tags & h-index, rank verified-domain researchers in your selected countries, and extract contact emails.</p>
+          <h2>Google Scholar 4-Step Match &amp; Email Finder</h2>
+          <p>Paste your Google Scholar URL to extract your tags &amp; h-index, rank verified-domain researchers in your selected countries, and extract contact emails.</p>
         </div>
         <GraduationCap size={22} color="#5168dd"/>
       </div>
@@ -164,14 +231,14 @@ export default function ProfessorsScreen(){
     <div className="research-search">
       <div className="research-search-icon"><Search size={22}/></div>
       <div className="research-search-content">
-        <label htmlFor="researchQuery">2B. Search live publication authors by research topic (OpenAlex)</label>
+        <label htmlFor="researchQuery">Search live publication authors by research topic (OpenAlex)</label>
         <div className="search-entry">
-          <input id="researchQuery" value={profSearch} placeholder="e.g. multilingual NLP, computer vision, bioinformatics" onKeyDown={e=>{if(e.key==="Enter"&&requireCountries())void onSearch();}} onChange={e=>setProfSearch(e.target.value)}/>
+          <input id="researchQuery" value={profSearch} placeholder={selectedFields.length?`Using selected fields: ${selectedFields.join(", ")}`:"e.g. multilingual NLP, computer vision, bioinformatics"} onKeyDown={e=>{if(e.key==="Enter"&&requireCountries())void onSearch();}} onChange={e=>setProfSearch(e.target.value)}/>
           <button className="btn btn-primary" disabled={researchLoading||!hasCountries} onClick={()=>{if(requireCountries())void onSearch();}}>
             {researchLoading?<RefreshCw size={16} className="spin"/>:<Search size={16}/>} {researchLoading?"Searching...":"Search OpenAlex"}
           </button>
         </div>
-        <small>{hasCountries?`Searching professors only in: ${selectedCountries.join(", ")}`:"Select interested countries in Step 1 before searching."}</small>
+        <small>{hasCountries?`Searching professors only in: ${selectedCountries.join(", ")}`:"Select interested countries above before searching."}</small>
       </div>
     </div>
     {researchError&&<div className="error-banner">{researchError}</div>}
@@ -210,14 +277,14 @@ export default function ProfessorsScreen(){
     <div className="section-label-row">
       <div>
         <h2>{liveProfessors.length?"Live matched researchers":"Platform researcher directory"}{hasCountries?` · ${selectedCountries.join(", ")}`:""}</h2>
-        <p>{liveProfessors.length?"Live discovery results · verify openings before outreach":"Real OpenAlex & curated researcher profiles"}</p>
+        <p>{liveProfessors.length?"Live discovery results · verify openings before outreach":"Real OpenAlex & curated researcher profiles"}{selectedFields.length?` · Filtered by ${selectedFields.join(", ")}`:""}</p>
       </div>
       <span className="count-pill">{ranked.length} profiles</span>
     </div>
 
     {ranked.length===0?(
       <div className="panel">
-        <Empty icon={Search} title={hasCountries?`No researchers found in ${selectedCountries.join(", ")}`:"No researchers loaded yet"} detail={hasCountries?`Click Discover Professor or Search OpenAlex with ${selectedCountries.join(", ")} selected to fetch live professors.`:"Select interested countries above, then run the Google Scholar pipeline or OpenAlex search."}/>
+        <Empty icon={Search} title={hasCountries?"No matching researchers found":"No researchers loaded yet"} detail={hasCountries?`Try adjusting your field of interests or click Discover Professor / Search OpenAlex with ${selectedCountries.join(", ")} selected.`:"Select interested countries and optional field of interests above, then search."}/>
       </div>
     ):(
       <div className="prof-grid">

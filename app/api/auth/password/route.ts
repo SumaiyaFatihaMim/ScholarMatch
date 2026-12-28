@@ -1,9 +1,15 @@
 import {authErrorResponse,authSuccessResponse,readAuthRequest} from "@/lib/auth-http";
 import {changePassword,getAuthenticatedUser} from "@/lib/auth";
+import {checkRateLimit,getClientIp} from "@/lib/rate-limit";
 
 export const runtime="nodejs";
 
 export async function POST(request:Request){
+  const limit=checkRateLimit(`password:${getClientIp(request)}`,10,15*60*1000);
+  if(!limit.allowed){
+    return authErrorResponse(request,"/profile","rate-limit",`Too many password attempts. Try again in ${limit.retryAfterSeconds}s.`,429);
+  }
+
   let body:unknown;
   try{
     body=await readAuthRequest(request);
