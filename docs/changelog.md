@@ -11,6 +11,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] `scrypt` password hashing, `timingSafeEqual` verification, and SHA-256 hashed session cookies (`lib/auth.ts`)
 - [x] Sign-up, sign-in, sign-out, account update, and password change API routes (`app/api/auth/*`)
 - [x] Demo account seeding scripts (`scripts/create-demo-user.mjs`, `scripts/create-demo-accounts.mjs`)
+- [x] Supabase Google OAuth login without OTP or email confirmation (`app/api/auth/google/route.ts`, `app/auth/callback/route.ts`, `lib/supabase-server.ts`, `upsertOAuthUser` in `lib/auth.ts`)
+- [x] AES-256-GCM encrypted Gmail mailbox token storage and outreach send logs (`database/oauth-gmail-migration.sql`, `lib/crypto.ts`, `lib/gmail.ts`)
 
 ## Module 2: Student Workspace & Profile Extraction
 - [x] Server-backed workspace sync with queued `PUT /api/workspace` saves and `localStorage` fallback (`components/scholarmatch/provider.tsx`)
@@ -42,7 +44,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Fixed `/professors/[...id]` detail routing for OpenAlex URL IDs and upgraded research profile views with `GET /api/openalex/author` metrics and recent publications
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`)
-- [ ] Real Gmail / Microsoft Graph OAuth sending and reply tracking
+- [x] Gmail API direct email sending (`POST /api/outreach/send`, `GET/DELETE /api/outreach/status`) and Gmail connect/send UI on `/outreach`
+- [ ] Automated reply tracking and follow-up scheduler
 
 ## Module 5: Admin Center & Documentation
 - [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/professors`, `/admin/website`, `/admin/exports`)

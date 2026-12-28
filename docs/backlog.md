@@ -52,7 +52,7 @@ Legend: `[x]` done · `[ ]` undone
 ## Module D: Outreach Campaigns & Tracker
 - [x] Single-click draft generation (`buildDraft`), approval checkbox, and clipboard copy (with discovered email copy)
 - [x] 5-stage application tracker (`Interested`, `Preparing`, `Applied`, `Interview`, `Result`)
-- [ ] Gmail / Microsoft Graph OAuth connection for sending from user's inbox
+- [x] Supabase Google OAuth & Gmail API (`gmail.send`) connection for sending approved drafts from the student's inbox
 - [ ] Staggered campaign sender with daily cap, department limit, and do-not-contact list
 - [ ] Automated reply classification and single follow-up scheduler
 

@@ -26,7 +26,8 @@ ScholarMatch/
 │   ├── requirements.txt                  # beautifulsoup4, requests, pypdf, ddgs, lxml
 │   └── scholar_pipeline.py               # 4-step Google Scholar parser, ranker, and dual-layer email finder
 ├── database/
-│   ├── schema.sql                        # Core tables: users, user_workspaces, platform_catalog, auth_sessions
+│   ├── schema.sql                        # Core tables: users, user_workspaces, platform_catalog, auth_sessions, user_mailboxes, outreach_logs (RLS enabled)
+│   ├── oauth-gmail-migration.sql         # Adds user_mailboxes & outreach_logs with RLS enabled
 │   └── admin-panel-migration.sql         # Adds is_admin, user_workspaces, platform_catalog to older DBs
 ├── docs/
 │   ├── ORIGINAL_PROJECT_PLAN.md          # Original 60-day / 7-day product specification
@@ -40,13 +41,16 @@ ScholarMatch/
 │   └── create-demo-user.mjs              # Seeds demo@scholarmatch.local
 ├── lib/
 │   ├── auth-http.ts                      # Form/JSON auth request parser and cookie/redirect response helpers
-│   ├── auth.ts                           # scrypt hashing, SHA-256 session tokens, user/account/password DB ops
+│   ├── auth.ts                           # scrypt hashing, SHA-256 session tokens, upsertOAuthUser, account/password DB ops
 │   ├── catalog.ts                        # getPlatformCatalog (auto-populates live EURAXESS/OpenAlex) & savePlatformCatalog
 │   ├── countries.ts                      # Multi-country name/ISO-2 normalization (`parseCountryList`, `countryMatches`)
+│   ├── crypto.ts                         # AES-256-GCM encryption/decryption for stored OAuth tokens
 │   ├── data.ts                           # Domain types (Profile, Opportunity, Professor, Store) & clean empty defaults
 │   ├── db.ts                             # Global singleton pg.Pool (max: 10) using DATABASE_URL
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
+│   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, and Gmail API send helper
 │   ├── matching.ts                       # Scoring, tiering, gap simulation, strength, regex CV parser, email drafter
+│   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
 │   ├── globals.css                       # Global styles
@@ -200,6 +204,10 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/signout` | `POST` | Cookie | `auth_sessions` | Revokes token hash & clears cookie |
 | `/api/auth/account` | `POST` | Session (`401`) | `users` | Verifies `currentPassword`; updates `name` & `email` |
 | `/api/auth/password` | `POST` | Session (`401`) | `users`, `auth_sessions` | Validates `newPassword` & `confirmPassword`; revokes old sessions |
+| `/api/auth/google` | `GET` | Public / Session | Supabase Google OAuth | Starts Google OAuth with `gmail.send` scope (`access_type=offline`, no OTP/confirmation) |
+| `/auth/callback` | `GET` | OAuth callback | Supabase Auth, `users`, `user_mailboxes` | Exchanges `code`, upserts user into `public.users`, stores encrypted Gmail tokens, issues `scholarmatch_session` |
+| `/api/outreach/status` | `GET`, `DELETE` | Session (`401`) | `user_mailboxes`, `outreach_logs` | Returns Gmail connection status & send logs; `DELETE` disconnects mailbox |
+| `/api/outreach/send` | `POST` | Session (`401`) | Gmail API, `user_mailboxes`, `outreach_logs` | Requires `approved: true`, sends RFC 2822 email from student's Gmail, logs message/thread ID |
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
 | `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` (Vercel / `SCHOLAR_PIPELINE_URL`) or local `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`, `limit: 1..15`, `maxDuration: 180`) |
 | `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` (Vercel Python runtime) | Root-level Vercel serverless handler (`BaseHTTPRequestHandler`, `64 KB` body cap, `includeFiles: python/**`, `maxDuration: 180`) |

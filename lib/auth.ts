@@ -173,3 +173,19 @@ export async function getAuthenticatedUser():Promise<AuthUser|null>{
 export async function revokeSession(token:string):Promise<void>{
   await getPool().query("DELETE FROM auth_sessions WHERE token_hash=$1",[tokenHash(token)]);
 }
+
+export async function upsertOAuthUser(name:string,email:string):Promise<{user:AuthUser;token:string}>{
+  const cleanEmail=email.trim().toLowerCase();
+  const cleanName=(name.trim()||cleanEmail.split("@")[0]||"Scholar User").slice(0,100);
+  const existing=await getPool().query<UserRow>(
+    "SELECT id,name,email,is_admin FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1",
+    [cleanEmail],
+  );
+  if(existing.rows[0]){
+    const row=existing.rows[0];
+    const user:AuthUser={id:row.id,name:row.name,email:row.email,isAdmin:Boolean(row.is_admin)};
+    return {user,token:await issueSession(user.id)};
+  }
+  const randomPassword=randomBytes(32).toString("base64url");
+  return registerUser(cleanName,cleanEmail,randomPassword);
+}

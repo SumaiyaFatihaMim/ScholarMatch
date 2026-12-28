@@ -11,6 +11,8 @@
     "create-demo-accounts": "node --env-file=.env.local scripts/create-demo-accounts.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.468.0",
     "mammoth": "^1.11.0",
     "next": "^16.0.0",
