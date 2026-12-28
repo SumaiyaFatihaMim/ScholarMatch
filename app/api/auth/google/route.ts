@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       provider: "google",
       options: {
         redirectTo,
-        scopes: "openid email profile https://www.googleapis.com/auth/gmail.send",
+        scopes: "openid email profile https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly",
         queryParams: {
           access_type: "offline",
           prompt: "consent",

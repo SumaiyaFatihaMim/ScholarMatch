@@ -1,74 +1,75 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
-import {ArrowRight,Ban,CheckCircle2,Clock3,Copy,Mail,MessageSquareText,Plus,RefreshCw,Send,ShieldCheck,Sparkles,X} from "lucide-react";
+import {useEffect,useMemo,useRef,useState} from "react";
+import Link from "next/link";
+import {useSearchParams} from "next/navigation";
+import {
+  ArrowRight,Ban,CheckCircle2,Clock3,Copy,Mail,MessageSquareText,
+  Plus,RefreshCw,Send,ShieldCheck,Wand2,X,
+} from "lucide-react";
 import {buildDraft} from "@/lib/matching";
-import {Empty,first} from "../ui";
+import {Empty,first,professorHref,professorSlug} from "../ui";
 import {useScholarMatch} from "../provider";
 
-type MailboxStatus={connected:boolean;email?:string;connectedAt?:string;hasRefreshToken?:boolean};
-type SentLog={recipientId:string;recipientEmail:string;subject:string;sentAt:string};
-type DraftOverride={subject:string;body:string;modelUsed?:string};
 type ReplyClass={label:string;summary:string;nextAction:string;returnDate:string|null};
 
 export default function OutreachScreen(){
-  const {store,setStore,navigate,p,copy,notify}=useScholarMatch();
-  const [mailbox,setMailbox]=useState<MailboxStatus>({connected:false});
-  const [sentLogs,setSentLogs]=useState<SentLog[]>([]);
-  const [dncEmails,setDncEmails]=useState<string[]>([]);
-  const [dailyCap,setDailyCap]=useState(10);
-  const [loadingStatus,setLoadingStatus]=useState(true);
-  const [emailOverrides,setEmailOverrides]=useState<Record<string,string>>({});
-  const [draftOverrides,setDraftOverrides]=useState<Record<string,DraftOverride>>({});
+  const searchParams=useSearchParams();
+  const requestedProf=searchParams.get("professor")||"";
+  const autoDraftFlag=searchParams.get("autoDraft")==="1";
+
+  const {
+    store,setStore,navigate,p,copy,notify,professors,addRecipient,updateRecipient,updateProfessorEmail,
+    mailbox,setMailbox,sentLogs,setSentLogs,dncEmails,setDncEmails,dailyCap,
+    outreachLoaded,refreshOutreachStatus,refreshNotifications,syncMailReplies,syncingReplies,
+  }=useScholarMatch();
+
+  const [selectedId,setSelectedId]=useState<string>("");
   const [tone,setTone]=useState<"concise"|"formal"|"research-focused">("concise");
   const [generatingId,setGeneratingId]=useState("");
   const [sendingId,setSendingId]=useState("");
   const [sendError,setSendError]=useState("");
+  const [emailInputs,setEmailInputs]=useState<Record<string,string>>({});
 
   const [replyText,setReplyText]=useState("");
   const [replySenderEmail,setReplySenderEmail]=useState("");
+  const [saveReplyNotification,setSaveReplyNotification]=useState(true);
   const [classifying,setClassifying]=useState(false);
-  const [replyResult,setReplyResult]=useState<{classification:ReplyClass;modelUsed:string}|null>(null);
+  const [replyResult,setReplyResult]=useState<{classification:ReplyClass;modelUsed:string;notified?:boolean}|null>(null);
 
-  async function loadStatus(){
-    setLoadingStatus(true);
-    try{
-      const [statusRes,dncRes,prefRes]=await Promise.all([
-        fetch("/api/outreach/status",{cache:"no-store"}),
-        fetch("/api/outreach/dnc",{cache:"no-store"}),
-        fetch("/api/auth/preferences",{cache:"no-store"}),
-      ]);
-      if(statusRes.ok){
-        const data=await statusRes.json() as {mailbox?:MailboxStatus;sentLogs?:SentLog[]};
-        if(data.mailbox)setMailbox(data.mailbox);
-        if(Array.isArray(data.sentLogs))setSentLogs(data.sentLogs);
-      }
-      if(dncRes.ok){
-        const dncData=await dncRes.json() as {items?:Array<{email:string}>};
-        if(Array.isArray(dncData.items))setDncEmails(dncData.items.map(i=>i.email.toLowerCase()));
-      }
-      if(prefRes.ok){
-        const prefData=await prefRes.json() as {dailySendCap?:number};
-        if(typeof prefData.dailySendCap==="number")setDailyCap(prefData.dailySendCap);
-      }
-    }catch{
-      // ignore initial status fetch errors
-    }finally{
-      setLoadingStatus(false);
+  const autoDraftedRef=useRef<Set<string>>(new Set());
+
+  useEffect(()=>{
+    void refreshOutreachStatus();
+  },[refreshOutreachStatus]);
+
+  // Select professor redirected from Explore or Details
+  useEffect(()=>{
+    if(!requestedProf)return;
+    const targetSlug=professorSlug(requestedProf);
+    const existingRec=store.recipients.find(r=>r.id===requestedProf||professorSlug(r.id)===targetSlug||professorSlug(r.professor.id)===targetSlug);
+    if(existingRec){
+      setSelectedId(existingRec.id);
+      return;
     }
-  }
-
-  useEffect(()=>{void loadStatus();},[]);
-
-  async function disconnectGmail(){
-    try{
-      const res=await fetch("/api/outreach/status",{method:"DELETE"});
-      if(!res.ok)throw new Error("Could not disconnect Gmail.");
-      setMailbox({connected:false});
-      notify("Gmail disconnected");
-    }catch(error){
-      notify(error instanceof Error?error.message:"Could not disconnect Gmail.");
+    const foundProf=professors.find(pr=>pr.id===requestedProf||professorSlug(pr.id)===targetSlug);
+    if(foundProf){
+      const id=addRecipient(foundProf,true);
+      setSelectedId(id);
     }
-  }
+  },[requestedProf,professors,store.recipients,addRecipient]);
+
+  // Default to first recipient when list changes
+  useEffect(()=>{
+    if(store.recipients.length===0){
+      setSelectedId("");
+      return;
+    }
+    if(!selectedId||!store.recipients.some(r=>r.id===selectedId)){
+      setSelectedId(store.recipients[0].id);
+    }
+  },[store.recipients,selectedId]);
+
+  const activeRec=useMemo(()=>store.recipients.find(r=>r.id===selectedId)||store.recipients[0]||null,[store.recipients,selectedId]);
 
   async function writeWithGemini(recId:string,followUp=false){
     const rec=store.recipients.find(x=>x.id===recId);
@@ -83,8 +84,12 @@ export default function OutreachScreen(){
       });
       const data=await res.json() as {error?:string;subject?:string;body?:string;modelUsed?:string};
       if(!res.ok||!data.subject||!data.body)throw new Error(data.error||"Could not generate draft.");
-      setDraftOverrides(prev=>({...prev,[recId]:{subject:data.subject!,body:data.body!,modelUsed:data.modelUsed}}));
-      notify(`${followUp?"Follow-up":"Draft"} written with ${data.modelUsed||"Gemini"}`);
+      updateRecipient(recId,{
+        draftSubject:data.subject,
+        draftBody:data.body,
+        modelUsed:data.modelUsed||"Gemini",
+      });
+      notify(`${followUp?"Follow-up":"Email draft"} ready`);
     }catch(err){
       setSendError(err instanceof Error?err.message:"Could not generate draft with Gemini.");
     }finally{
@@ -92,13 +97,36 @@ export default function OutreachScreen(){
     }
   }
 
+  // Trigger Gemini once automatically when redirected with ?autoDraft=1 and no saved draft exists
+  useEffect(()=>{
+    if(!autoDraftFlag||!activeRec||!requestedProf)return;
+    const slugMatch=professorSlug(activeRec.id)===professorSlug(requestedProf)||professorSlug(activeRec.professor.id)===professorSlug(requestedProf);
+    if(!slugMatch)return;
+    if(activeRec.draftBody||autoDraftedRef.current.has(activeRec.id))return;
+    autoDraftedRef.current.add(activeRec.id);
+    void writeWithGemini(activeRec.id,false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[autoDraftFlag,activeRec?.id,requestedProf]);
+
+  async function disconnectGmail(){
+    try{
+      const res=await fetch("/api/outreach/status",{method:"DELETE"});
+      if(!res.ok)throw new Error("Could not disconnect Gmail.");
+      setMailbox({connected:false});
+      notify("Gmail disconnected");
+    }catch(error){
+      notify(error instanceof Error?error.message:"Could not disconnect Gmail.");
+    }
+  }
+
   async function sendDraft(recId:string,recipientName:string,toEmail:string,subject:string,body:string,approved:boolean){
     setSendError("");
     if(!approved){
-      setSendError("Check 'Reviewed & approved' before sending this draft.");
+      setSendError("Check 'Reviewed & approved' before sending.");
       return;
     }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail.trim())){
+    const cleanEmail=toEmail.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)){
       setSendError("Enter a valid recipient email address before sending.");
       return;
     }
@@ -107,24 +135,34 @@ export default function OutreachScreen(){
       const res=await fetch("/api/outreach/send",{
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({recipientId:recId,recipientName,to:toEmail.trim(),subject,body,approved}),
+        body:JSON.stringify({recipientId:recId,recipientName,to:cleanEmail,subject,body,approved}),
       });
-      const data=await res.json() as {error?:string;sentAt?:string};
+      const data=await res.json() as {error?:string;sentAt?:string;threadId?:string};
       if(!res.ok)throw new Error(data.error||"Failed to send via Gmail.");
-      setSentLogs(prev=>[{recipientId:recId,recipientEmail:toEmail.trim(),subject,sentAt:data.sentAt||new Date().toISOString()},...prev]);
+      const newLog={
+        recipientId:recId,
+        recipientEmail:cleanEmail,
+        recipientName,
+        subject,
+        status:"sent" as const,
+        sentAt:data.sentAt||new Date().toISOString(),
+        threadId:data.threadId||null,
+      };
+      setSentLogs(prev=>[newLog,...prev]);
+      updateProfessorEmail(recId,cleanEmail);
       const prof=store.recipients.find(r=>r.id===recId)?.professor;
       if(prof){
         setStore(s=>{
-          const exists=s.tracked.some(t=>t.kind==="professor"&&t.id===prof.id);
+          const exists=s.tracked.some(t=>t.kind==="professor"&&(t.id===prof.id||professorSlug(t.id)===professorSlug(prof.id)));
           return {
             ...s,
             tracked:exists
-              ?s.tracked.map(t=>t.kind==="professor"&&t.id===prof.id?{...t,stage:"Applied"}:t)
+              ?s.tracked.map(t=>t.kind==="professor"&&(t.id===prof.id||professorSlug(t.id)===professorSlug(prof.id))?{...t,stage:"Applied"}:t)
               :[...s.tracked,{kind:"professor",id:prof.id,title:prof.name,subtitle:prof.institution,stage:"Applied"}],
           };
         });
       }
-      notify(`Email sent to ${toEmail.trim()} & moved to Applied`);
+      notify(`Sent to ${cleanEmail} and updated Tracker to Applied`);
     }catch(error){
       setSendError(error instanceof Error?error.message:"Could not send via Gmail.");
     }finally{
@@ -143,11 +181,19 @@ export default function OutreachScreen(){
       const res=await fetch("/api/outreach/classify-reply",{
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({replyText:replyText.trim()}),
+        body:JSON.stringify({
+          replyText:replyText.trim(),
+          senderEmail:replySenderEmail.trim(),
+          recordReply:saveReplyNotification,
+        }),
       });
-      const data=await res.json() as {error?:string;classification?:ReplyClass;modelUsed?:string};
+      const data=await res.json() as {error?:string;classification?:ReplyClass;modelUsed?:string;notified?:boolean};
       if(!res.ok||!data.classification)throw new Error(data.error||"Could not classify reply.");
-      setReplyResult({classification:data.classification,modelUsed:data.modelUsed||"Gemini"});
+      setReplyResult({classification:data.classification,modelUsed:data.modelUsed||"Gemini",notified:data.notified});
+      if(data.notified){
+        notify("Reply logged and added to notifications");
+        await Promise.all([refreshOutreachStatus(),refreshNotifications()]);
+      }
     }catch(err){
       setSendError(err instanceof Error?err.message:"Could not classify reply.");
     }finally{
@@ -171,233 +217,319 @@ export default function OutreachScreen(){
     }
   }
 
-  const withEmailCount=store.recipients.filter(x=>Boolean((emailOverrides[x.id]??x.professor.email??"").trim())).length;
-  const approvedRecipients=store.recipients.filter(x=>x.approved);
   const sentTodayCount=sentLogs.filter(l=>Date.now()-new Date(l.sentAt).getTime()<86_400_000).length;
+  const repliedCount=sentLogs.filter(l=>l.status==="replied").length;
 
-  // Same-department/institution warning (>2 per campaign)
   const instWarnings=useMemo(()=>{
     const counts=new Map<string,number>();
     for(const r of store.recipients){
       const key=r.professor.institution.trim().toLowerCase();
       if(key)counts.set(key,(counts.get(key)||0)+1);
     }
-    return [...counts.entries()].filter(([,cnt])=>cnt>2).map(([inst,cnt])=>`${inst} (${cnt} professors)`);
+    return [...counts.entries()].filter(([,cnt])=>cnt>2).map(([inst,cnt])=>`${inst} (${cnt})`);
   },[store.recipients]);
+
+  const getLogForRecipient=(recId:string)=>sentLogs.find(l=>l.recipientId===recId||professorSlug(l.recipientId)===professorSlug(recId));
 
   return <>
     <div className="page-heading">
       <div>
-        <div className="eyebrow">PERSONALIZED OUTREACH</div>
-        <h1>Write with purpose</h1>
-        <p>Draft with Gemini (<code>gemini-4-hydrogen</code> → <code>gemini-4-helium</code> → <code>gemini-3.8-flash</code>), approve, and send via Gmail.</p>
+        <div className="eyebrow">OUTREACH STUDIO</div>
+        <h1>Personalized professor emails</h1>
+        <p>Generate tailored research collaboration emails from your profile, the professor, and their university, then send via Gmail.</p>
       </div>
       <div className="header-actions">
-        <select className="form-control" style={{maxWidth:175}} aria-label="Email tone" value={tone} onChange={e=>setTone(e.target.value as typeof tone)}>
-          <option value="concise">Tone: Concise</option>
-          <option value="formal">Tone: Formal</option>
-          <option value="research-focused">Tone: Research-focused</option>
-        </select>
+        {mailbox.connected&&(
+          <button className="btn btn-light btn-small" disabled={syncingReplies} onClick={()=>void syncMailReplies()}>
+            <RefreshCw size={14} className={syncingReplies?"spin":""}/> {syncingReplies?"Checking...":"Sync replies"}
+          </button>
+        )}
         {mailbox.connected?(
-          <button className="btn btn-light" onClick={()=>void disconnectGmail()}>
-            <CheckCircle2 size={16} color="#0b9a77"/> {mailbox.email} · Disconnect
+          <button className="btn btn-light btn-small" onClick={()=>void disconnectGmail()}>
+            <CheckCircle2 size={14} color="#0b9a77"/> {mailbox.email}
           </button>
         ):(
-          <a className="btn btn-primary" href="/api/auth/google?next=/outreach">
-            <Mail size={16}/> Connect Gmail
+          <a className="btn btn-primary btn-small" href="/api/auth/google?next=/outreach">
+            <Mail size={14}/> Connect Gmail
           </a>
         )}
-        <button className="btn btn-light" onClick={()=>navigate("recommendations")}><Plus size={17}/> Add researchers</button>
+        <button className="btn btn-light btn-small" onClick={()=>navigate("recommendations")}>
+          <Plus size={14}/> Explore
+        </button>
       </div>
     </div>
 
     <div className="notice">
-      <ShieldCheck size={18}/>
+      <ShieldCheck size={17}/>
       <span>
-        {loadingStatus
+        {!outreachLoaded
           ?"Checking Gmail connection..."
           :mailbox.connected
-          ?<><strong>Gmail connected ({mailbox.email}).</strong> Daily cap: <strong>{sentTodayCount}/{dailyCap}</strong> sent in the last 24h.</>
-          :<><strong>Connect Gmail to send directly.</strong> Sign in with Google to grant <code>gmail.send</code> access, or copy Gemini-written drafts manually.</>}
+          ?<><strong>Gmail connected ({mailbox.email}).</strong> Daily cap: <strong>{sentTodayCount}/{dailyCap}</strong> | Total sent: <strong>{sentLogs.length}</strong> | Replies: <strong>{repliedCount}</strong></>
+          :<><strong>Connect Gmail to send directly and track replies.</strong> You can still generate and copy tailored drafts without connecting Gmail.</>}
       </span>
     </div>
 
     {instWarnings.length>0&&(
-      <div className="error-banner" style={{marginBottom:12}}>
-        Department cap warning: more than 2 professors selected from {instWarnings.join(", ")}. Stagger outreach to avoid spamming one department.
+      <div className="error-banner" style={{marginBottom:14}}>
+        Department cap warning: more than 2 professors selected from {instWarnings.join(", ")}. Stagger emails to avoid overloading one department.
       </div>
     )}
 
     {sendError&&<div className="error-banner" style={{marginBottom:16}}>{sendError}</div>}
 
-    <div className="workflow">
-      <div className="workflow-step done"><span>1</span>Select researchers</div>
-      <div className="workflow-line"/>
-      <div className={`workflow-step ${store.recipients.length?"done":""}`}><span>2</span>Write with Gemini &amp; approve</div>
-      <div className="workflow-line"/>
-      <div className={`workflow-step ${mailbox.connected?"done":"muted"}`}><span>3</span>{mailbox.connected?"Send via Gmail":"Connect Gmail"}</div>
-    </div>
-
     {store.recipients.length===0?(
       <div className="panel">
-        <Empty icon={MessageSquareText} title="Your outreach list is empty" detail="Open the Professors page, run the Scholar pipeline or OpenAlex search, and generate a tailored first-contact email." action={<button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Explore professors <ArrowRight size={17}/></button>}/>
+        <Empty
+          icon={MessageSquareText}
+          title="No professors selected for outreach"
+          detail="Open Explore, pick a matched researcher, and click Outreach to draft a tailored research collaboration email."
+          action={<button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Open Explore <ArrowRight size={16}/></button>}
+        />
       </div>
     ):(
-      <div className="campaign-layout">
-        <div className="stack">
-          {store.recipients.map((rec,i)=>{
-            const baseDraft=buildDraft(p,rec.professor);
-            const activeDraft=draftOverrides[rec.id]||{subject:baseDraft.subject,body:baseDraft.body};
-            const targetEmail=(emailOverrides[rec.id]??rec.professor.email??"").trim();
-            const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail);
-            const isBlocked=validEmail&&dncEmails.includes(targetEmail.toLowerCase());
-            const lastSent=sentLogs.find(log=>log.recipientId===rec.id);
-            const isSending=sendingId===rec.id;
-            const isGenerating=generatingId===rec.id;
-
-            return (
-              <article className="panel draft-panel" key={rec.id}>
-                <div className="draft-head">
+      <div className="outreach-studio">
+        <aside className="panel recipient-rail" aria-label="Recipients">
+          <div className="rail-head">
+            <strong>Queue ({store.recipients.length})</strong>
+            <span className="fineprint" style={{margin:0}}>{repliedCount} replied</span>
+          </div>
+          <div className="rail-list">
+            {store.recipients.map(rec=>{
+              const log=getLogForRecipient(rec.id);
+              const isActive=activeRec?.id===rec.id;
+              return (
+                <button
+                  key={rec.id}
+                  type="button"
+                  className={`rail-item ${isActive?"active":""}`}
+                  onClick={()=>setSelectedId(rec.id)}
+                >
                   <div className="face face-1">{first(rec.professor.name)}</div>
-                  <div style={{flex:1}}>
-                    <div className="tagline">
-                      DRAFT {String(i+1).padStart(2,"0")}
-                      {activeDraft.modelUsed&&<span style={{marginLeft:8,color:"#5168dd"}}>· {activeDraft.modelUsed}</span>}
-                      {lastSent&&<span style={{marginLeft:8,color:"#0b9a77"}}>· SENT {new Date(lastSent.sentAt).toLocaleDateString()}</span>}
-                      {isBlocked&&<span style={{marginLeft:8,color:"#dc2626"}}>· DO-NOT-CONTACT</span>}
+                  <div className="rail-item-meta">
+                    <strong>{rec.professor.name}</strong>
+                    <small>{rec.professor.institution}</small>
+                    <div className="rail-badges">
+                      {log?.status==="replied"?(
+                        <span className="status-pill replied">Replied{log.replyClassification?`: ${log.replyClassification}`:""}</span>
+                      ):log?(
+                        <span className="status-pill sent">Sent</span>
+                      ):(
+                        <span className="status-pill draft">{rec.draftBody?"Draft ready":"New"}</span>
+                      )}
                     </div>
-                    <h3>{rec.professor.name}</h3>
-                    <p>
-                      {rec.professor.institution}
-                      {rec.professor.emailSource?` · source: ${rec.professor.emailSource.replace("_"," ")}`:""}
-                    </p>
                   </div>
-                  <button className="delete-button" title="Remove draft" onClick={()=>setStore(s=>({...s,recipients:s.recipients.filter(x=>x.id!==rec.id)}))}><X size={18}/></button>
-                </div>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
 
-                <label className="field" style={{marginBottom:10}}>
-                  <span>Recipient email</span>
+        {activeRec&&(()=>{
+          const baseDraft=buildDraft(p,activeRec.professor);
+          const subject=activeRec.draftSubject??baseDraft.subject;
+          const body=activeRec.draftBody??baseDraft.body;
+          const targetEmail=(emailInputs[activeRec.id]??activeRec.professor.email??"").trim();
+          const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail);
+          const isBlocked=validEmail&&dncEmails.includes(targetEmail.toLowerCase());
+          const lastSent=getLogForRecipient(activeRec.id);
+          const isSending=sendingId===activeRec.id;
+          const isGenerating=generatingId===activeRec.id;
+
+          return (
+            <section className="panel mail-composer">
+              <div className="composer-head">
+                <div className="draft-head" style={{marginBottom:0}}>
+                  <div className="face big face-0">{first(activeRec.professor.name)}</div>
+                  <div>
+                    <div className="tagline">
+                      {lastSent?.status==="replied"
+                        ?`REPLIED ${lastSent.repliedAt?new Date(lastSent.repliedAt).toLocaleDateString():""}`
+                        :lastSent
+                        ?`SENT ${new Date(lastSent.sentAt).toLocaleDateString()}`
+                        :activeRec.modelUsed
+                        ?"GEMINI DRAFT READY"
+                        :"READY TO DRAFT"}
+                      {isBlocked&&<span style={{marginLeft:8,color:"#dc2626"}}>DO-NOT-CONTACT</span>}
+                    </div>
+                    <h3><Link href={professorHref(activeRec.professor.id)}>{activeRec.professor.name}</Link></h3>
+                    <p>{activeRec.professor.institution}{activeRec.professor.country?` | ${activeRec.professor.country}`:""}</p>
+                  </div>
+                </div>
+                <div className="composer-top-actions">
+                  <select className="form-control" style={{width:155,padding:"8px 10px"}} aria-label="Email tone" value={tone} onChange={e=>setTone(e.target.value as typeof tone)}>
+                    <option value="concise">Concise</option>
+                    <option value="formal">Formal</option>
+                    <option value="research-focused">Research-focused</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="delete-button"
+                    title="Remove from queue"
+                    onClick={()=>setStore(s=>({...s,recipients:s.recipients.filter(x=>x.id!==activeRec.id)}))}
+                  >
+                    <X size={16}/>
+                  </button>
+                </div>
+              </div>
+
+              {lastSent?.status==="replied"&&(
+                <div className="reply-banner">
+                  <strong>Professor replied{lastSent.replyClassification?` (${lastSent.replyClassification})`:""}</strong>
+                  <p>{lastSent.replySummary||lastSent.replySnippet||"Reply detected in your Gmail thread."}</p>
+                </div>
+              )}
+
+              <div className="composer-fields">
+                <label className="field">
+                  <span>To</span>
                   <input
                     className="form-control"
                     type="email"
                     placeholder="professor@university.edu"
-                    value={emailOverrides[rec.id]??rec.professor.email??""}
-                    onChange={e=>setEmailOverrides(prev=>({...prev,[rec.id]:e.target.value}))}
+                    value={emailInputs[activeRec.id]??activeRec.professor.email??""}
+                    onChange={e=>setEmailInputs(prev=>({...prev,[activeRec.id]:e.target.value}))}
                   />
                 </label>
 
-                <label className="field" style={{marginBottom:10}}>
+                <label className="field">
                   <span>Subject</span>
                   <input
                     className="form-control"
-                    value={activeDraft.subject}
-                    onChange={e=>setDraftOverrides(prev=>({...prev,[rec.id]:{...activeDraft,subject:e.target.value}}))}
+                    value={subject}
+                    onChange={e=>updateRecipient(activeRec.id,{draftSubject:e.target.value,draftBody:body})}
                   />
                 </label>
 
-                <label className="field" style={{marginBottom:10}}>
-                  <span>Email body</span>
+                <label className="field">
+                  <span>Message</span>
                   <textarea
                     className="form-control"
-                    rows={8}
-                    value={activeDraft.body}
-                    onChange={e=>setDraftOverrides(prev=>({...prev,[rec.id]:{...activeDraft,body:e.target.value}}))}
+                    rows={12}
+                    value={body}
+                    onChange={e=>updateRecipient(activeRec.id,{draftSubject:subject,draftBody:e.target.value})}
                   />
                 </label>
-
-                <div className="draft-actions">
-                  <label className="small-check">
-                    <input type="checkbox" checked={rec.approved} onChange={e=>setStore(s=>({...s,recipients:s.recipients.map(x=>x.id===rec.id?{...x,approved:e.target.checked}:x)}))}/>
-                    Reviewed &amp; approved
-                  </label>
-                  <div className="inline-actions" style={{marginTop:0}}>
-                    <button className="btn btn-small btn-light" disabled={isGenerating} onClick={()=>void writeWithGemini(rec.id,false)}>
-                      {isGenerating?<RefreshCw size={14} className="spin"/>:<Sparkles size={14}/>}
-                      {isGenerating?"Writing...":"Write with Gemini"}
-                    </button>
-                    {lastSent&&(
-                      <button className="btn btn-small btn-light" disabled={isGenerating} onClick={()=>void writeWithGemini(rec.id,true)}>
-                        <Clock3 size={14}/> Follow-up draft
-                      </button>
-                    )}
-                    <button className="btn btn-small btn-light" onClick={()=>copy(`${validEmail?`To: ${targetEmail}\n`:""}Subject: ${activeDraft.subject}\n\n${activeDraft.body}`)}>
-                      <Copy size={15}/> Copy
-                    </button>
-                    <button
-                      className="btn btn-small btn-primary"
-                      disabled={!mailbox.connected||!rec.approved||!validEmail||isBlocked||isSending}
-                      onClick={()=>void sendDraft(rec.id,rec.professor.name,targetEmail,activeDraft.subject,activeDraft.body,rec.approved)}
-                    >
-                      {isSending?<RefreshCw size={14} className="spin"/>:<Send size={14}/>}
-                      {isSending?"Sending...":isBlocked?"Blocked":lastSent?"Send again":"Send via Gmail"}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        <aside className="stack">
-          <div className="panel">
-            <div className="section-head"><h2>Campaign overview</h2></div>
-            <div className="campaign-metrics">
-              <div><strong>{store.recipients.length}</strong><span>Recipients</span></div>
-              <div><strong>{withEmailCount}</strong><span>With email</span></div>
-              <div><strong>{approvedRecipients.length}</strong><span>Approved</span></div>
-              <div><strong>{sentTodayCount}/{dailyCap}</strong><span>Sent (24h)</span></div>
-            </div>
-            <div className="section-divider"/>
-            {approvedRecipients.length>0&&(
-              <div style={{marginBottom:12}}>
-                <strong style={{fontSize:12}}>Suggested staggered schedule</strong>
-                <ul className="detail-list" style={{marginTop:6}}>
-                  {approvedRecipients.slice(0,dailyCap).map((r,idx)=>(
-                    <li key={r.id}>Slot {idx+1} (+{idx*35}m): {r.professor.name}</li>
-                  ))}
-                </ul>
               </div>
-            )}
-            {mailbox.connected?(
-              <p className="fineprint">Connected as <strong>{mailbox.email}</strong>. Sending automatically moves the professor to <strong>Applied</strong> in your tracker.</p>
-            ):(
-              <a className="btn btn-primary full" href="/api/auth/google?next=/outreach"><Mail size={16}/> Connect Gmail</a>
-            )}
-          </div>
 
-          <div className="panel">
-            <div className="section-head"><h2>Reply classifier</h2><Sparkles size={18} color="#5168dd"/></div>
-            <p className="fineprint" style={{marginBottom:8}}>Paste a professor&apos;s reply to classify it with Gemini and flag follow-ups or Do-Not-Contact.</p>
-            <input className="form-control" style={{marginBottom:8}} type="email" placeholder="Sender email (optional)" value={replySenderEmail} onChange={e=>setReplySenderEmail(e.target.value)}/>
-            <textarea className="form-control" rows={4} placeholder="Paste professor's reply here..." value={replyText} onChange={e=>setReplyText(e.target.value)}/>
-            <div className="inline-actions">
-              <button className="btn btn-small btn-primary" disabled={classifying} onClick={()=>void classifyReply()}>
-                {classifying?<RefreshCw size={14} className="spin"/>:<Sparkles size={14}/>}
-                {classifying?"Classifying...":"Classify reply"}
-              </button>
-            </div>
-            {replyResult&&(
-              <div className="panel" style={{marginTop:10,background:"#f8fafd",border:"1px solid #e4e9f2"}}>
-                <div className="tagline">{replyResult.classification.label.toUpperCase()} · {replyResult.modelUsed}</div>
-                <p style={{fontSize:12,marginTop:4}}>{replyResult.classification.summary}</p>
-                <p className="fineprint" style={{marginTop:4}}><strong>Next:</strong> {replyResult.classification.nextAction}</p>
-                {replyResult.classification.returnDate&&<p className="fineprint"><strong>Return date:</strong> {replyResult.classification.returnDate}</p>}
-                {replyResult.classification.label==="Not Accepting"&&replySenderEmail.trim()&&(
-                  <button className="btn btn-small btn-light" style={{marginTop:8}} onClick={()=>void blockEmail(replySenderEmail.trim(),"Replied not accepting")}>
-                    <Ban size={13}/> Add to Do-Not-Contact
+              <div className="draft-actions">
+                <label className="small-check">
+                  <input
+                    type="checkbox"
+                    checked={activeRec.approved}
+                    onChange={e=>updateRecipient(activeRec.id,{approved:e.target.checked})}
+                  />
+                  Reviewed &amp; approved
+                </label>
+
+                <div className="inline-actions" style={{marginTop:0}}>
+                  <button className="btn btn-small btn-light" disabled={isGenerating} onClick={()=>void writeWithGemini(activeRec.id,false)}>
+                    {isGenerating?<RefreshCw size={14} className="spin"/>:<Wand2 size={14}/>}
+                    {isGenerating?"Writing...":"Write with Gemini"}
                   </button>
-                )}
+                  {lastSent&&(
+                    <button className="btn btn-small btn-light" disabled={isGenerating} onClick={()=>void writeWithGemini(activeRec.id,true)}>
+                      <Clock3 size={14}/> Follow-up
+                    </button>
+                  )}
+                  <button
+                    className="btn btn-small btn-light"
+                    onClick={()=>void copy(`${validEmail?`To: ${targetEmail}\n`:""}Subject: ${subject}\n\n${body}`)}
+                  >
+                    <Copy size={14}/> Copy
+                  </button>
+                  <button
+                    className="btn btn-small btn-primary"
+                    disabled={!mailbox.connected||!activeRec.approved||!validEmail||isBlocked||isSending}
+                    onClick={()=>void sendDraft(activeRec.id,activeRec.professor.name,targetEmail,subject,body,activeRec.approved)}
+                  >
+                    {isSending?<RefreshCw size={14} className="spin"/>:<Send size={14}/>}
+                    {isSending?"Sending...":isBlocked?"Blocked":lastSent?"Send again":"Send email"}
+                  </button>
+                </div>
               </div>
-            )}
-          </div>
-
-          <div className="side-promo">
-            <ShieldCheck size={23}/>
-            <h3>Protect your reputation</h3>
-            <p>Personalize every message, cite real papers, verify recipient addresses, and respect Do-Not-Contact requests.</p>
-          </div>
-        </aside>
+            </section>
+          );
+        })()}
       </div>
     )}
+
+    <div className="two-col-layout" style={{marginTop:20}}>
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>Sent &amp; reply log</h2>
+            <p>Synced directly with your PostgreSQL outreach history and Tracker.</p>
+          </div>
+          <span className="count-pill">{sentLogs.length} sent</span>
+        </div>
+        {sentLogs.length===0?(
+          <p className="fineprint" style={{margin:0}}>No emails sent yet. Generate a draft and press Send email once Gmail is connected.</p>
+        ):(
+          <div className="sent-log-list">
+            {sentLogs.slice(0,10).map((log,idx)=>(
+              <div className="sent-log-row" key={`${log.id||log.recipientId}-${idx}`}>
+                <div>
+                  <strong>{log.recipientName||log.recipientEmail}</strong>
+                  <p>{log.subject}</p>
+                  <small>{log.recipientEmail} | {new Date(log.sentAt).toLocaleDateString()}</small>
+                </div>
+                <span className={`status-pill ${log.status==="replied"?"replied":"sent"}`}>
+                  {log.status==="replied"?`Replied${log.replyClassification?`: ${log.replyClassification}`:""}`:"Sent"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>Log or classify a reply</h2>
+            <p>Paste a professor&apos;s reply to classify intent with Gemini and trigger a notification.</p>
+          </div>
+        </div>
+        <div className="fields-stack">
+          <input
+            className="form-control"
+            type="email"
+            placeholder="Professor email address"
+            value={replySenderEmail}
+            onChange={e=>setReplySenderEmail(e.target.value)}
+          />
+          <textarea
+            className="form-control"
+            rows={4}
+            placeholder="Paste reply text here..."
+            value={replyText}
+            onChange={e=>setReplyText(e.target.value)}
+          />
+          <label className="small-check">
+            <input type="checkbox" checked={saveReplyNotification} onChange={e=>setSaveReplyNotification(e.target.checked)}/>
+            Save reply status to tracker and notify me
+          </label>
+          <div className="inline-actions" style={{marginTop:0}}>
+            <button className="btn btn-small btn-primary" disabled={classifying} onClick={()=>void classifyReply()}>
+              {classifying?<RefreshCw size={14} className="spin"/>:<Mail size={14}/>}
+              {classifying?"Classifying...":"Classify reply"}
+            </button>
+          </div>
+        </div>
+        {replyResult&&(
+          <div className="reply-result-box">
+            <div className="tagline">{replyResult.classification.label.toUpperCase()}</div>
+            <p>{replyResult.classification.summary}</p>
+            <p className="fineprint"><strong>Next:</strong> {replyResult.classification.nextAction}</p>
+            {replyResult.classification.returnDate&&<p className="fineprint"><strong>Return date:</strong> {replyResult.classification.returnDate}</p>}
+            {replyResult.classification.label==="Not Accepting"&&replySenderEmail.trim()&&(
+              <button className="btn btn-small btn-light" style={{marginTop:8}} onClick={()=>void blockEmail(replySenderEmail.trim(),"Replied not accepting")}>
+                <Ban size={13}/> Add to Do-Not-Contact
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
   </>;
 }

@@ -36,48 +36,64 @@ export async function POST(request: Request) {
 
   const profName = String(professor.name || "Professor").slice(0, 200);
   const profInst = String(professor.institution || "").slice(0, 200);
+  const profCountry = String(professor.country || "").slice(0, 100);
   const profPaper = String(professor.paper || "").slice(0, 500);
   const profTopics = Array.isArray(professor.topics)
     ? professor.topics.map(String).slice(0, 6).join(", ")
+    : "";
+  const matchedTags = Array.isArray(professor.matchedTags)
+    ? professor.matchedTags.map(String).slice(0, 6).join(", ")
     : "";
 
   const studentName = String(profile.name || user.name || "[Your Name]").slice(0, 100);
   const degree = String(profile.degree || "Master's").slice(0, 40);
   const field = String(profile.field || "").slice(0, 150);
   const university = String(profile.university || "").slice(0, 200);
+  const graduationYear = String(profile.graduationYear || "").slice(0, 10);
   const interests = String(profile.interests || "").slice(0, 600);
   const skills = String(profile.skills || "").slice(0, 500);
   const projects = String(profile.projects || "").slice(0, 1500);
+  const statement = String(profile.statement || "").slice(0, 1200);
   const gpa = profile.gpa ? `${profile.gpa}/${profile.gpaScale || 4}` : "";
+  const ielts = profile.ielts ? String(profile.ielts) : "";
 
   const prompt = isFollowUp
-    ? `Write a polite, short (70-110 words) single follow-up email from ${studentName} to ${profName} (${profInst}) following up on an earlier prospective ${degree} inquiry about ${profTopics || field || "their research"}. Reference only verified facts below. Never fabricate papers or achievements. Return JSON ONLY: {"subject": "...", "body": "..."}.
+    ? `Write a polite, short (70-110 words) single follow-up email from ${studentName} to ${profName} (${profInst}) following up on an earlier ${degree} supervision or research collaboration inquiry about ${matchedTags || profTopics || field || "their research"}.
+Rules:
+- Reference only verified facts below. Never fabricate papers or achievements.
+- Do NOT use emojis, em-dashes, en-dashes, or AI filler phrases ("I hope this email finds you well", "delve", "tapestry", "testament").
+- Return JSON ONLY: {"subject": "...", "body": "..."}.
 
 Student: ${studentName}, degree sought: ${degree}, field: ${field}, project: ${projects || "not provided"}.
 Professor paper: ${profPaper || "not provided"}.`
-    : `Write a highly personalized, ${tone} cold outreach email (130-190 words) from a prospective ${degree} student to a professor.
+    : `Write a highly personalized, ${tone} cold outreach email (130-195 words) from a prospective ${degree} student to a professor about potential research collaboration and supervision in their shared fields.
 Rules:
 - Use ONLY facts explicitly given below. NEVER fabricate publications, grades, awards, funding, or lab openings.
-- Reference the professor's specific paper/topics naturally (if provided).
-- Connect one concrete student project or skill to the professor's research.
-- End with a respectful, clear ask (whether they anticipate openings for ${degree} supervision and offering to share a CV).
-- Plain text body with clean paragraphs and sign-off with the student's name.
+- Explicitly mention the professor's university/institution (${profInst || "their institution"}) and overlapping research fields naturally.
+- Reference the professor's specific paper or topic naturally (if provided).
+- Connect one concrete student project, skill, or research direction to the professor's work.
+- End with a respectful, clear ask about potential research collaboration or ${degree} supervision openings, offering to share a CV.
+- Plain text body with clean short paragraphs and sign-off with the student's name.
+- STRICT STYLE: Do NOT use emojis, em-dashes, en-dashes, asterisks, or AI clichés ("I hope this email finds you well", "delve", "aligns seamlessly", "tapestry", "excited to reach out").
 - Return valid JSON ONLY with keys: {"subject": "...", "body": "..."}.
 
 Student Profile:
 - Name: ${studentName}
-- Current University: ${university || "not provided"}
+- Current University: ${university || "not provided"}${graduationYear ? ` (Expected graduation: ${graduationYear})` : ""}
 - Degree Sought: ${degree}
 - Field: ${field || "not provided"}
 - GPA: ${gpa || "not provided"}
+- IELTS: ${ielts || "not provided"}
 - Skills: ${skills || "not provided"}
 - Research Interests: ${interests || "not provided"}
 - Projects / Research Work: ${projects || "not provided"}
+- Research Statement Excerpt: ${statement || "not provided"}
 
-Professor Profile:
+Professor & University Profile:
 - Name: ${profName}
-- Institution: ${profInst || "not provided"}
-- Topics: ${profTopics || "not provided"}
+- University / Institution: ${profInst || "not provided"}${profCountry ? ` (${profCountry})` : ""}
+- Matched Research Fields: ${matchedTags || "not specified"}
+- Research Topics: ${profTopics || "not provided"}
 - Representative / Recent Paper: ${profPaper || "not provided"}`;
 
   try {
@@ -86,11 +102,15 @@ Professor Profile:
       jsonMode: true,
       maxTokens: 2048,
       systemInstruction:
-        "You are an expert academic writing assistant helping graduate students write respectful, authentic, concise emails to professors.",
+        "You are an academic writing assistant helping students write direct, natural, respectful emails to professors. Never use emojis, long em-dashes, en-dashes, or robotic phrasing.",
     });
     const parsed = extractJsonObject<{ subject?: string; body?: string }>(result.text);
-    const subject = typeof parsed.subject === "string" ? parsed.subject.trim() : "";
-    const emailBody = typeof parsed.body === "string" ? parsed.body.trim() : "";
+    const subject = typeof parsed.subject === "string"
+      ? parsed.subject.replace(/[—–]/g, "-").trim()
+      : "";
+    const emailBody = typeof parsed.body === "string"
+      ? parsed.body.replace(/[—–]/g, "-").trim()
+      : "";
     if (!subject || !emailBody) {
       throw new Error("Model returned incomplete subject or body.");
     }

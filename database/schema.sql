@@ -55,10 +55,34 @@ CREATE TABLE IF NOT EXISTS outreach_logs (
   body TEXT NOT NULL,
   provider_message_id VARCHAR(255),
   provider_thread_id VARCHAR(255),
+  status VARCHAR(32) NOT NULL DEFAULT 'sent',
+  replied_at TIMESTAMPTZ,
+  reply_classification VARCHAR(40),
+  reply_summary TEXT,
+  reply_snippet TEXT,
   sent_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS outreach_logs_user_id_idx ON outreach_logs (user_id);
+
+CREATE TABLE IF NOT EXISTS user_notifications (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  kind VARCHAR(40) NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  message TEXT NOT NULL,
+  link VARCHAR(500),
+  meta_json JSONB,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS user_notifications_user_id_idx
+  ON user_notifications (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS user_notifications_unread_idx
+  ON user_notifications (user_id)
+  WHERE is_read = FALSE;
 
 CREATE TABLE IF NOT EXISTS user_preferences (
   user_id BIGINT NOT NULL PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
@@ -85,5 +109,6 @@ ALTER TABLE platform_catalog ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_mailboxes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE outreach_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_do_not_contact ENABLE ROW LEVEL SECURITY;

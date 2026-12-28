@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         accessToken: data.session.provider_token,
         refreshToken: data.session.provider_refresh_token || null,
         expiresInSeconds: 3500,
-        scope: "https://www.googleapis.com/auth/gmail.send",
+        scope: "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly",
       });
     }
 
