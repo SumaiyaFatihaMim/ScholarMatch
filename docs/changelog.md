@@ -11,7 +11,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] `scrypt` password hashing, `timingSafeEqual` verification, and SHA-256 hashed session cookies (`lib/auth.ts`)
 - [x] Sign-up, sign-in, sign-out, account update, and password change API routes (`app/api/auth/*`)
 - [x] Demo account seeding scripts (`scripts/create-demo-user.mjs`, `scripts/create-demo-accounts.mjs`)
-- [x] Supabase Google OAuth login without OTP or email confirmation (`app/api/auth/google/route.ts`, `app/auth/callback/route.ts`, `lib/supabase-server.ts`, `upsertOAuthUser` in `lib/auth.ts`)
+- [x] Supabase Google OAuth login without OTP or email confirmation (`app/api/auth/google/route.ts`, `app/auth/callback/route.ts`, `lib/supabase-server.ts`, `upsertOAuthUser` in `lib/auth.ts`; Google button placed below email/password form)
 - [x] AES-256-GCM encrypted Gmail mailbox token storage and outreach send logs (`database/oauth-gmail-migration.sql`, `lib/crypto.ts`, `lib/gmail.ts`)
 
 ## Module 2: Student Workspace & Profile Extraction
