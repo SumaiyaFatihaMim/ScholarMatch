@@ -65,7 +65,19 @@ export default function OutreachScreen(){
       const data=await res.json() as {error?:string;sentAt?:string};
       if(!res.ok)throw new Error(data.error||"Failed to send via Gmail.");
       setSentLogs(prev=>[{recipientId:recId,recipientEmail:toEmail.trim(),subject,sentAt:data.sentAt||new Date().toISOString()},...prev]);
-      notify(`Email sent to ${toEmail.trim()}`);
+      const prof=store.recipients.find(r=>r.id===recId)?.professor;
+      if(prof){
+        setStore(s=>{
+          const exists=s.tracked.some(t=>t.kind==="professor"&&t.id===prof.id);
+          return {
+            ...s,
+            tracked:exists
+              ?s.tracked.map(t=>t.kind==="professor"&&t.id===prof.id?{...t,stage:"Applied"}:t)
+              :[...s.tracked,{kind:"professor",id:prof.id,title:prof.name,subtitle:prof.institution,stage:"Applied"}],
+          };
+        });
+      }
+      notify(`Email sent to ${toEmail.trim()} & moved to Applied`);
     }catch(error){
       setSendError(error instanceof Error?error.message:"Could not send via Gmail.");
     }finally{

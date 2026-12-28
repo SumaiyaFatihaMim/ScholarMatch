@@ -118,8 +118,8 @@ ScholarMatch/
             ├── opportunity-detail.tsx    # Single opportunity eligibility & score view
             ├── recommendations.tsx       # 4-step Scholar pipeline UI + OpenAlex search + custom professor
             ├── professor-detail.tsx      # Single professor metadata, email/source & outreach/tracker actions
-            ├── outreach.tsx              # Draft builder preview, discovered email copy, approval toggle
-            ├── tracker.tsx               # 5-column Kanban stage manager
+            ├── outreach.tsx              # Draft builder preview, Gmail connect/send, auto-moves tracker to Applied
+            ├── tracker.tsx               # 5-column Kanban with drag-and-drop, filters, manual items, and detail links
             └── settings.tsx              # Account summary, counts, export/reset controls
 ```
 
