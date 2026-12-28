@@ -34,6 +34,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Step 3: Verified-domain hard filter, exact + synonym interest tag overlap scoring, and `h-index` secondary sorting (`highest` or `peer` mode)
 - [x] Step 4: Dual-layer email finder (Homepage regex + arXiv/Semantic Scholar PDF first-page `pypdf` scan + DuckDuckGo `ddgs` search dorking)
 - [x] `POST /api/scholar` route handler bridging Next.js and `python/scholar_pipeline.py`
+- [x] Vercel-ready Python Serverless Function (`api/scholar_pipeline.py`), `vercel.json` (`includeFiles: "python/**"`, `maxDuration: 180`), root `requirements.txt`, and `INTERNAL_API_SECRET`-protected forwarding in `app/api/scholar/route.ts` (keeping local `.venv` fallback)
 - [x] Integrated Scholar pipeline UI on `/professors` and email/source badges on `/professors`, `/professors/[id]`, and `/outreach`
 - [x] Added global **Discover Professor** CTA across topbar, sidebar, overview, and `/professors` header
 - [x] Added target-country professor filtering across `/professors`, `GET /api/openalex`, `POST /api/scholar`, and `python/scholar_pipeline.py` (`lib/countries.ts`)

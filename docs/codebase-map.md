@@ -12,12 +12,17 @@ ScholarMatch/
 │   └── skills/
 │       └── post-task-sync/
 │           └── SKILL.md                  # 3-step post-task doc sync, map regen, and push workflow
-├── .env.example                          # Template env vars (DATABASE_URL, ANTHROPIC_API_KEY, OPENALEX_API_KEY)
+├── .env.example                          # Template env vars (DATABASE_URL, INTERNAL_API_SECRET, SCHOLAR_PIPELINE_URL, PYTHON_BIN, ANTHROPIC_API_KEY, OPENALEX_API_KEY)
 ├── AGENTS.md                             # Next.js agent rules + Post-Task Automation rules
 ├── next.config.ts                        # Legacy /dashboard/* permanent redirects + allowedDevOrigins
 ├── package.json                          # Next.js 16, React 19, pg, mammoth, lucide-react, TypeScript
+├── requirements.txt                      # Root Python deps for Vercel Python runtime (mirrors python/requirements.txt)
 ├── tsconfig.json                         # Path alias @/* -> ./*
+├── vercel.json                           # Vercel Python function config (maxDuration: 180, includeFiles: python/**)
+├── api/
+│   └── scholar_pipeline.py               # Vercel Python Serverless Function handler (BaseHTTPRequestHandler + x-internal-secret)
 ├── python/
+│   ├── __init__.py                       # Package marker for bundled Vercel Python imports
 │   ├── requirements.txt                  # beautifulsoup4, requests, pypdf, ddgs, lxml
 │   └── scholar_pipeline.py               # 4-step Google Scholar parser, ranker, and dual-layer email finder
 ├── database/
@@ -196,7 +201,8 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/account` | `POST` | Session (`401`) | `users` | Verifies `currentPassword`; updates `name` & `email` |
 | `/api/auth/password` | `POST` | Session (`401`) | `users`, `auth_sessions` | Validates `newPassword` & `confirmPassword`; revokes old sessions |
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
-| `/api/scholar` | `POST` | Session (`401`) | `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`, `limit: 1..15`, `120s` timeout) |
+| `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` (Vercel / `SCHOLAR_PIPELINE_URL`) or local `python/scholar_pipeline.py` (`.venv`) | Runs 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`, `limit: 1..15`, `maxDuration: 180`) |
+| `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` (Vercel Python runtime) | Root-level Vercel serverless handler (`BaseHTTPRequestHandler`, `64 KB` body cap, `includeFiles: python/**`, `maxDuration: 180`) |
 | `/api/opportunities/discover` | `GET` | Session (`401`) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` refreshes shared `platform_catalog.opportunities` |
 | `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Query `q` (3..100 chars -> `400`), requires `countries` ISO-2/name param (`400` if missing); `revalidate: 3600`, `12s` timeout |
 | `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+` -> `400`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, `orcid`, `institutions`, and 5 recent works |
@@ -213,8 +219,10 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 - `auth_sessions (token_hash PK CHAR(64), user_id FK -> users.id ON DELETE CASCADE, expires_at, created_at)`
 
 ### Environment Variables (`.env.example` / `.env.local`)
-- `DATABASE_URL` (required): PostgreSQL connection string.
-- `PYTHON_BIN` (optional): overrides `.venv/Scripts/python.exe` for `/api/scholar`.
+- `DATABASE_URL` (required): PostgreSQL connection string (hosted Postgres such as Neon or Supabase on Vercel).
+- `INTERNAL_API_SECRET` (required on Vercel): shared secret sent in `x-internal-secret` from `/api/scholar` to `/api/scholar_pipeline`.
+- `SCHOLAR_PIPELINE_URL` (optional): explicit remote Python endpoint URL; defaults on Vercel to `https://$VERCEL_URL/api/scholar_pipeline`.
+- `PYTHON_BIN` (optional): overrides `.venv/Scripts/python.exe` for local `/api/scholar` execution.
 - `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` (optional): enables `/api/ai/extract`.
 - `OPENALEX_API_KEY` (optional): increases OpenAlex allowance.
 
@@ -224,7 +232,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 
 | Symptom | Where to Check First |
 | --- | --- |
-| Google Scholar pipeline fails or cannot spawn Python | Check `resolvePythonBin()` in `app/api/scholar/route.ts` (`.venv/Scripts/python.exe` or `PYTHON_BIN`) and test `python/scholar_pipeline.py --json` directly. |
+| Google Scholar pipeline fails or cannot spawn Python | Locally: check `resolvePythonBin()` in `app/api/scholar/route.ts` (`.venv/Scripts/python.exe` or `PYTHON_BIN`) and test `python/scholar_pipeline.py --json`. On Vercel: verify `INTERNAL_API_SECRET` is set, `vercel.json` includes `python/**`, and check `/api/scholar_pipeline` logs. |
 | Scholar `label:` search shows fallback warning | Google Scholar `view_op=search_authors` redirects unauthenticated requests to `accounts.google.com`; `scholar_pipeline.py` automatically switches to OpenAlex `/works` fallback. |
 | Email shows `null` for a matched candidate | Check Step 4 in `python/scholar_pipeline.py` (`extract_email_dual_layer`): candidate may have no public homepage link, non-OA paper PDF, or no `ddgs` match containing their name/domain. |
 | Live EURAXESS refresh fails | Inspect `lib/euraxess.ts` (`fetchLiveOpportunities`) and confirm `CHROME_HEADERS` aren't stripped or blocked by `euraxess.ec.europa.eu`. |

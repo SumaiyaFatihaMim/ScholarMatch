@@ -11,6 +11,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Account details update and password rotation (invalidating prior sessions)
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap
 - [x] Replace dummy seed data (`lib/data.ts`, `lib/catalog.ts`) with live EURAXESS & OpenAlex data
+- [x] Vercel deployment support with Python Serverless Function (`api/scholar_pipeline.py`), `vercel.json`, root `requirements.txt`, and authenticated `/api/scholar` proxy forwarding
 - [ ] Rate limiting on auth and AI extraction endpoints
 - [ ] User consent, retention policy, and self-service account deletion UI
 

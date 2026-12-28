@@ -54,8 +54,8 @@ ScholarMatch solves both problems with real-time external research feeds and an 
 | Layer | Technologies |
 | --- | --- |
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, `lucide-react`, CSS (`globals.css`) |
-| **Backend / API** | Next.js Route Handlers (`runtime = "nodejs"`), Server Components, `node:child_process` Python bridge |
-| **Python Engine** | Python 3.11 (`.venv`), `beautifulsoup4`, `lxml`, `requests`, `pypdf`, `ddgs` |
+| **Backend / API** | Next.js Route Handlers (`runtime = "nodejs"`), Server Components, Vercel Python Serverless Function (`api/scholar_pipeline.py`) with local `node:child_process` fallback |
+| **Python Engine** | Python 3.9+ (Vercel Python runtime / local `.venv`), `beautifulsoup4`, `lxml`, `requests`, `pypdf`, `ddgs` |
 | **Database** | PostgreSQL (`pg` pool) with `JSONB` workspaces & live catalog |
 | **Auth & Security** | Node `crypto` (`scrypt`, `timingSafeEqual`, SHA-256 session tokens), HTTP-only cookies |
 | **Document & PDF Parsing** | `mammoth` (DOCX), Anthropic Claude Messages API (CV extraction), `pypdf` (paper PDF scan) |
@@ -75,7 +75,7 @@ Browser (Next.js App Router: (protected) & (admin) layouts)
            +--> /api/auth/*                  --> lib/auth.ts (scrypt + auth_sessions) --> PostgreSQL
            +--> /api/workspace               --> lib/catalog.ts + lib/euraxess.ts     --> PostgreSQL + EURAXESS / OpenAlex
            +--> /api/opportunities/discover  --> lib/euraxess.ts                      --> EURAXESS live search
-           +--> /api/scholar                 --> python/scholar_pipeline.py           --> Scholar / OpenAlex / arXiv / S2 / ddgs
+           +--> /api/scholar                 --> /api/scholar_pipeline (Vercel) or local python/scholar_pipeline.py --> Scholar / OpenAlex / arXiv / S2 / ddgs
            +--> /api/openalex                --> OpenAlex /works (1h server cache)
            +--> /api/ai/extract              --> mammoth / Anthropic Claude API
            +--> /api/admin/*                 --> Admin user/catalog/CV management & CSV export
