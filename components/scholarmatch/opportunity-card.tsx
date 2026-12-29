@@ -10,7 +10,6 @@ import {
   ChevronUp,
   ExternalLink,
   MapPin,
-  Sparkles,
 } from "lucide-react";
 import type { Opportunity } from "@/lib/data";
 import type { Fit } from "@/lib/matching";
@@ -29,6 +28,63 @@ function scoreToneClass(score: number, eligibility: Fit["eligibility"]): string 
   if (score >= 70) return "is-high";
   if (score >= 50) return "is-mid";
   return "is-low";
+}
+
+function formatDeadline(deadline?: string | null): string {
+  if (!deadline) return "";
+  // Strip noisy trailing time & timezone segments like "- 17:00 (Europe/Brussels)"
+  const dateOnly = deadline
+    .replace(/\s*[-–]\s*\d{1,2}:\d{2}.*$/, "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim();
+  return dateOnly || deadline.trim();
+}
+
+function resolveTypeLabel(title: string, rawType: string): string {
+  const lower = title.toLowerCase();
+  if (lower.includes("postdoc") || lower.includes("post-doc")) return "Postdoc";
+  if (lower.includes("phd") || lower.includes("doctoral")) return "PhD";
+  if (lower.includes("master") || lower.includes("msc")) return "Master's";
+  if (lower.includes("fellow")) return "Fellowship";
+  return rawType || "Research";
+}
+
+function cleanHtmlText(input: string): string {
+  return input
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&raquo;|&#187;/g, "›")
+    .replace(/&laquo;|&#171;/g, "‹")
+    .replace(/&ndash;|&#8211;/g, "–")
+    .replace(/&mdash;|&#8212;/g, "—")
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) && n > 0 ? String.fromCodePoint(n) : "";
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function formatAreaLabel(area: string): string {
+  const clean = cleanHtmlText(area);
+  // Show concise primary field when EURAXESS returns "Field › Subfield"
+  const parts = clean.split("›").map((part) => part.trim()).filter(Boolean);
+  return parts[parts.length - 1] || parts[0] || "Research";
+}
+
+function formatOrgName(name: string): string {
+  const clean = cleanHtmlText(name);
+  if (!clean) return "Research Institution";
+  // Soften shouting ALL-CAPS organization names for cleaner card typography
+  const letters = clean.replace(/[^A-Za-z]/g, "");
+  if (letters.length > 8 && letters === letters.toUpperCase()) {
+    return clean
+      .toLowerCase()
+      .replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  }
+  return clean;
 }
 
 export function OpportunityCard({
@@ -52,63 +108,75 @@ export function OpportunityCard({
   const tone = orgToneIndex(o.organization || o.title);
   const officialUrl = o.url ? safeURL(o.url) : "";
   const isLive = o.source === "euraxess";
+  const typeLabel = resolveTypeLabel(o.title, o.type);
+  const deadlineLabel = formatDeadline(o.deadline);
+  const orgLabel = formatOrgName(o.organization);
+  const titleLabel = cleanHtmlText(o.title);
+  const descLabel = cleanHtmlText(o.description);
+  const areaLabel = formatAreaLabel(o.area);
 
   return (
     <article className={`opp-v2-card ${expanded ? "is-expanded" : ""} ${compact ? "is-compact" : ""}`}>
-      <div className="opp-v2-head">
-        <div className={`opp-v2-org opp-tone-${tone}`} aria-hidden="true">
-          {first(o.organization || o.title)}
-        </div>
-        <div className="opp-v2-title-col">
+      {/* Row 1: Compact top strip with monogram, source/type pills, and single status/score badge */}
+      <div className="opp-v2-top">
+        <div className="opp-v2-top-left">
+          <div className={`opp-v2-org opp-tone-${tone}`} aria-hidden="true">
+            {first(orgLabel)}
+          </div>
           <div className="opp-v2-badges">
             <span className={`opp-source-pill ${isLive ? "is-live" : ""}`}>
               {isLive && <span className="opp-live-dot" aria-hidden="true" />}
-              {isLive ? "EURAXESS Live" : "Platform"}
+              {isLive ? "EURAXESS" : "Platform"}
             </span>
-            <span className="opp-type-pill">{o.type}</span>
+            <span className="opp-type-pill">{typeLabel}</span>
           </div>
-          <Link href={detailHref} className="opp-v2-title-link">
-            <h3>{o.title}</h3>
-          </Link>
         </div>
 
         {fit ? (
           <div className={`opp-v2-score ${scoreToneClass(fit.score, fit.eligibility)}`}>
             <strong>{fit.score}</strong>
-            <span>/ 100</span>
+            <span>/100</span>
           </div>
         ) : (
-          <div className={`opp-v2-funding-badge ${o.funded ? "is-funded" : ""}`}>
-            <Sparkles size={12} />
-            <span>{o.funded ? "Funded" : "Open"}</span>
-          </div>
-        )}
-      </div>
-
-      <div className="opp-v2-meta">
-        <span>
-          <Building2 size={13} />
-          <span className="opp-meta-text">{o.organization}</span>
-        </span>
-        <span>
-          <MapPin size={13} />
-          <span className="opp-meta-text">{o.country}</span>
-        </span>
-        {o.deadline && (
-          <span className="opp-meta-deadline">
-            <Calendar size={13} />
-            <span className="opp-meta-text">Due {o.deadline}</span>
+          <span className={`opp-status-pill ${o.funded ? "is-funded" : ""}`}>
+            {o.funded ? "Funded" : "Open"}
           </span>
         )}
       </div>
 
-      <p className="opp-v2-desc">{o.description}</p>
+      {/* Row 2: Full-width title so long titles never get squeezed into a narrow column */}
+      <Link href={detailHref} className="opp-v2-title-link">
+        <h3>{titleLabel}</h3>
+      </Link>
 
+      {/* Row 3: Organized two-tier metadata (Institution on top, Country & clean Deadline below) */}
+      <div className="opp-v2-meta">
+        <div className="opp-meta-org">
+          <Building2 size={13} />
+          <span>{orgLabel}</span>
+        </div>
+        <div className="opp-meta-sub">
+          <span>
+            <MapPin size={13} />
+            {o.country}
+          </span>
+          {deadlineLabel && (
+            <span className="opp-meta-deadline">
+              <Calendar size={13} />
+              Due {deadlineLabel}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Row 4: Clean clamped summary */}
+      <p className="opp-v2-desc">{descLabel}</p>
+
+      {/* Row 5: Deduplicated concise tags */}
       <div className="opp-v2-tags">
-        <span className="opp-tag">{o.area}</span>
-        {o.funded && <span className="opp-tag is-funded">Funded position</span>}
+        <span className="opp-tag">{areaLabel}</span>
         {!compact &&
-          o.skills.slice(0, 3).map((skill) => (
+          o.skills.slice(0, 2).map((skill) => (
             <span className="opp-tag is-skill" key={skill}>
               {skill}
             </span>
@@ -123,34 +191,37 @@ export function OpportunityCard({
                 : ""
             }`}
           >
-            Eligibility: {fit.eligibility}
+            {fit.eligibility === "Pass"
+              ? "Eligible"
+              : fit.eligibility === "Not met"
+              ? "Criteria gap"
+              : "Check criteria"}
           </span>
         )}
       </div>
 
+      {/* Row 6: Balanced action footer */}
       <div className="opp-v2-foot">
-        <div className="opp-v2-foot-left">
-          {fit && onToggleBreakdown ? (
-            <button
-              type="button"
-              className="opp-breakdown-btn"
-              onClick={onToggleBreakdown}
-              aria-expanded={expanded}
-            >
-              {expanded ? "Hide breakdown" : "Fit breakdown"}
-              {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-            </button>
-          ) : (
-            <Link href={detailHref} className="opp-breakdown-btn">
-              View details <ArrowRight size={14} />
-            </Link>
-          )}
-        </div>
+        {fit && onToggleBreakdown ? (
+          <button
+            type="button"
+            className="opp-breakdown-btn"
+            onClick={onToggleBreakdown}
+            aria-expanded={expanded}
+          >
+            {expanded ? "Hide fit" : "Fit breakdown"}
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+        ) : (
+          <Link href={detailHref} className="opp-breakdown-btn">
+            Details <ArrowRight size={14} />
+          </Link>
+        )}
 
         <div className="opp-v2-actions">
           {fit && (
             <Link className="btn btn-small btn-light" href={detailHref}>
-              Details <ArrowRight size={14} />
+              Details
             </Link>
           )}
           {officialUrl && (
@@ -163,7 +234,7 @@ export function OpportunityCard({
               Official <ExternalLink size={13} />
             </a>
           )}
-          {onTrack ? (
+          {onTrack && (
             <button
               type="button"
               className={`btn btn-small ${tracked ? "btn-light" : "btn-primary"}`}
@@ -173,12 +244,6 @@ export function OpportunityCard({
               {tracked ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
               {tracked ? "Tracked" : "Track"}
             </button>
-          ) : (
-            !compact && (
-              <Link className="btn btn-small btn-primary" href="/sign-in">
-                Check match
-              </Link>
-            )
           )}
         </div>
       </div>

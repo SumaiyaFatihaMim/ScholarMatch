@@ -15,6 +15,18 @@ function decodeHtml(input: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#039;|&apos;/g, "'")
     .replace(/&nbsp;/g, " ")
+    .replace(/&raquo;/g, "›")
+    .replace(/&laquo;/g, "‹")
+    .replace(/&ndash;/g, "–")
+    .replace(/&mdash;/g, "—")
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) && n > 0 ? String.fromCodePoint(n) : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const n = parseInt(hex, 16);
+      return Number.isFinite(n) && n > 0 ? String.fromCodePoint(n) : "";
+    })
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -22,8 +34,8 @@ function decodeHtml(input: string): string {
 
 function inferType(title: string): string {
   const lower = title.toLowerCase();
+  if (lower.includes("postdoc") || lower.includes("post-doc")) return "Postdoc";
   if (lower.includes("phd") || lower.includes("doctoral")) return "PhD";
-  if (lower.includes("postdoc")) return "Postdoc";
   if (lower.includes("master") || lower.includes("msc")) return "Master's";
   if (lower.includes("fellow")) return "Fellowship";
   return "Research Position";

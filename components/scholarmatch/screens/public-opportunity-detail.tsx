@@ -15,6 +15,25 @@ function safeHref(url?: string): string {
   return url.startsWith("https://") || url.startsWith("http://") ? url : "";
 }
 
+function formatDeadline(deadline?: string | null): string {
+  if (!deadline) return "";
+  return (
+    deadline
+      .replace(/\s*[-–]\s*\d{1,2}:\d{2}.*$/, "")
+      .replace(/\s*\([^)]*\)\s*$/, "")
+      .trim() || deadline.trim()
+  );
+}
+
+function formatOrgName(name: string): string {
+  const clean = name.replace(/\s+/g, " ").trim();
+  const letters = clean.replace(/[^A-Za-z]/g, "");
+  if (letters.length > 8 && letters === letters.toUpperCase()) {
+    return clean.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  }
+  return clean;
+}
+
 export default function PublicOpportunityDetail({ item }: { item: Opportunity | null }) {
   if (!item) {
     return (
@@ -33,6 +52,8 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
   }
 
   const officialUrl = safeHref(item.url);
+  const deadlineLabel = formatDeadline(item.deadline);
+  const orgLabel = formatOrgName(item.organization);
 
   return (
     <div className="pub-container pub-section">
@@ -47,21 +68,23 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
           </div>
           <h1>{item.title}</h1>
           <div className="opp-v2-meta" style={{ marginTop: 10 }}>
-            <span>
-              <Building2 size={14} /> {item.organization}
-            </span>
-            <span>
-              <MapPin size={14} /> {item.country}
-            </span>
-            {item.deadline && (
-              <span className="opp-meta-deadline">
-                <Calendar size={14} /> Deadline: {item.deadline}
+            <div className="opp-meta-org">
+              <Building2 size={14} /> <span>{orgLabel}</span>
+            </div>
+            <div className="opp-meta-sub">
+              <span>
+                <MapPin size={14} /> {item.country}
               </span>
-            )}
+              {deadlineLabel && (
+                <span className="opp-meta-deadline">
+                  <Calendar size={14} /> Due {deadlineLabel}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-        <span className={`opp-v2-funding-badge ${item.funded ? "is-funded" : ""}`}>
-          <Sparkles size={13} /> {item.funded ? "Funded position" : "Funding unspecified"}
+        <span className={`opp-status-pill ${item.funded ? "is-funded" : ""}`}>
+          {item.funded ? "Funded position" : "Funding unspecified"}
         </span>
       </div>
 

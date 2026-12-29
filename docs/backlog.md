@@ -16,6 +16,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] User consent, retention policy, and self-service account deletion UI (`/settings`, `/api/auth/preferences`, `DELETE /api/auth/account`)
 - [x] Public homepage (`/`), Privacy Policy (`/privacy`), Terms of Service (`/terms`), `GOOGLE_SITE_VERIFICATION` meta tag support, and `public/google5cfa5d2b43ceaf44.html` for Google OAuth verification
 - [x] Public `/opportunities` & `/opportunities/[id]` board (with authenticated match-score upgrade), redesigned `OpportunityCard` & landing preview, **Explore** renamed to **Scholars**, and streamlined bottom legal links/pages (`components/public/site-chrome.tsx`)
+- [x] Mobile-responsive single-row public header with drawer, reorganized uniform `OpportunityCard` layout (full-width clamped title, clean deadlines, single Funded badge, Postdoc fix), tighter mobile landing spacing, and footer developer credit without raw Gmail
 
 ## Module B: 4-Step Google Scholar Discovery & Email Finder (Python Engine)
 ### Step 1: User Profile Parsing (Input Processing)

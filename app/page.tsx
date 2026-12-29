@@ -188,7 +188,7 @@ export default async function HomePage() {
             <p>
               <strong>Privacy &amp; Google API Limited Use:</strong> Optional Gmail integration requests{" "}
               <code>gmail.send</code> only to send emails you approve and <code>gmail.readonly</code> only to check
-              replies on those outreach threads—never to modify or delete your inbox. See our{" "}
+              replies on those outreach threads. It never modifies or deletes your inbox. See our{" "}
               <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms</Link>.
             </p>
           </div>

@@ -239,7 +239,7 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
       </main>
 
       <footer className="footer">
-        <span>© 2026 ScholarMatch</span>
+        <span>© 2026 ScholarMatch · Developed by Sumaiya Fatiha Mim</span>
         <span className="footer-links">
           <Link href="/privacy">Privacy</Link>
           <span aria-hidden="true">·</span>

@@ -136,12 +136,12 @@ ScholarMatch/
     ├── auth/
     │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form + Continue with Google below form
     ├── public/
-    │   └── site-chrome.tsx               # Reusable PublicHeader and PublicFooter (concise Privacy/Terms links at bottom)
+    │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
         ├── account-profile.tsx           # Account name/email & password change forms
-        ├── dashboard-shell.tsx           # Minimal sidebar, topbar Scholars CTA (GraduationCap), Notification Center popover, footer legal links, mobile nav
+        ├── dashboard-shell.tsx           # Minimal sidebar, topbar Scholars CTA (GraduationCap), Notification Center popover, footer credit/legal links, mobile nav
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
-        ├── opportunity-card.tsx          # Redesigned OpportunityCard supporting both public and authenticated match-score views
+        ├── opportunity-card.tsx          # Reorganized OpportunityCard (full-width 2-line title, clean deadlines, softened orgs, single status/score badge)
         ├── provider.tsx                  # Central client state, workspace sync, outreach status, notifications, reply sync
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Scholars), professorOutreachHref, Ring, ScoreBar, Empty

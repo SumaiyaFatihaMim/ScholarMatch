@@ -40,6 +40,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Redesigned reusable `OpportunityCard` (`components/scholarmatch/opportunity-card.tsx`) with color-coded organization monograms, live/funded badges, deadline metadata, skill pills, hover elevation, and compact preview mode on the refreshed landing page (`app/page.tsx`)
 - [x] Renamed user-facing **Explore** navigation and labels to **Scholars** across sidebar, topbar, mobile nav, overview, tracker, outreach, professor details, and `/professors` directory
 - [x] Added shared `PublicHeader`/`PublicFooter` (`components/public/site-chrome.tsx`) and dashboard footer legal links, streamlined `/privacy` (preserving Google API Limited Use disclosures) and `/terms`, keeping legal links cleanly at the bottom
+- [x] Fixed mobile header wrapping via single-row header + hamburger drawer (`components/public/site-chrome.tsx`), reorganized `OpportunityCard` (full-width 2-line clamped titles, single status badge, clean deadlines, softened org names, decoded HTML entities like `&#187;`), fixed `Postdoc` detection priority in `lib/euraxess.ts`, tightened mobile landing/feature card spacing, and replaced naked footer Gmail with `Developed by Sumaiya Fatiha Mim`
 
 ## Module 4: 4-Step Google Scholar Discovery, Email Finder & Outreach
 - [x] Step 1: Python Google Scholar profile parser (`Name`, `Affiliation`, `h-index`, `3-5` interest tags, verified domain, homepage, recent papers) in `python/scholar_pipeline.py`
