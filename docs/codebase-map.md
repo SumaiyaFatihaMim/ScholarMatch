@@ -60,18 +60,23 @@ ScholarMatch/
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
 │   ├── matching.ts                       # Scoring (opportunity + relevance-weighted professor), tiering, gaps, regex CV parser, email drafter
+│   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
-│   ├── globals.css                       # Minimal design system, multi-select dropdowns, notification popover, outreach studio
+│   ├── globals.css                       # Minimal design system, public shell/landing, opportunity card v2, legal cards, multi-select, outreach studio
 │   ├── layout.tsx                        # RootLayout HTML shell + optional GOOGLE_SITE_VERIFICATION meta tag
-│   ├── page.tsx                          # Public landing homepage (links to /privacy, /terms, /sign-in, /sign-up, or dashboard if signed in)
-│   ├── privacy/page.tsx                  # Public Privacy Policy with Google API Limited Use, gmail.send & gmail.readonly disclosure
-│   ├── terms/page.tsx                    # Public Terms of Service page
+│   ├── page.tsx                          # Public landing homepage with live EURAXESS opportunity preview, Scholars highlights, and footer links
+│   ├── privacy/page.tsx                  # Concise public Privacy Policy (Google API Limited Use, gmail.send & gmail.readonly)
+│   ├── terms/page.tsx                    # Concise public Terms of Service page
 │   ├── sign-in/page.tsx                  # Renders AuthForm (signin) + query param sanitization
 │   ├── sign-up/page.tsx                  # Renders AuthForm (signup) + query param sanitization
 │   ├── auth/callback/route.ts            # Supabase Google OAuth callback (upserts user + stores Gmail tokens)
+│   ├── opportunities/
+│   │   ├── layout.tsx                    # Hybrid layout: student DashboardShell when signed in, PublicHeader/PublicFooter for guests/admins
+│   │   ├── page.tsx                      # PublicOpportunitiesBrowser (guest/admin) or OpportunitiesScreen (signed-in student)
+│   │   └── [id]/page.tsx                 # PublicOpportunityDetail (guest/admin) or OpportunityDetail (signed-in student)
 │   ├── (admin)/
 │   │   ├── layout.tsx                    # Auth + isAdmin guard -> ScholarMatchProvider + DashboardShell
 │   │   └── admin/
@@ -85,8 +90,6 @@ ScholarMatch/
 │   │   ├── layout.tsx                    # Auth guard (redirects admin -> /admin) -> Provider + DashboardShell
 │   │   ├── dashboard/page.tsx            # /dashboard -> OverviewScreen
 │   │   ├── profile/page.tsx              # /profile -> ProfileScreen
-│   │   ├── opportunities/page.tsx        # /opportunities -> OpportunitiesScreen
-│   │   ├── opportunities/[id]/page.tsx   # /opportunities/[id] -> OpportunityDetail
 │   │   ├── professors/
 │   │   │   ├── page.tsx                  # /professors -> ProfessorsScreen
 │   │   │   └── [...id]/page.tsx          # /professors/[...id] -> ProfessorDetail (decodes OpenAlex & Scholar IDs)
@@ -117,7 +120,7 @@ ScholarMatch/
 │       │   ├── route.ts                  # GET cached OpenAlex /works author search (50 works -> 15 authors, requires countries)
 │       │   └── author/route.ts           # GET enriched author metrics (h-index, i10, citations, 5 recent works)
 │       ├── opportunities/
-│       │   └── discover/route.ts         # GET live EURAXESS opportunities (?q=..., ?sync=1)
+│       │   └── discover/route.ts         # GET public rate-limited live EURAXESS search (?q=...); ?sync=1 persists when signed in
 │       ├── outreach/
 │       │   ├── classify-reply/route.ts   # POST AI professor reply classifier + optional DB log & notification
 │       │   ├── dnc/route.ts              # GET/POST/DELETE user Do-Not-Contact list
@@ -132,19 +135,24 @@ ScholarMatch/
     │   └── cv-profiles.tsx               # Searchable expandable list of saved user profiles
     ├── auth/
     │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form + Continue with Google below form
+    ├── public/
+    │   └── site-chrome.tsx               # Reusable PublicHeader and PublicFooter (concise Privacy/Terms links at bottom)
     └── scholarmatch/
         ├── account-profile.tsx           # Account name/email & password change forms
-        ├── dashboard-shell.tsx           # Minimal sidebar, topbar Explore CTA (GraduationCap), Notification Center popover, mobile nav
+        ├── dashboard-shell.tsx           # Minimal sidebar, topbar Scholars CTA (GraduationCap), Notification Center popover, footer legal links, mobile nav
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
+        ├── opportunity-card.tsx          # Redesigned OpportunityCard supporting both public and authenticated match-score views
         ├── provider.tsx                  # Central client state, workspace sync, outreach status, notifications, reply sync
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
-        ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Explore), professorOutreachHref, Ring, ScoreBar, Empty
+        ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Scholars), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
             ├── overview.tsx              # Real synced KPIs, profile readiness, pipeline stage bars, outreach stats, top 4 researchers
             ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form
-            ├── explore.tsx               # Opportunity search, EURAXESS refresh, filters, breakdown
-            ├── opportunity-detail.tsx    # Single opportunity eligibility & score view
-            ├── recommendations.tsx       # Compact multi-select Countries & Topics/Fields dropdowns, relevance sort, collapsible Scholar pipeline
+            ├── explore.tsx               # Authenticated opportunity search, EURAXESS refresh, stats strip, OpportunityCard list
+            ├── opportunity-detail.tsx    # Authenticated opportunity eligibility & score view
+            ├── public-opportunities.tsx  # Public opportunity browser with search, country/type/funded filters, refresh & CTA
+            ├── public-opportunity-detail.tsx # Public opportunity detail view with criteria summary & sign-in CTA
+            ├── recommendations.tsx       # Scholars directory: multi-select Countries & Topics/Fields dropdowns, relevance sort, collapsible Scholar pipeline
             ├── professor-detail.tsx      # Single professor metadata, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
             ├── outreach.tsx              # Master-detail Gemini mail studio, auto-draft redirect, persisted drafts, reply sync & classifier
             ├── tracker.tsx               # 5-column Kanban with drag-and-drop, sent/reply badges, search, type filter, manual items
@@ -208,13 +216,13 @@ app/(protected|admin)/layout.tsx
 
 | Route | Layout / Guard | Rendered Component |
 | --- | --- | --- |
-| `/` | Public | Public landing homepage (links to `/privacy`, `/terms`, `/sign-in`, `/sign-up`, or dashboard CTA when signed in) |
-| `/privacy`, `/terms` | Public | `PrivacyPolicyPage` (Google API Limited Use + `gmail.send` disclosure) / `TermsOfServicePage` |
+| `/` | Public | Public landing homepage with live EURAXESS opportunity preview, Scholars highlights, compact Limited Use note & footer |
+| `/privacy`, `/terms` | Public | Concise `PrivacyPolicyPage` (Google API Limited Use + `gmail.send` / `gmail.readonly`) & `TermsOfServicePage` with shared header/footer |
 | `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (Google button below email/password form + legal links) |
 | `/dashboard` | `(protected)/layout.tsx` (auth required; admins -> `/admin`) | `OverviewScreen` |
 | `/profile` | `(protected)/layout.tsx` | `ProfileScreen` (Scholar import, CV extract, SOP/CV bullet review) + `AccountProfile` |
-| `/opportunities`, `/opportunities/[id]` | `(protected)/layout.tsx` | `OpportunitiesScreen` / `OpportunityDetail` |
-| `/professors`, `/professors/[...id]` | `(protected)/layout.tsx` | `ProfessorsScreen` (Multi-select Countries & Topics/Fields dropdowns) / `ProfessorDetail` |
+| `/opportunities`, `/opportunities/[id]` | `app/opportunities/layout.tsx` (public or student shell) | `PublicOpportunitiesBrowser`/`PublicOpportunityDetail` for guests/admins; `OpportunitiesScreen`/`OpportunityDetail` for students |
+| `/professors`, `/professors/[...id]` | `(protected)/layout.tsx` | `ProfessorsScreen` (Scholars directory: Multi-select Countries & Topics/Fields dropdowns) / `ProfessorDetail` |
 | `/outreach` | `(protected)/layout.tsx` | `Suspense` -> `OutreachScreen` (Master-detail Gemini mail studio, reply sync & classifier) |
 | `/applications` | `(protected)/layout.tsx` | `ApplicationsScreen` (5-stage drag-and-drop Kanban with live sent/reply badges) |
 | `/settings` | `(protected)/layout.tsx` | `SettingsScreen` (Gmail, consent/retention/cap, DNC, Delete Account) |
@@ -257,7 +265,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
 | `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` or local `python/scholar_pipeline.py` | 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`) |
 | `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` | Vercel Python serverless handler (`maxDuration: 180`, `includeFiles: python/**`) |
-| `/api/opportunities/discover` | `GET` | Session (`401`) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` refreshes shared opportunities catalog |
+| `/api/opportunities/discover` | `GET` | Public (RL 20/m/IP) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` persists to catalog only when signed in |
 | `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Requires `q` (3..100) and `countries` (`400`); fetches 50 works, returns up to 15 unique authors; 1h cache |
 | `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, 5 recent works |
 | `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |

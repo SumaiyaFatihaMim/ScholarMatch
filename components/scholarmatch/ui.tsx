@@ -6,7 +6,7 @@ export type Nav = {id:View;label:string;icon:typeof LayoutDashboard;group?:strin
 export const nav:Nav[]=[
   {id:"overview",label:"Overview",icon:LayoutDashboard},
   {id:"profile",label:"My Profile",icon:User},
-  {id:"recommendations",label:"Explore",icon:GraduationCap},
+  {id:"recommendations",label:"Scholars",icon:GraduationCap},
   {id:"explore",label:"Opportunities",icon:Compass},
   {id:"outreach",label:"Outreach",icon:Mail},
   {id:"tracker",label:"Tracker",icon:ClipboardCheck},

@@ -77,7 +77,7 @@ export default function ApplicationsScreen(){
       </div>
       <div className="header-actions">
         <button className="btn btn-light btn-small" onClick={()=>setAdding(v=>!v)}><Plus size={15}/> Add manually</button>
-        <button className="btn btn-primary btn-small" onClick={()=>navigate("recommendations")}><Search size={15}/> Explore</button>
+        <button className="btn btn-primary btn-small" onClick={()=>navigate("recommendations")}><Search size={15}/> Scholars</button>
       </div>
     </div>
 

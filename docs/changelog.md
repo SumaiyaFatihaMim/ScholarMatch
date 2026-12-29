@@ -36,6 +36,10 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Weighted opportunity scoring (`35` Academic / `30` Research / `15` Skills / `20` Experience) and hard-gate eligibility (`lib/matching.ts`)
 - [x] Simulated "what-if" gap action calculator (`gapActions`)
 - [x] Opportunity explore filters, refresh action, breakdown view, and detail routes (`/opportunities`, `/opportunities/[id]`)
+- [x] Made `/opportunities` and `/opportunities/[id]` publicly accessible without login via hybrid layout (`app/opportunities/layout.tsx`, `lib/public-opportunities.ts`, `PublicOpportunitiesBrowser`, `PublicOpportunityDetail`), while keeping DB catalog writes authenticated and rate-limiting `GET /api/opportunities/discover`
+- [x] Redesigned reusable `OpportunityCard` (`components/scholarmatch/opportunity-card.tsx`) with color-coded organization monograms, live/funded badges, deadline metadata, skill pills, hover elevation, and compact preview mode on the refreshed landing page (`app/page.tsx`)
+- [x] Renamed user-facing **Explore** navigation and labels to **Scholars** across sidebar, topbar, mobile nav, overview, tracker, outreach, professor details, and `/professors` directory
+- [x] Added shared `PublicHeader`/`PublicFooter` (`components/public/site-chrome.tsx`) and dashboard footer legal links, streamlined `/privacy` (preserving Google API Limited Use disclosures) and `/terms`, keeping legal links cleanly at the bottom
 
 ## Module 4: 4-Step Google Scholar Discovery, Email Finder & Outreach
 - [x] Step 1: Python Google Scholar profile parser (`Name`, `Affiliation`, `h-index`, `3-5` interest tags, verified domain, homepage, recent papers) in `python/scholar_pipeline.py`

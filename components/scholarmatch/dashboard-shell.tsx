@@ -149,7 +149,7 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
         <div className="topbar-right">
           {!isAdmin&&(
             <Link href="/professors" className="btn btn-primary btn-small" onClick={()=>setMobileMenu(false)}>
-              <GraduationCap size={15}/> Explore
+              <GraduationCap size={15}/> Scholars
             </Link>
           )}
           {!isAdmin&&(
@@ -239,15 +239,19 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
       </main>
 
       <footer className="footer">
-        <span>2026 ScholarMatch</span>
-        <span>Transparent matching by design</span>
+        <span>© 2026 ScholarMatch</span>
+        <span className="footer-links">
+          <Link href="/privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/terms">Terms</Link>
+        </span>
       </footer>
     </div>
 
     {!isAdmin&&<nav className="mobile-bottom-nav" aria-label="Primary navigation">
       {[
         {id:"overview" as const,label:"Home",icon:LayoutDashboard},
-        {id:"recommendations" as const,label:"Explore",icon:GraduationCap},
+        {id:"recommendations" as const,label:"Scholars",icon:GraduationCap},
         {id:"tracker" as const,label:"Tracker",icon:ClipboardCheck},
         {id:"profile" as const,label:"Profile",icon:User},
       ].map(item=>{

@@ -102,8 +102,8 @@ export default function ProfessorDetail({id}:{id:string}){
     return (
       <div className="panel detail-hero">
         <h1>Professor not found</h1>
-        <p className="detail-meta">This researcher entry is no longer in your current session. Run a search on the Explore page.</p>
-        <Link className="btn btn-light" href="/professors">Back to Explore</Link>
+        <p className="detail-meta">This researcher entry is no longer in your current session. Run a search on the Scholars page.</p>
+        <Link className="btn btn-light" href="/professors">Back to Scholars</Link>
       </div>
     );
   }
@@ -139,7 +139,7 @@ export default function ProfessorDetail({id}:{id:string}){
   };
 
   return <>
-    <Link href="/professors" className="detail-back"><ArrowLeft size={16}/> Back to Explore</Link>
+    <Link href="/professors" className="detail-back"><ArrowLeft size={16}/> Back to Scholars</Link>
 
     <div className="page-heading">
       <div className="detail-identity">

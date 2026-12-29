@@ -77,8 +77,8 @@ export default function ProfessorsScreen(){
   return <>
     <div className="page-heading">
       <div>
-        <div className="eyebrow">EXPLORE RESEARCHERS</div>
-        <h1>Find professors matching your field</h1>
+        <div className="eyebrow">SCHOLARS DIRECTORY</div>
+        <h1>Find scholars matching your field</h1>
         <p>Select one or more countries and research topics to surface ranked faculty profiles with relevance scores.</p>
       </div>
       <div className="header-actions">
@@ -262,7 +262,7 @@ export default function ProfessorsScreen(){
       <div className="panel">
         <Empty
           icon={Search}
-          title={hasCountries?"No matching researchers found":"Select filters to explore"}
+          title={hasCountries?"No matching scholars found":"Select filters to find scholars"}
           detail={hasCountries?"Try broadening your selected topics or clicking Search to pull up to 15 researchers from OpenAlex.":"Choose one or more countries and topics above, then run Search to discover ranked faculty."}
         />
       </div>

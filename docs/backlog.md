@@ -15,6 +15,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Rate limiting on auth, AI, and outreach send endpoints (`lib/rate-limit.ts`)
 - [x] User consent, retention policy, and self-service account deletion UI (`/settings`, `/api/auth/preferences`, `DELETE /api/auth/account`)
 - [x] Public homepage (`/`), Privacy Policy (`/privacy`), Terms of Service (`/terms`), `GOOGLE_SITE_VERIFICATION` meta tag support, and `public/google5cfa5d2b43ceaf44.html` for Google OAuth verification
+- [x] Public `/opportunities` & `/opportunities/[id]` board (with authenticated match-score upgrade), redesigned `OpportunityCard` & landing preview, **Explore** renamed to **Scholars**, and streamlined bottom legal links/pages (`components/public/site-chrome.tsx`)
 
 ## Module B: 4-Step Google Scholar Discovery & Email Finder (Python Engine)
 ### Step 1: User Profile Parsing (Input Processing)

@@ -1,0 +1,34 @@
+import type { ReactNode } from "react";
+import { ScholarMatchProvider } from "@/components/scholarmatch/provider";
+import DashboardShell from "@/components/scholarmatch/dashboard-shell";
+import { PublicFooter, PublicHeader } from "@/components/public/site-chrome";
+import { getAuthenticatedUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+export default async function OpportunitiesLayout({ children }: { children: ReactNode }) {
+  const user = await getAuthenticatedUser();
+
+  if (user && !user.isAdmin) {
+    return (
+      <ScholarMatchProvider
+        userId={user.id}
+        userName={user.name}
+        userEmail={user.email}
+        isAdmin={user.isAdmin}
+      >
+        <DashboardShell userName={user.name} isAdmin={user.isAdmin}>
+          {children}
+        </DashboardShell>
+      </ScholarMatchProvider>
+    );
+  }
+
+  return (
+    <div className="pub-shell">
+      <PublicHeader user={user} active="opportunities" />
+      <main className="pub-main">{children}</main>
+      <PublicFooter user={user} />
+    </div>
+  );
+}

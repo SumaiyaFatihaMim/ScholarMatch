@@ -2,13 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPlatformCatalog, savePlatformCatalog } from "@/lib/catalog";
 import { fetchLiveOpportunities } from "@/lib/euraxess";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const user = await getAuthenticatedUser();
-  if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`opportunities-discover:${ip}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many refresh requests. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+    );
+  }
 
+  const user = await getAuthenticatedUser();
   const q = request.nextUrl.searchParams.get("q")?.trim().slice(0, 120) || "";
   const sync = request.nextUrl.searchParams.get("sync") === "1";
 
@@ -21,7 +29,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (sync && !q && live.length) {
+    if (user && sync && !q && live.length) {
       const current = await getPlatformCatalog();
       const existingNonEuraxess = current.opportunities.filter((o) => o.source !== "euraxess");
       const merged = [...live, ...existingNonEuraxess].slice(0, 200);

@@ -1,187 +1,201 @@
 import Link from "next/link";
-import { ArrowRight, Compass, GraduationCap, Mail, Search, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Compass,
+  GraduationCap,
+  ShieldCheck,
+  Sparkles,
+  CheckCircle2,
+  ClipboardCheck,
+} from "lucide-react";
+import { PublicFooter, PublicHeader } from "@/components/public/site-chrome";
+import { OpportunityCard } from "@/components/scholarmatch/opportunity-card";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { loadPublicOpportunities } from "@/lib/public-opportunities";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const user = await getAuthenticatedUser();
+  const [user, allOpportunities] = await Promise.all([
+    getAuthenticatedUser(),
+    loadPublicOpportunities(),
+  ]);
   const dashboardHref = user?.isAdmin ? "/admin" : "/dashboard";
+  const featured = allOpportunities.slice(0, 4);
+  const fundedCount = allOpportunities.filter((o) => o.funded).length;
+  const countryCount = new Set(allOpportunities.map((o) => o.country).filter(Boolean)).size;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f7f9fc", color: "#17223e", display: "flex", flexDirection: "column" }}>
-      <header
-        style={{
-          background: "#fff",
-          borderBottom: "1px solid #e8ecf3",
-          padding: "16px 24px",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1120,
-            margin: "0 auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            flexWrap: "wrap",
-          }}
-        >
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 800, fontSize: 18 }}>
-            <span className="brand-mark" style={{ width: 34, height: 34, borderRadius: 10 }}>
-              <GraduationCap size={19} strokeWidth={2.5} />
-            </span>
-            <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: "-0.5px" }}>
-              Scholar<span style={{ color: "#365ee8" }}>Match</span>
-            </span>
-          </Link>
+    <div className="pub-shell">
+      <PublicHeader user={user} active="home" />
 
-          <nav style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 13, fontWeight: 600, color: "#52607b" }}>
-            <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/terms">Terms</Link>
-            {user ? (
-              <Link href={dashboardHref} className="btn btn-primary btn-small">
-                Open Dashboard <ArrowRight size={14} />
-              </Link>
-            ) : (
-              <>
-                <Link href="/sign-in" className="btn btn-light btn-small">
-                  Sign in
+      <main className="pub-main">
+        {/* Hero Section */}
+        <section className="landing-hero">
+          <div className="pub-container">
+            <div className="landing-hero-inner">
+              <div className="eyebrow">
+                <span className="eyebrow-dot" />
+                GRADUATE RESEARCH &amp; SCHOLAR MATCHING
+              </div>
+              <h1 className="landing-title">
+                Discover funded opportunities, match <span>Scholars</span>, and send thoughtful outreach.
+              </h1>
+              <p className="landing-subtitle">
+                ScholarMatch helps Master&apos;s and PhD applicants browse live EURAXESS funding calls openly,
+                discover faculty advisors via OpenAlex and Google Scholar, track applications in one pipeline, and send
+                user-approved outreach emails directly from Gmail.
+              </p>
+
+              <div className="landing-cta-row">
+                <Link href={user ? dashboardHref : "/sign-up"} className="btn btn-primary">
+                  {user ? "Open your workspace" : "Create free account"} <ArrowRight size={16} />
                 </Link>
-                <Link href="/sign-up" className="btn btn-primary btn-small">
-                  Get started
+                <Link href="/opportunities" className="btn btn-light">
+                  <Compass size={16} /> Browse opportunities
                 </Link>
-              </>
+              </div>
+
+              <div className="landing-highlights">
+                <span>
+                  <CheckCircle2 size={14} /> Free public opportunity board
+                </span>
+                <span>
+                  <CheckCircle2 size={14} /> Transparent 0–100 fit scoring
+                </span>
+                <span>
+                  <CheckCircle2 size={14} /> Consent-first Gmail sending
+                </span>
+              </div>
+            </div>
+
+            {allOpportunities.length > 0 && (
+              <div className="landing-stats-bar">
+                <div>
+                  <strong>{allOpportunities.length}+</strong>
+                  <span>Live research listings</span>
+                </div>
+                <div>
+                  <strong>{fundedCount}</strong>
+                  <span>Funded positions</span>
+                </div>
+                <div>
+                  <strong>{countryCount}</strong>
+                  <span>Countries represented</span>
+                </div>
+                <div>
+                  <strong>5</strong>
+                  <span>Tracker stages</span>
+                </div>
+              </div>
             )}
-          </nav>
-        </div>
-      </header>
-
-      <main style={{ flex: 1, maxWidth: 1120, width: "100%", margin: "0 auto", padding: "56px 24px 64px" }}>
-        <section style={{ maxWidth: 740, marginBottom: 48 }}>
-          <div className="eyebrow">
-            <span className="eyebrow-dot" />
-            GRADUATE RESEARCH &amp; SUPERVISOR MATCHING
-          </div>
-          <h1 style={{ fontSize: 40, lineHeight: 1.15, letterSpacing: "-1.4px", marginBottom: 16 }}>
-            Find your research fit, match supervisors, and send thoughtful outreach.
-          </h1>
-          <p style={{ fontSize: 16, lineHeight: 1.65, color: "#5f6e86", marginBottom: 28 }}>
-            ScholarMatch helps Master&apos;s and PhD applicants discover live funded research positions from EURAXESS,
-            match faculty advisors via OpenAlex and Google Scholar interest profiles, organize applications in a
-            five-stage tracker, and send user-approved outreach emails directly from their own Gmail account.
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Link href={user ? dashboardHref : "/sign-up"} className="btn btn-primary">
-              {user ? "Go to your workspace" : "Create free account"} <ArrowRight size={16} />
-            </Link>
-            <Link href="/sign-in" className="btn btn-light">
-              Sign in with email or Google
-            </Link>
           </div>
         </section>
 
-        <section
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: 18,
-            marginBottom: 40,
-          }}
-        >
-          <div className="panel">
-            <div className="metric-icon violet">
-              <Compass size={19} />
+        {/* Public Live Opportunities Preview */}
+        <section className="pub-container landing-section">
+          <div className="landing-section-head">
+            <div>
+              <div className="eyebrow">LIVE FROM EURAXESS</div>
+              <h2>Latest research &amp; funding opportunities</h2>
+              <p>Open to browse without signing in. Log in anytime to see your personalized match score.</p>
             </div>
-            <h2 style={{ fontSize: 16, marginBottom: 8 }}>Live Opportunity Scoring</h2>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#68768f", margin: 0 }}>
-              Evaluates live EURAXESS openings against your GPA, IELTS, skills, and research interests with transparent
-              eligibility checks.
-            </p>
+            <Link href="/opportunities" className="btn btn-light">
+              View all{allOpportunities.length > 0 ? ` (${allOpportunities.length})` : ""} <ArrowRight size={15} />
+            </Link>
           </div>
 
-          <div className="panel">
-            <div className="metric-icon teal">
-              <Search size={19} />
+          {featured.length > 0 ? (
+            <div className="landing-opp-grid">
+              {featured.map((item) => (
+                <OpportunityCard key={item.id} opportunity={item} compact />
+              ))}
             </div>
-            <h2 style={{ fontSize: 16, marginBottom: 8 }}>Supervisor Discovery</h2>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#68768f", margin: 0 }}>
-              Filter researchers by target destination countries and field of interests, compare h-index and recent
-              publications, and verify institutional domains.
-            </p>
+          ) : (
+            <div className="panel landing-empty-opps">
+              <Compass size={24} color="#365ee8" />
+              <div>
+                <h3>Browse live research openings</h3>
+                <p>Open the live opportunities board to pull current funded PhD and postdoc listings from EURAXESS.</p>
+              </div>
+              <Link href="/opportunities" className="btn btn-primary btn-small">
+                Open board <ArrowRight size={14} />
+              </Link>
+            </div>
+          )}
+        </section>
+
+        {/* Core Features */}
+        <section className="pub-container landing-section">
+          <div className="landing-section-head">
+            <div>
+              <div className="eyebrow">WHY SCHOLARMATCH</div>
+              <h2>Everything you need from discovery to reply</h2>
+            </div>
           </div>
 
-          <div className="panel">
-            <div className="metric-icon sky">
-              <Sparkles size={19} />
+          <div className="landing-features-grid">
+            <div className="panel landing-feature-card">
+              <div className="metric-icon violet">
+                <Compass size={19} />
+              </div>
+              <h3>Live Opportunity Scoring</h3>
+              <p>
+                Evaluates EURAXESS openings against your GPA, IELTS, skills, and research interests with transparent
+                eligibility checks.
+              </p>
             </div>
-            <h2 style={{ fontSize: 16, marginBottom: 8 }}>AI-Assisted Drafting &amp; Review</h2>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#68768f", margin: 0 }}>
-              Draft concise outreach emails, single follow-ups, SOP feedback, and CV bullet improvements grounded only
-              in the profile details you provide.
-            </p>
-          </div>
 
-          <div className="panel">
-            <div className="metric-icon orange">
-              <Mail size={19} />
+            <div className="panel landing-feature-card">
+              <div className="metric-icon teal">
+                <GraduationCap size={19} />
+              </div>
+              <h3>Scholars Directory</h3>
+              <p>
+                Filter researchers by target countries and topics, compare h-index and recent papers, and verify
+                institutional domains.
+              </p>
             </div>
-            <h2 style={{ fontSize: 16, marginBottom: 8 }}>Consent-First Gmail Outreach</h2>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#68768f", margin: 0 }}>
-              Optionally connect Gmail with <code>gmail.send</code> and <code>gmail.readonly</code> to send only emails
-              you review and approve and detect replies on those outreach threads—with daily caps and a Do-Not-Contact
-              list.
-            </p>
+
+            <div className="panel landing-feature-card">
+              <div className="metric-icon sky">
+                <Sparkles size={19} />
+              </div>
+              <h3>AI Drafting &amp; Review</h3>
+              <p>
+                Draft concise outreach emails, SOP feedback, and CV bullet improvements grounded strictly in your own
+                profile details.
+              </p>
+            </div>
+
+            <div className="panel landing-feature-card">
+              <div className="metric-icon orange">
+                <ClipboardCheck size={19} />
+              </div>
+              <h3>Tracker &amp; Gmail Outreach</h3>
+              <p>
+                Track applications across five stages and optionally send approved emails via Gmail with daily caps and
+                reply detection.
+              </p>
+            </div>
           </div>
         </section>
 
-        <section className="notice" style={{ marginBottom: 0 }}>
-          <ShieldCheck size={18} />
-          <div>
-            <strong>Privacy &amp; Google API Limited Use:</strong> ScholarMatch requests <code>gmail.send</code> to
-            transmit outreach emails you explicitly approve and <code>gmail.readonly</code> only to check for replies on
-            those specific outreach threads. It never modifies or deletes messages in your inbox. Read our full{" "}
-            <Link href="/privacy" style={{ color: "#365ee8", fontWeight: 700, textDecoration: "underline" }}>
-              Privacy Policy
-            </Link>{" "}
-            and{" "}
-            <Link href="/terms" style={{ color: "#365ee8", fontWeight: 700, textDecoration: "underline" }}>
-              Terms of Service
-            </Link>
-            .
+        {/* Compact Google Limited Use Note right above Footer */}
+        <section className="pub-container landing-privacy-wrap">
+          <div className="landing-privacy-note">
+            <ShieldCheck size={17} />
+            <p>
+              <strong>Privacy &amp; Google API Limited Use:</strong> Optional Gmail integration requests{" "}
+              <code>gmail.send</code> only to send emails you approve and <code>gmail.readonly</code> only to check
+              replies on those outreach threads—never to modify or delete your inbox. See our{" "}
+              <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms</Link>.
+            </p>
           </div>
         </section>
       </main>
 
-      <footer style={{ borderTop: "1px solid #e8ecf3", background: "#fff", padding: "20px 24px" }}>
-        <div
-          style={{
-            maxWidth: 1120,
-            margin: "0 auto",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 16,
-            flexWrap: "wrap",
-            fontSize: 12,
-            color: "#7b879d",
-          }}
-        >
-          <span>© 2026 ScholarMatch. Contact: sumaiyafatihamim@gmail.com</span>
-          <div style={{ display: "flex", gap: 18 }}>
-            <Link href="/privacy" style={{ fontWeight: 600, color: "#52607b" }}>
-              Privacy Policy
-            </Link>
-            <Link href="/terms" style={{ fontWeight: 600, color: "#52607b" }}>
-              Terms of Service
-            </Link>
-            <Link href="/sign-in" style={{ fontWeight: 600, color: "#52607b" }}>
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter user={user} />
     </div>
   );
 }

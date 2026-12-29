@@ -1,298 +1,153 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { PublicFooter, PublicHeader } from "@/components/public/site-chrome";
+import { getAuthenticatedUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | ScholarMatch",
   description:
-    "How ScholarMatch collects, uses, encrypts, retains, and protects account data and Google API user data including gmail.send and gmail.readonly.",
+    "How ScholarMatch collects, protects, retains, and handles account data and Google API user data including gmail.send and gmail.readonly.",
 };
 
-const sectionStyle = {
-  marginBottom: 28,
-} as const;
+export default async function PrivacyPolicyPage() {
+  const user = await getAuthenticatedUser();
 
-const headingStyle = {
-  fontSize: 18,
-  marginBottom: 10,
-  color: "#17223e",
-} as const;
-
-const paragraphStyle = {
-  fontSize: 14,
-  lineHeight: 1.7,
-  color: "#4b5870",
-  marginBottom: 10,
-} as const;
-
-const listStyle = {
-  fontSize: 14,
-  lineHeight: 1.75,
-  color: "#4b5870",
-  paddingLeft: 20,
-  margin: "8px 0 12px",
-} as const;
-
-export default function PrivacyPolicyPage() {
   return (
-    <div style={{ minHeight: "100vh", background: "#f7f9fc", color: "#17223e" }}>
-      <header style={{ background: "#fff", borderBottom: "1px solid #e8ecf3", padding: "16px 24px" }}>
-        <div
-          style={{
-            maxWidth: 880,
-            margin: "0 auto",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 16,
-            flexWrap: "wrap",
-          }}
-        >
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 800, fontSize: 18 }}>
-            <span className="brand-mark" style={{ width: 32, height: 32, borderRadius: 9 }}>
-              <GraduationCap size={18} strokeWidth={2.5} />
-            </span>
-            <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: "-0.5px" }}>
-              Scholar<span style={{ color: "#365ee8" }}>Match</span>
-            </span>
-          </Link>
-          <div style={{ display: "flex", gap: 16, fontSize: 13, fontWeight: 600, color: "#52607b" }}>
-            <Link href="/">Home</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/sign-in">Sign in</Link>
-          </div>
-        </div>
-      </header>
+    <div className="pub-shell">
+      <PublicHeader user={user} active="privacy" />
 
-      <main style={{ maxWidth: 880, margin: "0 auto", padding: "40px 24px 64px" }}>
-        <article className="panel" style={{ padding: "36px 38px" }}>
+      <main className="pub-main pub-container pub-section-narrow">
+        <article className="panel legal-card">
           <div className="eyebrow">
             <span className="eyebrow-dot" />
             LEGAL &amp; DATA PROTECTION
           </div>
-          <h1 style={{ fontSize: 32, marginBottom: 8 }}>Privacy Policy</h1>
-          <p style={{ fontSize: 13, color: "#7b879d", marginBottom: 28 }}>
-            Effective date: December 29, 2026 · Application: ScholarMatch (https://scholarmatch2.vercel.app)
+          <h1>Privacy Policy</h1>
+          <p className="legal-date">
+            Effective December 29, 2026 · ScholarMatch (https://scholarmatch2.vercel.app)
           </p>
 
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>1. Overview</h2>
-            <p style={paragraphStyle}>
-              ScholarMatch helps graduate applicants evaluate research opportunities, discover academic supervisors,
-              track applications, and optionally send personalized outreach emails via their own Gmail account. This
-              Privacy Policy explains what information we collect, how we use it, how Google user data is handled, and
-              how you can manage or delete your data at any time.
-            </p>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>2. Information We Collect</h2>
-            <ul style={listStyle}>
-              <li>
-                <strong>Account information:</strong> Your name, email address, and—when you register with email and
-                password—a salted, one-way <code>scrypt</code> password hash. We never store plaintext passwords.
-              </li>
-              <li>
-                <strong>Academic &amp; research workspace data:</strong> Optional profile fields you enter or import
-                (university, target degree, GPA, IELTS score, skills, research interests, projects, statement of purpose,
-                Google Scholar URL, tracked applications, shortlisted professors, and outreach drafts).
-              </li>
-              <li>
-                <strong>Uploaded CV files:</strong> When you use CV extraction, the uploaded PDF, DOCX, TXT, or MD file
-                is processed in memory solely to extract structured profile fields and is <strong>not</strong> stored
-                permanently on our servers.
-              </li>
-              <li>
-                <strong>Outreach logs &amp; safety preferences:</strong> Recipients you add to your Do-Not-Contact list,
-                your consent and retention preferences, daily send cap settings, metadata of emails you explicitly send
-                through ScholarMatch (recipient email, subject, body, Gmail message/thread ID, and timestamp), and reply
-                classification metadata (label, short summary, snippet, and notification status) when you check replies.
-              </li>
-              <li>
-                <strong>Google account &amp; OAuth data:</strong> Described in detail in Section 3 below.
-              </li>
-            </ul>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>3. Google User Data &amp; Gmail API Usage</h2>
-            <p style={paragraphStyle}>
-              When you choose <strong>Continue with Google</strong> or <strong>Connect Gmail</strong>, ScholarMatch
-              requests only the following Google OAuth scopes:
-            </p>
-            <ul style={listStyle}>
-              <li>
-                <code>openid</code>, <code>https://www.googleapis.com/auth/userinfo.email</code>, and{" "}
-                <code>https://www.googleapis.com/auth/userinfo.profile</code> — used strictly to authenticate you,
-                create or match your ScholarMatch account, and display your name and email address inside your
-                workspace.
-              </li>
-              <li>
-                <code>https://www.googleapis.com/auth/gmail.send</code> — used strictly to send an outreach email (or
-                single follow-up) from your Gmail account <strong>only after you review, check the approval box, and
-                explicitly click Send</strong>.
-              </li>
-              <li>
-                <code>https://www.googleapis.com/auth/gmail.readonly</code> — used strictly to check Gmail threads for
-                messages that you previously sent via ScholarMatch so we can detect professor replies, classify reply
-                status (such as Interested, More Info, Not Accepting, Referral, or Auto-Reply), and show an in-app
-                notification. We only inspect thread IDs stored in your own outreach logs (up to the 25 most recent
-                unanswered threads per sync) and do not bulk-index unrelated messages in your inbox.
-              </li>
-            </ul>
-            <p style={paragraphStyle}>
-              <strong>What we never do with Gmail data:</strong> ScholarMatch does <strong>not</strong> request{" "}
-              <code>gmail.modify</code> or full mailbox (<code>mail.google.com</code>) scopes. It cannot modify, label,
-              or delete emails in your inbox. We never send automated emails without your explicit per-email approval,
-              never sell or rent Google user data, never use it for advertising, and never use Google OAuth tokens or
-              email contents to train machine-learning or AI models.
-            </p>
-            <div className="notice" style={{ marginBottom: 0, marginTop: 14 }}>
-              <div>
-                <strong>Google API Limited Use Disclosure:</strong> ScholarMatch&apos;s use and transfer to any other
-                app of information received from Google APIs will adhere to the{" "}
-                <a
-                  href="https://developers.google.com/terms/api-services-user-data-policy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: "#365ee8", fontWeight: 700, textDecoration: "underline" }}
-                >
-                  Google API Services User Data Policy
-                </a>
-                , including the Limited Use requirements.
-              </div>
+          <div className="legal-summary">
+            <ShieldCheck size={18} />
+            <div>
+              <strong>Quick summary:</strong> Public opportunities require no account. Profile data stays inside your
+              private workspace for match scoring and is never sold or sent to universities. Optional Gmail access is
+              used strictly to send emails you approve and detect replies on those outreach threads.
             </div>
-          </section>
+          </div>
 
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>4. How We Use Information</h2>
-            <ul style={listStyle}>
-              <li>To sign you in securely and synchronize your personal workspace across sessions.</li>
-              <li>To score live research opportunities and match researchers based on your interests and countries.</li>
-              <li>To generate optional outreach drafts, SOP reviews, CV bullet suggestions, and reply classifications
-                using only the text you explicitly submit.</li>
-              <li>To transmit user-approved outreach emails via the Gmail API and enforce safety controls (daily send
-                cap and Do-Not-Contact list).</li>
-              <li>To prevent abuse using rate limiting and maintain reliable service operation.</li>
-            </ul>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>5. Data Storage &amp; Security</h2>
-            <ul style={listStyle}>
+          <section className="legal-section">
+            <h2>1. What We Collect</h2>
+            <ul>
               <li>
-                <strong>Encrypted OAuth tokens:</strong> Google access and refresh tokens stored for Gmail sending are
-                encrypted at rest using AES-256-GCM before being written to PostgreSQL.
+                <strong>Account info:</strong> Name, email, and (for password logins) a salted <code>scrypt</code>{" "}
+                hash—never plaintext passwords.
               </li>
               <li>
-                <strong>Database &amp; transport protection:</strong> Application data is stored in hosted PostgreSQL
-                (Supabase) with Row-Level Security (RLS) enabled on all tables, accessed over TLS using server-side
-                credentials only.
+                <strong>Workspace &amp; CV data:</strong> Optional academic details (GPA, IELTS, skills, interests,
+                projects, Scholar URL, tracked items, and drafts). Uploaded CVs are parsed in memory and are{" "}
+                <strong>not</strong> stored permanently on our servers.
               </li>
               <li>
-                <strong>Session security:</strong> Active sessions use HTTP-only, SameSite cookies whose tokens are
-                hashed with SHA-256 in the database. Passwords are hashed with <code>scrypt</code> and verified with
-                constant-time comparison.
+                <strong>Outreach logs &amp; safety settings:</strong> Do-Not-Contact entries, retention preferences,
+                daily send caps, metadata of emails you send via ScholarMatch, and reply-classification snippets.
               </li>
             </ul>
           </section>
 
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>6. Third-Party Processors &amp; External Research Feeds</h2>
-            <p style={paragraphStyle}>
-              To provide ScholarMatch functionality, we rely on the following infrastructure and optional services:
-            </p>
-            <ul style={listStyle}>
+          <section className="legal-section">
+            <h2>2. Google User Data &amp; Gmail API Limited Use</h2>
+            <p>When you sign in with Google or connect Gmail, ScholarMatch requests only these scopes:</p>
+            <ul>
               <li>
-                <strong>Vercel:</strong> Web application and serverless API hosting.
+                <code>openid</code>, <code>userinfo.email</code>, <code>userinfo.profile</code> — to authenticate you
+                and show your name and email in your workspace.
               </li>
               <li>
-                <strong>Supabase (PostgreSQL &amp; OAuth broker):</strong> Account authentication relay and encrypted
-                database storage.
+                <code>gmail.send</code> — to send an outreach email or follow-up <strong>only after you review,
+                approve, and click Send</strong>.
               </li>
               <li>
-                <strong>Google APIs (OAuth 2.0 &amp; Gmail API):</strong> Sign-in and user-approved email sending.
-              </li>
-              <li>
-                <strong>Public research APIs:</strong> OpenAlex, EURAXESS, arXiv, Semantic Scholar, and Google Scholar
-                profile links queried for researcher discovery and live opportunity listings.
-              </li>
-              <li>
-                <strong>AI providers (optional user-triggered actions):</strong> Google Gemini (and optional fallback
-                providers Anthropic, OpenAI, or OpenRouter) receive only the specific profile text, CV upload, draft
-                prompt, or reply snippet submitted when you trigger drafting, review, or reply classification. We do{" "}
-                <strong>not</strong> share Google OAuth tokens or general mailbox access with any AI provider.
+                <code>gmail.readonly</code> — strictly to check replies on Gmail threads stored in your own outreach
+                logs (up to 25 recent unanswered threads per sync). We do not bulk-scan unrelated emails.
               </li>
             </ul>
-            <p style={paragraphStyle}>
-              We do not sell, trade, or share your personal data with data brokers or advertisers.
+            <p>
+              ScholarMatch never requests <code>gmail.modify</code> or full mailbox access, never deletes or labels
+              emails, never sells Google user data, never uses it for ads, and never trains AI models on your emails or
+              OAuth tokens. Use and transfer of Google API data adheres to the{" "}
+              <a
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including Limited Use requirements.
             </p>
           </section>
 
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>7. Data Retention, Disconnecting Gmail &amp; Account Deletion</h2>
-            <ul style={listStyle}>
+          <section className="legal-section">
+            <h2>3. Security &amp; Third-Party Services</h2>
+            <ul>
               <li>
-                <strong>Retention preference:</strong> Inside <strong>Settings</strong>, you can configure your data
-                retention preference (30 to 730 days) and review your consent status.
+                <strong>Security:</strong> Google OAuth tokens are encrypted at rest with AES-256-GCM. Sessions use
+                HTTP-only, SameSite cookies with SHA-256 hashed tokens in PostgreSQL (Supabase) with Row-Level Security
+                over TLS.
               </li>
               <li>
-                <strong>Disconnect Gmail anytime:</strong> Click <strong>Disconnect Gmail</strong> in{" "}
-                <strong>Settings</strong> or <strong>Outreach</strong> to immediately delete your stored encrypted
-                Gmail tokens from our database.
+                <strong>Infrastructure &amp; APIs:</strong> Hosted on Vercel and Supabase. Public discovery queries
+                OpenAlex, EURAXESS, arXiv, Semantic Scholar, and Google Scholar links.
               </li>
               <li>
-                <strong>Revoke at Google:</strong> You may also revoke ScholarMatch&apos;s access at any time from your{" "}
+                <strong>Optional AI actions:</strong> Gemini (with optional Anthropic/OpenAI/OpenRouter fallbacks)
+                receives only the text you submit for extraction, drafting, review, or reply classification—never your
+                OAuth tokens or mailbox.
+              </li>
+            </ul>
+          </section>
+
+          <section className="legal-section">
+            <h2>4. Retention, Disconnect &amp; Deletion</h2>
+            <ul>
+              <li>
+                Adjust your retention preference (30–730 days) or click <strong>Disconnect Gmail</strong> anytime in{" "}
+                <strong>Settings</strong> or <strong>Outreach</strong> to wipe encrypted tokens immediately.
+              </li>
+              <li>
+                Revoke Google access anytime at{" "}
                 <a
                   href="https://myaccount.google.com/permissions"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "#365ee8", fontWeight: 700, textDecoration: "underline" }}
                 >
-                  Google Account permissions page
+                  myaccount.google.com/permissions
                 </a>
                 .
               </li>
               <li>
-                <strong>Delete your account:</strong> Use the self-service <strong>Delete Account</strong> section in{" "}
-                <strong>Settings</strong> to permanently delete your user record, workspace, active sessions, stored
-                Gmail tokens, outreach logs, preferences, and Do-Not-Contact entries (cascading deletion in PostgreSQL).
+                Use <strong>Delete Account</strong> in <strong>Settings</strong> to permanently erase your account,
+                workspace, sessions, tokens, logs, and Do-Not-Contact list.
               </li>
             </ul>
           </section>
 
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>8. Children&apos;s Privacy</h2>
-            <p style={paragraphStyle}>
-              ScholarMatch is intended for university students and graduate research applicants and is not directed at
-              children under 13 (or the applicable minimum age in your jurisdiction). We do not knowingly collect data
-              from children.
-            </p>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2 style={headingStyle}>9. Changes to This Policy</h2>
-            <p style={paragraphStyle}>
-              We may update this Privacy Policy as ScholarMatch evolves. When we make material changes, we will update
-              the effective date at the top of this page.
-            </p>
-          </section>
-
-          <section style={{ marginBottom: 0 }}>
-            <h2 style={headingStyle}>10. Contact Us</h2>
-            <p style={{ ...paragraphStyle, marginBottom: 0 }}>
-              If you have questions about this Privacy Policy, your personal data, or a deletion request, contact us at{" "}
-              <a
-                href="mailto:sumaiyafatihamim@gmail.com"
-                style={{ color: "#365ee8", fontWeight: 700, textDecoration: "underline" }}
-              >
-                sumaiyafatihamim@gmail.com
-              </a>
-              .
+          <section className="legal-section" style={{ marginBottom: 0 }}>
+            <h2>5. Children &amp; Contact</h2>
+            <p style={{ marginBottom: 0 }}>
+              ScholarMatch is built for university students and graduate applicants (not children under 13). Material
+              updates refresh the effective date above. Questions or deletion requests:{" "}
+              <a href="mailto:sumaiyafatihamim@gmail.com">sumaiyafatihamim@gmail.com</a>. Read our{" "}
+              <Link href="/terms">Terms of Service</Link>.
             </p>
           </section>
         </article>
       </main>
+
+      <PublicFooter user={user} />
     </div>
   );
 }

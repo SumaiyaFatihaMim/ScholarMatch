@@ -158,7 +158,7 @@ export default function OverviewScreen(){
           {ranked.length===0?(
             <div className="inline-empty">
               <p>No researchers loaded yet.</p>
-              <Link className="btn btn-small btn-light" href="/professors">Open Explore</Link>
+              <Link className="btn btn-small btn-light" href="/professors">Open Scholars</Link>
             </div>
           ):(
             <div className="professor-mini-list">

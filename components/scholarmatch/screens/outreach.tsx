@@ -254,7 +254,7 @@ export default function OutreachScreen(){
           </a>
         )}
         <button className="btn btn-light btn-small" onClick={()=>navigate("recommendations")}>
-          <Plus size={14}/> Explore
+          <Plus size={14}/> Scholars
         </button>
       </div>
     </div>
@@ -283,8 +283,8 @@ export default function OutreachScreen(){
         <Empty
           icon={MessageSquareText}
           title="No professors selected for outreach"
-          detail="Open Explore, pick a matched researcher, and click Outreach to draft a tailored research collaboration email."
-          action={<button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Open Explore <ArrowRight size={16}/></button>}
+          detail="Open Scholars, pick a matched researcher, and click Outreach to draft a tailored research collaboration email."
+          action={<button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Open Scholars <ArrowRight size={16}/></button>}
         />
       </div>
     ):(
