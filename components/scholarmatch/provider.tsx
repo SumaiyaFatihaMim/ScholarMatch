@@ -13,6 +13,18 @@ import {pathToView,VIEW_PATHS} from "./routes";
 
 type MailboxStatus={connected:boolean;email?:string;connectedAt?:string;hasRefreshToken?:boolean};
 
+async function safeReadJson<T=Record<string,unknown>>(response:Response):Promise<T>{
+  const raw=await response.text();
+  if(!raw.trim()){
+    throw new Error(response.ok?"Server returned an empty response.":"Could not sync right now. Please try again.");
+  }
+  try{
+    return JSON.parse(raw) as T;
+  }catch{
+    throw new Error("Could not read server response. Please try again.");
+  }
+}
+
 function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:boolean){
   const [store,setStore]=useState<Store>(()=>({...initialStore,profile:{...initialProfile,name:userName,email:userEmail}}));
   const [hydrated,setHydrated]=useState(false);
@@ -72,16 +84,16 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
         fetch("/api/auth/preferences",{cache:"no-store"}),
       ]);
       if(statusRes.ok){
-        const data=await statusRes.json() as {mailbox?:MailboxStatus;sentLogs?:SentLog[]};
+        const data=await safeReadJson<{mailbox?:MailboxStatus;sentLogs?:SentLog[]}>(statusRes);
         if(data.mailbox)setMailbox(data.mailbox);
         if(Array.isArray(data.sentLogs))setSentLogs(data.sentLogs);
       }
       if(dncRes.ok){
-        const dncData=await dncRes.json() as {items?:Array<{email:string}>};
+        const dncData=await safeReadJson<{items?:Array<{email:string}>}>(dncRes);
         if(Array.isArray(dncData.items))setDncEmails(dncData.items.map(i=>i.email.toLowerCase()));
       }
       if(prefRes.ok){
-        const prefData=await prefRes.json() as {dailySendCap?:number};
+        const prefData=await safeReadJson<{dailySendCap?:number}>(prefRes);
         if(typeof prefData.dailySendCap==="number")setDailyCap(prefData.dailySendCap);
       }
     }catch{
@@ -96,7 +108,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     try{
       const res=await fetch("/api/notifications",{cache:"no-store"});
       if(!res.ok)return;
-      const data=await res.json() as {notifications?:NotificationItem[];unreadCount?:number};
+      const data=await safeReadJson<{notifications?:NotificationItem[];unreadCount?:number}>(res);
       if(Array.isArray(data.notifications))setNotifications(data.notifications);
       if(typeof data.unreadCount==="number")setUnreadCount(data.unreadCount);
     }catch{
@@ -124,7 +136,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     setSyncingReplies(true);
     try{
       const res=await fetch("/api/outreach/sync-replies",{method:"POST"});
-      const data=await res.json() as {synced?:boolean;newReplies?:number;needsReconnect?:boolean;migrationNeeded?:boolean;message?:string;error?:string};
+      const data=await safeReadJson<{synced?:boolean;newReplies?:number;needsReconnect?:boolean;migrationNeeded?:boolean;message?:string;error?:string}>(res);
       if(!res.ok)throw new Error(data.error||"Could not sync replies.");
       if(data.needsReconnect||data.migrationNeeded){
         notify(data.message||"Reconnect Gmail to sync replies.");
@@ -163,7 +175,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       setWorkspaceSyncReady(false);
       try{
         const response=await fetch("/api/workspace");
-        const data=await response.json();
+        const data=await safeReadJson<{error?:string;workspace?:Store|null;opportunities?:typeof opportunities;professors?:typeof sampleProfessors}>(response);
         if(!response.ok)throw new Error(data.error||"Could not load your saved workspace.");
         if(data.workspace!==null&&data.workspace!==undefined&&!isValidWorkspace(data.workspace)){
           throw new Error("Your saved workspace has invalid data. It was not overwritten; contact support.");
@@ -175,7 +187,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
         if(Array.isArray(data.professors))setProfessorCatalog(data.professors);
         if(!data.workspace){
           const saved=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({workspace:local})});
-          const result=await saved.json();
+          const result=await safeReadJson<{error?:string}>(saved);
           if(!saved.ok)throw new Error(result.error||"Could not move your saved data to your account.");
         }
         if(!cancelled){
@@ -204,20 +216,23 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       return;
     }
     const workspace=JSON.stringify({workspace:store});
-    workspaceSaveQueue.current=workspaceSaveQueue.current.catch(()=>{}).then(async()=>{
-      const response=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:workspace});
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||"Could not sync your workspace.");
-      setWorkspaceSyncError("");
-    }).catch(error=>{
-      setWorkspaceSyncError(error instanceof Error?error.message:"Workspace sync is unavailable.");
-    });
+    const timer=window.setTimeout(()=>{
+      workspaceSaveQueue.current=workspaceSaveQueue.current.catch(()=>{}).then(async()=>{
+        const response=await fetch("/api/workspace",{method:"PUT",headers:{"Content-Type":"application/json"},body:workspace});
+        const data=await safeReadJson<{error?:string}>(response);
+        if(!response.ok)throw new Error(data.error||"Could not sync your workspace.");
+        setWorkspaceSyncError("");
+      }).catch(error=>{
+        setWorkspaceSyncError(error instanceof Error?error.message:"Workspace sync is unavailable.");
+      });
+    },500);
+    return ()=>window.clearTimeout(timer);
   },[store,hydrated,workspaceSyncReady]);
   useEffect(()=>{
     const reloadCatalog=async()=>{
       try{
         const response=await fetch("/api/workspace");
-        const data=await response.json();
+        const data=await safeReadJson<{error?:string;opportunities?:typeof opportunities;professors?:typeof sampleProfessors}>(response);
         if(!response.ok)throw new Error(data.error||"Could not refresh the platform catalog.");
         if(Array.isArray(data.opportunities))setOpportunityCatalog(data.opportunities);
         if(Array.isArray(data.professors))setProfessorCatalog(data.professors);
@@ -467,7 +482,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     setOppsLoading(true);setOppsError("");
     try{
       const response=await fetch("/api/opportunities/discover?sync=1");
-      const data=await response.json();
+      const data=await safeReadJson<{error?:string;opportunities?:typeof opportunities}>(response);
       if(!response.ok)throw new Error(data.error||"Could not fetch live opportunities");
       if(Array.isArray(data.opportunities)){
         setOpportunityCatalog(data.opportunities);

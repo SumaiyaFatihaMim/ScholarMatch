@@ -12,10 +12,23 @@ import {useScholarMatch} from "../provider";
 
 type ReplyClass={label:string;summary:string;nextAction:string;returnDate:string|null};
 
+async function safeReadJson<T=Record<string,unknown>>(res:Response):Promise<T>{
+  const raw=await res.text();
+  if(!raw.trim()){
+    throw new Error(res.ok?"Server returned an empty response.":"Request failed with an empty response. Please try again.");
+  }
+  try{
+    return JSON.parse(raw) as T;
+  }catch{
+    throw new Error("Could not read server response. Please try again.");
+  }
+}
+
 export default function OutreachScreen(){
   const searchParams=useSearchParams();
   const requestedProf=searchParams.get("professor")||"";
   const autoDraftFlag=searchParams.get("autoDraft")==="1";
+  const gmailJustConnected=searchParams.get("gmail")==="connected";
 
   const {
     store,setStore,navigate,p,copy,notify,professors,addRecipient,updateRecipient,updateProfessorEmail,
@@ -41,6 +54,12 @@ export default function OutreachScreen(){
   useEffect(()=>{
     void refreshOutreachStatus();
   },[refreshOutreachStatus]);
+
+  useEffect(()=>{
+    if(gmailJustConnected){
+      notify("Gmail connected! You can now send emails directly.");
+    }
+  },[gmailJustConnected,notify]);
 
   // Select professor redirected from Explore or Details
   useEffect(()=>{
@@ -82,7 +101,7 @@ export default function OutreachScreen(){
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({professor:rec.professor,profile:p,tone,followUp}),
       });
-      const data=await res.json() as {error?:string;subject?:string;body?:string;modelUsed?:string};
+      const data=await safeReadJson<{error?:string;subject?:string;body?:string;modelUsed?:string}>(res);
       if(!res.ok||!data.subject||!data.body)throw new Error(data.error||"Could not generate draft.");
       updateRecipient(recId,{
         draftSubject:data.subject,
@@ -91,7 +110,7 @@ export default function OutreachScreen(){
       });
       notify(`${followUp?"Follow-up":"Email draft"} ready`);
     }catch(err){
-      setSendError(err instanceof Error?err.message:"Could not generate draft with Gemini.");
+      setSendError(err instanceof Error?err.message:"AI drafting is temporarily busy. Edit the template below or try again.");
     }finally{
       setGeneratingId("");
     }
@@ -137,7 +156,7 @@ export default function OutreachScreen(){
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({recipientId:recId,recipientName,to:cleanEmail,subject,body,approved}),
       });
-      const data=await res.json() as {error?:string;sentAt?:string;threadId?:string};
+      const data=await safeReadJson<{error?:string;sentAt?:string;threadId?:string}>(res);
       if(!res.ok)throw new Error(data.error||"Failed to send via Gmail.");
       const newLog={
         recipientId:recId,
@@ -187,7 +206,7 @@ export default function OutreachScreen(){
           recordReply:saveReplyNotification,
         }),
       });
-      const data=await res.json() as {error?:string;classification?:ReplyClass;modelUsed?:string;notified?:boolean};
+      const data=await safeReadJson<{error?:string;classification?:ReplyClass;modelUsed?:string;notified?:boolean}>(res);
       if(!res.ok||!data.classification)throw new Error(data.error||"Could not classify reply.");
       setReplyResult({classification:data.classification,modelUsed:data.modelUsed||"Gemini",notified:data.notified});
       if(data.notified){
@@ -208,10 +227,11 @@ export default function OutreachScreen(){
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({email,reason}),
       });
-      const data=await res.json();
-      if(!res.ok)throw new Error(data.error||"Could not block email.");
-      setDncEmails(prev=>[...new Set([...prev,data.email.toLowerCase()])]);
-      notify(`Added ${data.email} to Do-Not-Contact list`);
+      const data=await safeReadJson<{error?:string;email?:string}>(res);
+      if(!res.ok||!data.email)throw new Error(data.error||"Could not block email.");
+      const blockedEmail=data.email;
+      setDncEmails(prev=>[...new Set([...prev,blockedEmail.toLowerCase()])]);
+      notify(`Added ${blockedEmail} to Do-Not-Contact list`);
     }catch(err){
       notify(err instanceof Error?err.message:"Could not block email.");
     }
@@ -438,16 +458,37 @@ export default function OutreachScreen(){
                   >
                     <Copy size={14}/> Copy
                   </button>
-                  <button
-                    className="btn btn-small btn-primary"
-                    disabled={!mailbox.connected||!activeRec.approved||!validEmail||isBlocked||isSending}
-                    onClick={()=>void sendDraft(activeRec.id,activeRec.professor.name,targetEmail,subject,body,activeRec.approved)}
-                  >
-                    {isSending?<RefreshCw size={14} className="spin"/>:<Send size={14}/>}
-                    {isSending?"Sending...":isBlocked?"Blocked":lastSent?"Send again":"Send email"}
-                  </button>
+                  {!mailbox.connected?(
+                    <a className="btn btn-small btn-primary" href="/api/auth/google?next=/outreach">
+                      <Mail size={14}/> Connect Gmail to send
+                    </a>
+                  ):(
+                    <button
+                      className="btn btn-small btn-primary"
+                      disabled={!activeRec.approved||!validEmail||isBlocked||isSending}
+                      title={!validEmail?"Enter a valid recipient email":!activeRec.approved?"Check 'Reviewed & approved' first":isBlocked?"Blocked by Do-Not-Contact list":undefined}
+                      onClick={()=>void sendDraft(activeRec.id,activeRec.professor.name,targetEmail,subject,body,activeRec.approved)}
+                    >
+                      {isSending?<RefreshCw size={14} className="spin"/>:<Send size={14}/>}
+                      {isSending?"Sending...":isBlocked?"Blocked":lastSent?"Send again":"Send email"}
+                    </button>
+                  )}
                 </div>
               </div>
+              {mailbox.connected&&(!validEmail||!activeRec.approved||isBlocked)&&(
+                <p className="fineprint" style={{margin:"-6px 0 0",color:"#b45309"}}>
+                  {isBlocked
+                    ?"This recipient is on your Do-Not-Contact list."
+                    :!validEmail
+                    ?"Enter a valid recipient email address to enable sending."
+                    :"Check 'Reviewed & approved' above to enable sending."}
+                </p>
+              )}
+              {!mailbox.connected&&(
+                <p className="fineprint" style={{margin:"-6px 0 0",color:"#64748b"}}>
+                  Email sending requires connecting your Gmail account once. You can also click Copy to send from any mail app.
+                </p>
+              )}
             </section>
           );
         })()}

@@ -1,9 +1,11 @@
 import "server-only";
 
 export const GEMINI_EMAIL_MODELS = [
-  "gemini-4-hydrogen",
-  "gemini-4-helium",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
+  "gemini-4-hydrogen",
+  "gemini-helium",
 ] as const;
 
 export type AIProvider = "gemini" | "anthropic" | "openai" | "openrouter";
@@ -21,6 +23,27 @@ function getGeminiKey(): string {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
     ""
   ).trim();
+}
+
+function getGeminiSequence(overrideModels?: readonly string[]): string[] {
+  const base = overrideModels?.length ? [...overrideModels] : [...GEMINI_EMAIL_MODELS];
+  const preferred = process.env.GEMINI_MODEL?.trim();
+  if (preferred && !base.includes(preferred)) {
+    return [preferred, ...base];
+  }
+  return base;
+}
+
+async function readJsonSafely<T>(response: Response, label: string): Promise<T> {
+  const raw = await response.text();
+  if (!raw.trim()) {
+    throw new Error(`${label} returned an empty response (HTTP ${response.status}).`);
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error(`${label} returned an unexpected response (HTTP ${response.status}).`);
+  }
 }
 
 export function getConfiguredAIProviders(): AIProvider[] {
@@ -55,19 +78,20 @@ async function callGeminiModel(
     body.systemInstruction = { parts: [{ text: options.systemInstruction }] };
   }
 
+  const timeoutMs = options.pdfBase64 ? 20000 : 10000;
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(timeoutMs),
     },
   );
-  const data = (await response.json()) as {
+  const data = await readJsonSafely<{
     candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
     error?: { message?: string };
-  };
+  }>(response, `Gemini ${model}`);
   if (!response.ok) {
     throw new Error(data.error?.message || `Gemini ${model} returned HTTP ${response.status}`);
   }
@@ -106,12 +130,12 @@ async function callAnthropic(
       ...(options.systemInstruction ? { system: options.systemInstruction } : {}),
       messages: [{ role: "user", content }],
     }),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(20000),
   });
-  const data = (await response.json()) as {
+  const data = await readJsonSafely<{
     content?: Array<{ type: string; text?: string }>;
     error?: { message?: string };
-  };
+  }>(response, "Anthropic");
   if (!response.ok) {
     throw new Error(data.error?.message || `Anthropic returned HTTP ${response.status}`);
   }
@@ -155,12 +179,12 @@ async function callOpenAICompatible(
       messages,
       max_tokens: options.maxTokens ?? 1200,
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(15000),
   });
-  const data = (await response.json()) as {
+  const data = await readJsonSafely<{
     choices?: Array<{ message?: { content?: string } }>;
     error?: { message?: string };
-  };
+  }>(response, provider);
   if (!response.ok) {
     throw new Error(data.error?.message || `${provider} returned HTTP ${response.status}`);
   }
@@ -183,7 +207,7 @@ export async function generateWithGeminiFallback(
   const errors: string[] = [];
 
   if (geminiKey) {
-    const sequence = options.models?.length ? options.models : GEMINI_EMAIL_MODELS;
+    const sequence = getGeminiSequence(options.models);
     for (const model of sequence) {
       try {
         const text = await callGeminiModel(geminiKey, model, prompt, options);
@@ -219,7 +243,13 @@ export async function generateWithGeminiFallback(
     }
   }
 
-  throw new Error(`All configured AI models failed (${errors.join(" | ")})`);
+  console.error("All AI models failed:", errors.join(" | "));
+  if (!geminiKey && getConfiguredAIProviders().length === 0) {
+    throw new Error("No AI API key is configured on the server.");
+  }
+  throw new Error(
+    "AI models are temporarily busy or timed out. Please try again in a moment, or edit the ready template directly.",
+  );
 }
 
 export function extractJsonObject<T = Record<string, unknown>>(text: string): T {

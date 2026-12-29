@@ -63,7 +63,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Gmail reply sync endpoint (`POST /api/outreach/sync-replies`), `user_notifications` API (`app/api/notifications/route.ts`), and DB migration (`database/notifications-replies-migration.sql`)
 - [x] Topbar Notification Center bell popover with unread count, mark-read, and reply sync controls (`components/scholarmatch/dashboard-shell.tsx`)
 - [x] Compact multi-select dropdown component (`components/scholarmatch/multi-select.tsx`) for Countries and Topics/Fields on `/professors` with relevance match scoring and sorting (15 results)
-- [x] Direct Outreach redirect (`/outreach?professor=<slug>&autoDraft=1`) from Explore and Professor Details, master-detail mail studio, persisted drafts, inline email editing, and tracker outreach/reply status badges
+- [x] Direct Outreach redirect (`/outreach?professor=<slug>&autoDraft=1`) from Scholars and Professor Details, master-detail mail studio, persisted drafts, inline email editing, and tracker outreach/reply status badges
+- [x] Hardened Gemini fallback chain (`gemini-3.6-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.8-flash` -> `gemini-4-hydrogen` -> `gemini-helium`, optional `GEMINI_MODEL` override, 10s text timeout, safe JSON parsing, concise error message), debounced workspace saves (`500ms`) with `safeReadJson` in `provider.tsx` & `outreach.tsx`, Gmail connected toast, and actionable **Connect Gmail to send** CTA + inline send-blocker hints
 - [x] Removed duplicate Discover Professor button on Home dashboard, renamed topbar CTA to **Explore**, fixed swapped icons (`User` for Profile, `GraduationCap` for Explore), removed AI footprints (orange star, em-dashes, unnecessary Sparkles), and refreshed dashboard with real synced database metrics
 - [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 

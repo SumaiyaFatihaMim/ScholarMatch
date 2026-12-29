@@ -180,9 +180,9 @@ app/(protected|admin)/layout.tsx
 ### Key Business Logics
 
 1. **Multi-Provider AI Adapter (`lib/ai.ts`)**
-   - `GEMINI_EMAIL_MODELS = ["gemini-4-hydrogen", "gemini-4-helium", "gemini-3.8-flash"]`.
-   - Reads `GEMINI_API_K1 || GEMINI_API_KEY || GOOGLE_GENERATIVE_AI_API_KEY`; falls back cleanly across all 3 Gemini models (25s timeout each), then optional `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `OPENROUTER_API_KEY`.
-   - Filters out Gemini `thought: true` reasoning parts and uses `maxTokens: 1024..2048` so `gemini-4-*` thinking models do not return empty text.
+   - `GEMINI_EMAIL_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium"]` (optional `GEMINI_MODEL` override prepended).
+   - Reads `GEMINI_API_K1 || GEMINI_API_KEY || GOOGLE_GENERATIVE_AI_API_KEY`; falls back cleanly across Gemini models (10s timeout for text/JSON, 20s for PDFs) with safe JSON parsing, then optional `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `OPENROUTER_API_KEY`.
+   - Filters out Gemini `thought: true` reasoning parts and uses `maxTokens: 1024..2048` so reasoning models do not return empty text.
    - `extractJsonObject<T>` strips optional markdown code fences and parses strict JSON payloads.
 
 2. **4-Step Google Scholar Discovery & Email Pipeline (`python/scholar_pipeline.py`)**
