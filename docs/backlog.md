@@ -14,7 +14,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Vercel deployment support with Python Serverless Function (`api/scholar_pipeline.py`), `vercel.json`, root `requirements.txt`, and authenticated `/api/scholar` proxy forwarding
 - [x] Rate limiting on auth, AI, and outreach send endpoints (`lib/rate-limit.ts`)
 - [x] User consent, retention policy, and self-service account deletion UI (`/settings`, `/api/auth/preferences`, `DELETE /api/auth/account`)
-- [x] Public homepage (`/`), Privacy Policy (`/privacy`), Terms of Service (`/terms`), and `GOOGLE_SITE_VERIFICATION` meta tag support for Google OAuth verification
+- [x] Public homepage (`/`), Privacy Policy (`/privacy`), Terms of Service (`/terms`), `GOOGLE_SITE_VERIFICATION` meta tag support, and `public/google5cfa5d2b43ceaf44.html` for Google OAuth verification
 
 ## Module B: 4-Step Google Scholar Discovery & Email Finder (Python Engine)
 ### Step 1: User Profile Parsing (Input Processing)

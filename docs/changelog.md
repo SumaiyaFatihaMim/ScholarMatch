@@ -17,6 +17,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] User preferences (`consent_accepted_at`, `retention_days`, `daily_send_cap`) and Do-Not-Contact table with RLS (`database/sprint-completion-migration.sql`, `database/schema.sql`, `app/api/auth/preferences/route.ts`)
 - [x] Self-service account deletion (`DELETE /api/auth/account` with `DELETE` confirmation, password or email check, and last-admin protection) and Settings UI (`components/scholarmatch/screens/settings.tsx`)
 - [x] Public Google OAuth verification pages (`/`, `/privacy` with Gmail Limited Use disclosure, `/terms`), auth-form legal links, and optional `GOOGLE_SITE_VERIFICATION` meta tag support (`app/layout.tsx`)
+- [x] Added Google Search Console HTML ownership verification file (`public/google5cfa5d2b43ceaf44.html`)
 
 ## Module 2: Student Workspace & Profile Extraction
 - [x] Server-backed workspace sync with queued `PUT /api/workspace` saves and `localStorage` fallback (`components/scholarmatch/provider.tsx`)

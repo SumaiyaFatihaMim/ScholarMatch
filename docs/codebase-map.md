@@ -21,6 +21,8 @@ ScholarMatch/
 ├── vercel.json                           # Vercel Python function config (maxDuration: 180, includeFiles: python/**)
 ├── api/
 │   └── scholar_pipeline.py               # Vercel Python Serverless Function handler (BaseHTTPRequestHandler + x-internal-secret)
+├── public/
+│   └── google5cfa5d2b43ceaf44.html       # Google Search Console ownership verification file (served at /google5cfa5d2b43ceaf44.html)
 ├── python/
 │   ├── __init__.py                       # Package marker for bundled Vercel Python imports
 │   ├── requirements.txt                  # beautifulsoup4, requests, pypdf, ddgs, lxml
