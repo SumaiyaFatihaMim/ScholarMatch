@@ -1,14 +1,16 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {
-  ArrowLeft,Award,BookOpen,Check,Copy,ExternalLink,FileText,Globe,GraduationCap,Mail,Plus,RefreshCw,ShieldCheck,Sparkles,
+  ArrowLeft,Award,BookOpen,Bookmark,BookmarkCheck,Check,Copy,ExternalLink,
+  FileText,Globe,GraduationCap,Mail,Pencil,RefreshCw,ShieldCheck,TrendingUp,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
 import type {Professor} from "@/lib/data";
 import {scoreProfessor} from "@/lib/matching";
 import {useScholarMatch} from "../provider";
-import {first,professorSlug,safeURL} from "../ui";
+import {first,professorOutreachHref,professorSlug,safeURL} from "../ui";
 
 type EnrichedAuthor={
   id:string;
@@ -36,16 +38,19 @@ type EnrichedAuthor={
 function formatEmailSource(source:string|null|undefined){
   if(source==="homepage")return "Homepage";
   if(source==="paper_pdf")return "Paper PDF";
-  if(source==="search_dork")return "Search dork";
+  if(source==="search_dork")return "Web";
   if(source==="openalex")return "OpenAlex";
   if(source==="manual")return "Manual";
   return "";
 }
 
 export default function ProfessorDetail({id}:{id:string}){
-  const {professors,p,addRecipient,addTracked,store,hydrated,copy}=useScholarMatch();
+  const router=useRouter();
+  const {professors,p,selectedFields,addRecipient,addTracked,updateProfessorEmail,store,hydrated,copy,notify}=useScholarMatch();
   const [enriched,setEnriched]=useState<EnrichedAuthor|null>(null);
   const [loadingEnrich,setLoadingEnrich]=useState(false);
+  const [editingEmail,setEditingEmail]=useState(false);
+  const [emailDraft,setEmailDraft]=useState("");
 
   const normalizedSlug=professorSlug(id);
   const matchedProf=useMemo(()=>professors.find(pr=>
@@ -74,7 +79,7 @@ export default function ProfessorDetail({id}:{id:string}){
   },[openalexShortId]);
 
   if(!hydrated&&!matchedProf){
-    return <div className="panel detail-hero"><RefreshCw size={20} className="spin"/> Loading researcher profile...</div>;
+    return <div className="panel detail-hero"><RefreshCw size={18} className="spin"/> Loading researcher profile...</div>;
   }
 
   const prof:Professor|null=matchedProf||(enriched?{
@@ -92,13 +97,13 @@ export default function ProfessorDetail({id}:{id:string}){
 
   if(!prof){
     if(loadingEnrich){
-      return <div className="panel detail-hero"><RefreshCw size={20} className="spin"/> Fetching live OpenAlex researcher profile...</div>;
+      return <div className="panel detail-hero"><RefreshCw size={18} className="spin"/> Fetching researcher profile...</div>;
     }
     return (
       <div className="panel detail-hero">
         <h1>Professor not found</h1>
-        <p>This researcher entry is no longer in your current session. Run a live search or Scholar pipeline on the Professors page.</p>
-        <Link className="btn btn-light" href="/professors">Search professors</Link>
+        <p className="detail-meta">This researcher entry is no longer in your current session. Run a search on the Explore page.</p>
+        <Link className="btn btn-light" href="/professors">Back to Explore</Link>
       </div>
     );
   }
@@ -107,37 +112,51 @@ export default function ProfessorDetail({id}:{id:string}){
     ?[...new Set([...(prof.matchedTags||[]),...prof.topics,...enriched.topics])]
     :prof.topics;
   const displayHIndex=prof.hIndex??enriched?.hIndex??null;
-  const fitScore=scoreProfessor(p,prof);
+  const fitScore=scoreProfessor(p,prof,selectedFields);
   const saved=store.tracked.some(t=>t.kind==="professor"&&(t.id===prof.id||professorSlug(t.id)===professorSlug(prof.id)));
-  const selected=store.recipients.some(x=>x.professor.id===prof.id||professorSlug(x.professor.id)===professorSlug(prof.id));
   const sourceLabel=prof.source==="scholar"
     ?"GOOGLE SCHOLAR MATCH"
     :prof.source==="user"
-    ?"PERSONAL RESEARCHER LIST"
+    ?"SAVED RESEARCHER"
     :prof.source==="curated"
     ?"CURATED RESEARCHER"
-    :"OPENALEX RESEARCH PROFILE";
+    :"OPENALEX PROFILE";
+
+  const handleGoToOutreach=()=>{
+    addRecipient(prof,true);
+    router.push(professorOutreachHref(prof.id,true));
+  };
+
+  const saveEmail=()=>{
+    const clean=emailDraft.trim();
+    if(clean&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)){
+      notify("Enter a valid email address.");
+      return;
+    }
+    updateProfessorEmail(prof.id,clean);
+    setEditingEmail(false);
+    notify(clean?"Email saved to professor profile":"Email cleared");
+  };
 
   return <>
-    <Link href="/professors" className="detail-back"><ArrowLeft size={17}/> All professors</Link>
+    <Link href="/professors" className="detail-back"><ArrowLeft size={16}/> Back to Explore</Link>
 
     <div className="page-heading">
-      <div style={{display:"flex",gap:16,alignItems:"center"}}>
-        <div className="face big face-0" style={{flexShrink:0}}>{first(prof.name)}</div>
+      <div className="detail-identity">
+        <div className="face big face-0">{first(prof.name)}</div>
         <div>
           <div className="eyebrow">{sourceLabel}</div>
           <h1>{prof.name}</h1>
-          <p>{prof.institution} · {countryLabel(prof.country)}{prof.verifiedDomain?` · @${prof.verifiedDomain}`:""}</p>
+          <p>{prof.institution} | {countryLabel(prof.country)}{prof.verifiedDomain?` | @${prof.verifiedDomain}`:""}</p>
         </div>
       </div>
       <div className="header-actions">
-        <span className="count-pill">{prof.priority?`${prof.priority} Match · `:""}{fitScore}/100 Fit</span>
-        <button className="btn btn-primary" disabled={selected} onClick={()=>addRecipient(prof)}>
-          {selected?<Check size={16}/>:<Mail size={16}/>}
-          {selected?"In outreach":"Draft email"}
+        <span className="count-pill">{fitScore}% match</span>
+        <button className="btn btn-primary" onClick={handleGoToOutreach}>
+          <Mail size={15}/> Draft &amp; send email
         </button>
         <button className="btn btn-light" disabled={saved} onClick={()=>addTracked("professor",prof.id,prof.name,prof.institution)}>
-          {saved?<Check size={16}/>:<Plus size={16}/>}
+          {saved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>}
           {saved?"Saved":"Save"}
         </button>
       </div>
@@ -145,28 +164,28 @@ export default function ProfessorDetail({id}:{id:string}){
 
     <div className="metrics-grid" style={{marginBottom:20}}>
       <div className="metric-card">
-        <div className="metric-icon violet"><Award size={20}/></div>
-        <div className="metric-number">{displayHIndex!==null?displayHIndex:"—"}</div>
+        <div className="metric-icon violet"><Award size={18}/></div>
+        <div className="metric-number">{displayHIndex!==null?displayHIndex:"-"}</div>
         <p>h-index</p>
-        <span className="metric-hint">{enriched?.i10Index!==null&&enriched?.i10Index!==undefined?`i10-index: ${enriched.i10Index}`:"Research impact metric"}</span>
+        <span className="metric-hint">{enriched?.i10Index!==null&&enriched?.i10Index!==undefined?`i10-index: ${enriched.i10Index}`:"Research impact"}</span>
       </div>
       <div className="metric-card">
-        <div className="metric-icon teal"><Sparkles size={20}/></div>
-        <div className="metric-number">{enriched?.citedByCount!==null&&enriched?.citedByCount!==undefined?enriched.citedByCount.toLocaleString():"—"}</div>
+        <div className="metric-icon teal"><TrendingUp size={18}/></div>
+        <div className="metric-number">{enriched?.citedByCount!==null&&enriched?.citedByCount!==undefined?enriched.citedByCount.toLocaleString():"-"}</div>
         <p>Total citations</p>
-        <span className="metric-hint">Across indexed publications</span>
+        <span className="metric-hint">Indexed publications</span>
       </div>
       <div className="metric-card">
-        <div className="metric-icon orange"><BookOpen size={20}/></div>
-        <div className="metric-number">{enriched?.worksCount!==null&&enriched?.worksCount!==undefined?enriched.worksCount.toLocaleString():"—"}</div>
+        <div className="metric-icon orange"><BookOpen size={18}/></div>
+        <div className="metric-number">{enriched?.worksCount!==null&&enriched?.worksCount!==undefined?enriched.worksCount.toLocaleString():"-"}</div>
         <p>Published works</p>
-        <span className="metric-hint">{loadingEnrich?"Refreshing works...":"OpenAlex publication record"}</span>
+        <span className="metric-hint">{loadingEnrich?"Refreshing...":"OpenAlex record"}</span>
       </div>
       <div className="metric-card">
-        <div className="metric-icon sky"><GraduationCap size={20}/></div>
-        <div className="metric-number">{fitScore}<small> / 100</small></div>
-        <p>Profile topic fit</p>
-        <span className="metric-hint">{prof.matchedTags?.length?`${prof.matchedTags.length} matched interest tags`:"Based on your skills & interests"}</span>
+        <div className="metric-icon sky"><GraduationCap size={18}/></div>
+        <div className="metric-number">{fitScore}<small>%</small></div>
+        <p>Relevance match</p>
+        <span className="metric-hint">{prof.matchedTags?.length?`${prof.matchedTags.length} matched tags`:"Based on your profile"}</span>
       </div>
     </div>
 
@@ -174,90 +193,100 @@ export default function ProfessorDetail({id}:{id:string}){
       <section className="panel detail-hero">
         {prof.matchedTags?.length?(
           <>
-            <h2>Matched interest tags</h2>
+            <h2>Matched research areas</h2>
             <div className="topic-tags" style={{marginBottom:22}}>
               {prof.matchedTags.map(t=><span className="country-chip selected" key={t} style={{cursor:"default"}}><Check size={12}/> {t}</span>)}
             </div>
           </>
         ):null}
 
-        <h2>Research topics & domains</h2>
+        <h2>Research topics &amp; domains</h2>
         <div className="topic-tags">
           {mergedTopics.map(t=><span className="chip" key={t}>{t}</span>)}
         </div>
 
         <h2 style={{marginTop:26}}>Recent publications</h2>
         {loadingEnrich&&!enriched?.publications.length?(
-          <p className="detail-meta"><RefreshCw size={15} className="spin"/> Loading recent publications...</p>
+          <p className="detail-meta"><RefreshCw size={14} className="spin"/> Loading recent publications...</p>
         ):enriched?.publications.length?(
           <div className="actions-list" style={{marginTop:12}}>
             {enriched.publications.map((pub,idx)=>(
-              <div className="action-item" key={`${pub.title}-${idx}`} style={{alignItems:"flex-start"}}>
-                <div className="action-index">{pub.year||"—"}</div>
-                <div style={{flex:1}}>
+              <div className="action-item" key={`${pub.title}-${idx}`}>
+                <div className="action-index">{pub.year||"-"}</div>
+                <div>
                   <h4>{pub.title}</h4>
-                  <p>
-                    {pub.venue?`${pub.venue} · `:""}
-                    {pub.citedByCount} citations
-                  </p>
+                  <p>{pub.venue?`${pub.venue} | `:""}{pub.citedByCount} citations</p>
                   <div className="inline-actions" style={{marginTop:6}}>
-                    {pub.oaUrl&&<a className="text-link" href={safeURL(pub.oaUrl)} target="_blank" rel="noreferrer">Open Access / PDF <ExternalLink size={13}/></a>}
-                    {pub.doi&&pub.doi!==pub.oaUrl&&<a className="text-link" href={safeURL(pub.doi)} target="_blank" rel="noreferrer">DOI <ExternalLink size={13}/></a>}
+                    {pub.oaUrl&&<a className="text-link" href={safeURL(pub.oaUrl)} target="_blank" rel="noreferrer">Open Access / PDF <ExternalLink size={12}/></a>}
+                    {pub.doi&&pub.doi!==pub.oaUrl&&<a className="text-link" href={safeURL(pub.doi)} target="_blank" rel="noreferrer">DOI <ExternalLink size={12}/></a>}
                   </div>
                 </div>
               </div>
             ))}
           </div>
         ):(
-          <p className="detail-meta"><FileText size={16}/> {prof.paper}</p>
+          <p className="detail-meta"><FileText size={15}/> {prof.paper}</p>
         )}
       </section>
 
       <aside className="stack">
         <div className="panel detail-hero">
-          <h2>Contact & verified identity</h2>
-          <ul className="detail-list">
-            <li>
-              <strong>Email: </strong>
-              {prof.email?(
-                <>
-                  <span>{prof.email}</span>
-                  {prof.emailSource&&<small> ({formatEmailSource(prof.emailSource)})</small>}
-                  <button type="button" className="btn btn-small btn-light" style={{marginLeft:8}} onClick={()=>void copy(prof.email||"")}>
-                    <Copy size={12}/> Copy
-                  </button>
-                </>
+          <h2>Contact &amp; affiliation</h2>
+          <div className="detail-kv-list">
+            <div className="detail-kv">
+              <span>Email</span>
+              {editingEmail?(
+                <div className="inline-email-edit">
+                  <input
+                    className="form-control"
+                    type="email"
+                    placeholder="professor@university.edu"
+                    value={emailDraft}
+                    onChange={e=>setEmailDraft(e.target.value)}
+                  />
+                  <button type="button" className="btn btn-small btn-primary" onClick={saveEmail}>Save</button>
+                  <button type="button" className="btn btn-small btn-light" onClick={()=>setEditingEmail(false)}>Cancel</button>
+                </div>
               ):(
-                <span>Not extracted yet</span>
+                <div className="detail-email-row">
+                  <strong>{prof.email||"Not listed yet"}</strong>
+                  {prof.emailSource&&<small>({formatEmailSource(prof.emailSource)})</small>}
+                  {prof.email&&(
+                    <button type="button" className="ms-mini-btn" onClick={()=>void copy(prof.email||"")}>
+                      <Copy size={12}/> Copy
+                    </button>
+                  )}
+                  <button type="button" className="ms-mini-btn muted" onClick={()=>{setEmailDraft(prof.email||"");setEditingEmail(true);}}>
+                    <Pencil size={12}/> {prof.email?"Edit":"Add"}
+                  </button>
+                </div>
               )}
-            </li>
-            <li><strong>Verified domain:</strong> {prof.verifiedDomain||"Not listed"}</li>
-            <li><strong>Primary institution:</strong> {prof.institution}</li>
+            </div>
+            <div className="detail-kv"><span>Institution</span><strong>{prof.institution}</strong></div>
             {enriched?.institutions.length&&enriched.institutions.length>1?(
-              <li><strong>Additional affiliations:</strong> {enriched.institutions.slice(1).map(i=>i.name).join(", ")}</li>
+              <div className="detail-kv"><span>Additional</span><strong>{enriched.institutions.slice(1).map(i=>i.name).join(", ")}</strong></div>
             ):null}
-            <li><strong>Country:</strong> {countryLabel(prof.country)}</li>
-            <li><strong>Accepting students:</strong> Unknown (verify on lab page)</li>
-          </ul>
-          <div className="inline-actions">
-            {prof.url&&<a href={safeURL(prof.url)} rel="noreferrer" target="_blank" className="btn btn-small btn-light"><Globe size={14}/> Research profile <ExternalLink size={13}/></a>}
-            {prof.homepage&&<a href={safeURL(prof.homepage)} rel="noreferrer" target="_blank" className="btn btn-small btn-light">Homepage <ExternalLink size={13}/></a>}
-            {enriched?.orcid&&<a href={safeURL(enriched.orcid)} rel="noreferrer" target="_blank" className="btn btn-small btn-light">ORCID <ExternalLink size={13}/></a>}
+            <div className="detail-kv"><span>Country</span><strong>{countryLabel(prof.country)}</strong></div>
+            <div className="detail-kv"><span>Domain</span><strong>{prof.verifiedDomain||"Not listed"}</strong></div>
+            <div className="detail-kv"><span>Accepting students</span><strong>Unknown (verify on lab page)</strong></div>
+          </div>
+          <div className="inline-actions" style={{marginTop:16}}>
+            {prof.url&&<a href={safeURL(prof.url)} rel="noreferrer" target="_blank" className="btn btn-small btn-light"><Globe size={13}/> Profile <ExternalLink size={12}/></a>}
+            {prof.homepage&&<a href={safeURL(prof.homepage)} rel="noreferrer" target="_blank" className="btn btn-small btn-light">Homepage <ExternalLink size={12}/></a>}
+            {enriched?.orcid&&<a href={safeURL(enriched.orcid)} rel="noreferrer" target="_blank" className="btn btn-small btn-light">ORCID <ExternalLink size={12}/></a>}
           </div>
         </div>
 
         <div className="panel detail-hero">
-          <h2>Before contacting</h2>
-          <ul className="detail-list">
-            <li>Read one of the recent publications listed on the left</li>
-            <li>Confirm lab openings and application deadlines on the official department page</li>
-            <li>Reference shared research interests from your verified profile</li>
-          </ul>
-          <div className="notice" style={{marginTop:12,marginBottom:14}}>
-            <ShieldCheck size={17}/>
-            <span>Authorship metadata does not confirm open PhD/Master&apos;s funding seats.</span>
+          <h2>Outreach</h2>
+          <p className="detail-meta">Open the mail studio to generate a personalized research collaboration email using your profile, {prof.name}&apos;s work, and {prof.institution}.</p>
+          <div className="notice" style={{margin:"12px 0 16px"}}>
+            <ShieldCheck size={16}/>
+            <span>Verify lab openings and recent papers before sending.</span>
           </div>
-          <Link className="btn btn-primary full" href="/outreach"><Mail size={16}/> Go to outreach drafts</Link>
+          <button type="button" className="btn btn-primary full" onClick={handleGoToOutreach}>
+            <Mail size={15}/> Write email with Gemini
+          </button>
         </div>
       </aside>
     </div>

@@ -1,13 +1,13 @@
 "use client";
 import {useMemo,useState,type FormEvent} from "react";
 import Link from "next/link";
-import {ArrowRight,ClipboardCheck,Plus,Search,X} from "lucide-react";
+import {ArrowRight,ClipboardCheck,Mail,Plus,Search,X} from "lucide-react";
 import type {Stage} from "@/lib/data";
-import {Empty,professorHref,stages} from "../ui";
+import {Empty,professorHref,professorOutreachHref,professorSlug,stages} from "../ui";
 import {useScholarMatch} from "../provider";
 
 export default function ApplicationsScreen(){
-  const {store,setStore,navigate,notify}=useScholarMatch();
+  const {store,setStore,navigate,notify,sentLogs}=useScholarMatch();
   const [query,setQuery]=useState("");
   const [kindFilter,setKindFilter]=useState<"all"|"opportunity"|"professor">("all");
   const [draggedKey,setDraggedKey]=useState<string>("");
@@ -26,6 +26,9 @@ export default function ApplicationsScreen(){
       return `${item.title} ${item.subtitle} ${item.stage}`.toLowerCase().includes(term);
     });
   },[store.tracked,query,kindFilter]);
+
+  const repliedTotal=sentLogs.filter(l=>l.status==="replied").length;
+  const getOutreachLog=(id:string)=>sentLogs.find(l=>l.recipientId===id||professorSlug(l.recipientId)===professorSlug(id));
 
   function moveItem(kind:"opportunity"|"professor",id:string,nextStage:Stage){
     setStore(s=>({
@@ -57,7 +60,7 @@ export default function ApplicationsScreen(){
     setNewSubtitle("");
     setNewStage("Interested");
     setAdding(false);
-    notify("Added to application tracker");
+    notify("Added to tracker");
   }
 
   function itemHref(kind:"opportunity"|"professor",id:string):string|null{
@@ -68,21 +71,22 @@ export default function ApplicationsScreen(){
   return <>
     <div className="page-heading">
       <div>
-        <div className="eyebrow">YOUR APPLICATION PIPELINE</div>
-        <h1>Keep every application on track</h1>
-        <p>Drag cards across columns or use the stage selector to follow progress from shortlist to final result.</p>
+        <div className="eyebrow">APPLICATION PIPELINE</div>
+        <h1>Track applications and replies</h1>
+        <p>Follow every professor outreach, sent email, reply status, and scholarship application across stages.</p>
       </div>
       <div className="header-actions">
-        <button className="btn btn-light" onClick={()=>setAdding(v=>!v)}><Plus size={16}/> Add manually</button>
-        <button className="btn btn-primary" onClick={()=>navigate("explore")}><Search size={16}/> Find opportunities</button>
+        <button className="btn btn-light btn-small" onClick={()=>setAdding(v=>!v)}><Plus size={15}/> Add manually</button>
+        <button className="btn btn-primary btn-small" onClick={()=>navigate("recommendations")}><Search size={15}/> Explore</button>
       </div>
     </div>
 
     <div className="tracker-summary">
-      <span><span className="status-dot"/> {store.tracked.length} tracked items</span>
-      <span>{store.tracked.filter(x=>x.stage==="Applied").length} applied</span>
-      <span>{store.tracked.filter(x=>x.stage==="Interview").length} in interview</span>
-      <span>{store.tracked.filter(x=>x.stage==="Result").length} with results</span>
+      <span>{store.tracked.length} tracked</span>
+      <span>{sentLogs.length} emails sent</span>
+      <span>{repliedTotal} replies</span>
+      <span>{store.tracked.filter(x=>x.stage==="Interview").length} interviews</span>
+      <span>{store.tracked.filter(x=>x.stage==="Result").length} results</span>
     </div>
 
     {adding&&(
@@ -102,14 +106,14 @@ export default function ApplicationsScreen(){
               </select>
             </label>
             <label className="field"><span>Title *</span>
-              <input className="form-control" required maxLength={200} placeholder="e.g. MSc AI · TU Munich" value={newTitle} onChange={e=>setNewTitle(e.target.value)}/>
+              <input className="form-control" required maxLength={200} placeholder="e.g. MSc AI, TU Munich" value={newTitle} onChange={e=>setNewTitle(e.target.value)}/>
             </label>
             <label className="field"><span>Institution / notes</span>
-              <input className="form-control" maxLength={200} placeholder="e.g. Germany · Deadline Jan 15" value={newSubtitle} onChange={e=>setNewSubtitle(e.target.value)}/>
+              <input className="form-control" maxLength={200} placeholder="e.g. Germany, Deadline Jan 15" value={newSubtitle} onChange={e=>setNewSubtitle(e.target.value)}/>
             </label>
           </div>
           <div className="inline-actions">
-            <button className="btn btn-primary" type="submit"><Plus size={16}/> Save item</button>
+            <button className="btn btn-primary" type="submit"><Plus size={15}/> Save item</button>
             <button className="btn btn-light" type="button" onClick={()=>setAdding(false)}>Cancel</button>
           </div>
         </form>
@@ -118,7 +122,7 @@ export default function ApplicationsScreen(){
 
     {store.tracked.length>0&&(
       <div className="filterbar" style={{marginBottom:16}}>
-        <label className="searchbox"><Search size={18}/><input value={query} placeholder="Filter tracked items..." onChange={e=>setQuery(e.target.value)}/></label>
+        <label className="searchbox"><Search size={16}/><input value={query} placeholder="Filter tracked items..." onChange={e=>setQuery(e.target.value)}/></label>
         <div className="inline-actions" style={{marginTop:0}}>
           {(["all","opportunity","professor"] as const).map(k=>(
             <button
@@ -142,7 +146,7 @@ export default function ApplicationsScreen(){
           <section
             key={stage}
             className="kanban-col"
-            style={isOver?{outline:"2px dashed #315ce6",outlineOffset:-2,background:"#f4f7ff"}:undefined}
+            style={isOver?{outline:"2px dashed #365ee8",outlineOffset:-2,background:"#f4f7ff"}:undefined}
             onDragOver={e=>{e.preventDefault();if(dragOverStage!==stage)setDragOverStage(stage);}}
             onDragLeave={()=>{if(dragOverStage===stage)setDragOverStage(null);}}
             onDrop={e=>{
@@ -166,6 +170,7 @@ export default function ApplicationsScreen(){
             {items.map(t=>{
               const key=`${t.kind}::${t.id}`;
               const href=itemHref(t.kind,t.id);
+              const log=t.kind==="professor"?getOutreachLog(t.id):undefined;
               return (
                 <article
                   className="kanban-card"
@@ -181,11 +186,19 @@ export default function ApplicationsScreen(){
                 >
                   <div className="tagline">{t.kind==="professor"?"PROFESSOR":"OPPORTUNITY"}</div>
                   <h4>
-                    {href?(
-                      <Link href={href} style={{color:"inherit",textDecoration:"none"}}>{t.title}</Link>
-                    ):t.title}
+                    {href?<Link href={href}>{t.title}</Link>:t.title}
                   </h4>
                   <p>{t.subtitle}</p>
+                  {log&&(
+                    <div className="kanban-outreach-row">
+                      <span className={`status-pill ${log.status==="replied"?"replied":"sent"}`}>
+                        {log.status==="replied"?`Replied${log.replyClassification?`: ${log.replyClassification}`:""}`:"Email sent"}
+                      </span>
+                      <Link href={professorOutreachHref(t.id,false)} className="kanban-mail-link" aria-label={`Open outreach for ${t.title}`}>
+                        <Mail size={12}/>
+                      </Link>
+                    </div>
+                  )}
                   <select
                     className="stage-select"
                     aria-label={`Stage for ${t.title}`}
@@ -199,7 +212,7 @@ export default function ApplicationsScreen(){
                     aria-label={`Remove ${t.title}`}
                     onClick={()=>removeItem(t.kind,t.id)}
                   >
-                    <X size={14}/>
+                    <X size={13}/>
                   </button>
                 </article>
               );
@@ -215,8 +228,8 @@ export default function ApplicationsScreen(){
         <Empty
           icon={ClipboardCheck}
           title="Build your shortlist"
-          detail="Save a live EURAXESS opportunity or professor — or click Add manually above — then move its card through each stage."
-          action={<button className="btn btn-primary" onClick={()=>navigate("explore")}>Browse opportunities <ArrowRight size={17}/></button>}
+          detail="Save an opportunity or professor, or click Add manually above, then move its card through each stage."
+          action={<button className="btn btn-primary" onClick={()=>navigate("explore")}>Browse opportunities <ArrowRight size={16}/></button>}
         />
       </div>
     )}

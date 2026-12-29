@@ -164,3 +164,95 @@ export async function sendGmailMessage(
   }
   return { id: payload.id, threadId: payload.threadId || payload.id };
 }
+
+type GmailMessageHeader = { name?: string; value?: string };
+type GmailMessagePayload = {
+  headers?: GmailMessageHeader[];
+  mimeType?: string;
+  body?: { data?: string };
+  parts?: GmailMessagePayload[];
+};
+type GmailThreadMessage = {
+  id?: string;
+  internalDate?: string;
+  snippet?: string;
+  payload?: GmailMessagePayload;
+};
+
+function decodeBase64Url(data: string): string {
+  try {
+    return Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
+function extractPlainText(payload?: GmailMessagePayload): string {
+  if (!payload) return "";
+  if (payload.mimeType === "text/plain" && payload.body?.data) {
+    return decodeBase64Url(payload.body.data).trim();
+  }
+  if (Array.isArray(payload.parts)) {
+    for (const part of payload.parts) {
+      const text = extractPlainText(part);
+      if (text) return text;
+    }
+  }
+  if (payload.body?.data && (!payload.mimeType || payload.mimeType.startsWith("text/"))) {
+    return decodeBase64Url(payload.body.data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+  return "";
+}
+
+export async function fetchGmailThreadReply(
+  accessToken: string,
+  threadId: string,
+  ownEmail: string,
+): Promise<{
+  replied: boolean;
+  insufficientScope?: boolean;
+  from?: string;
+  snippet?: string;
+  bodyText?: string;
+  repliedAt?: string;
+}> {
+  const response = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(threadId)}?format=full`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(12000),
+    },
+  );
+  if (response.status === 403) {
+    return { replied: false, insufficientScope: true };
+  }
+  if (!response.ok) {
+    return { replied: false };
+  }
+  const data = (await response.json()) as { messages?: GmailThreadMessage[] };
+  const messages = Array.isArray(data.messages) ? data.messages : [];
+  const lowerOwn = ownEmail.trim().toLowerCase();
+
+  const replyMessages = messages.filter((msg) => {
+    const fromHeader = msg.payload?.headers?.find((h) => h.name?.toLowerCase() === "from")?.value || "";
+    return fromHeader.length > 0 && !fromHeader.toLowerCase().includes(lowerOwn);
+  });
+
+  if (!replyMessages.length) return { replied: false };
+
+  const latest = replyMessages[replyMessages.length - 1];
+  const fromHeader = latest.payload?.headers?.find((h) => h.name?.toLowerCase() === "from")?.value || "";
+  const bodyText = extractPlainText(latest.payload) || latest.snippet || "";
+  const internalMs = Number(latest.internalDate || 0);
+  const repliedAt = Number.isFinite(internalMs) && internalMs > 0
+    ? new Date(internalMs).toISOString()
+    : new Date().toISOString();
+
+  return {
+    replied: true,
+    from: fromHeader,
+    snippet: (latest.snippet || bodyText).slice(0, 280),
+    bodyText: bodyText.slice(0, 4000),
+    repliedAt,
+  };
+}

@@ -53,8 +53,13 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Gmail API direct email sending (`POST /api/outreach/send`, `GET/DELETE /api/outreach/status`) that automatically updates the Application Tracker to `Applied`
 - [x] Restored two-part **Filter options** on `/professors` (**Interested countries** + **Field of interests** multi-select chips/custom input) and removed `2A.`/`2B.` heading prefixes (`components/scholarmatch/screens/recommendations.tsx`, `components/scholarmatch/provider.tsx`)
 - [x] Gemini outreach email drafting & single follow-up drafts (`POST /api/ai/draft`), tone picker, staggered schedule preview, same-department warning (`>2`), daily send cap enforcement (`1..20`, default `10`), and Do-Not-Contact list (`app/api/outreach/dnc/route.ts`)
-- [x] AI professor reply classification (`POST /api/outreach/classify-reply`: `Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`) with 1-click Do-Not-Contact
-- [ ] Automated inbox polling and scheduled background send/follow-up runner
+- [x] AI professor reply classification (`POST /api/outreach/classify-reply`: `Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`) with 1-click Do-Not-Contact, optional reply logging, and notification creation
+- [x] Gmail reply sync endpoint (`POST /api/outreach/sync-replies`), `user_notifications` API (`app/api/notifications/route.ts`), and DB migration (`database/notifications-replies-migration.sql`)
+- [x] Topbar Notification Center bell popover with unread count, mark-read, and reply sync controls (`components/scholarmatch/dashboard-shell.tsx`)
+- [x] Compact multi-select dropdown component (`components/scholarmatch/multi-select.tsx`) for Countries and Topics/Fields on `/professors` with relevance match scoring and sorting (15 results)
+- [x] Direct Outreach redirect (`/outreach?professor=<slug>&autoDraft=1`) from Explore and Professor Details, master-detail mail studio, persisted drafts, inline email editing, and tracker outreach/reply status badges
+- [x] Removed duplicate Discover Professor button on Home dashboard, renamed topbar CTA to **Explore**, fixed swapped icons (`User` for Profile, `GraduationCap` for Explore), removed AI footprints (orange star, em-dashes, unnecessary Sparkles), and refreshed dashboard with real synced database metrics
+- [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
 ## Module 5: Admin Center & Documentation
 - [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/professors`, `/admin/website`, `/admin/exports`)

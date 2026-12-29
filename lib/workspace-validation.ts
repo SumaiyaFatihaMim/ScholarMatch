@@ -151,6 +151,9 @@ export function isValidWorkspace(value: unknown): value is Store {
         typeof item.id !== "string" ||
         item.id.length > 500 ||
         typeof item.approved !== "boolean" ||
+        (item.draftSubject !== undefined && (typeof item.draftSubject !== "string" || item.draftSubject.length > 500)) ||
+        (item.draftBody !== undefined && (typeof item.draftBody !== "string" || item.draftBody.length > 20000)) ||
+        (item.modelUsed !== undefined && (typeof item.modelUsed !== "string" || item.modelUsed.length > 100)) ||
         !isValidProfessor(item.professor),
     )
   ) {

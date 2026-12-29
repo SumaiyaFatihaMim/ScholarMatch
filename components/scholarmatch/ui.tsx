@@ -1,15 +1,15 @@
 "use client";
 import type React from "react";
-import {LayoutDashboard,GraduationCap,Compass,BookOpen,Mail,ClipboardCheck,Settings2} from "lucide-react";
+import {LayoutDashboard,User,Compass,GraduationCap,Mail,ClipboardCheck,Settings2} from "lucide-react";
 import type {View,Stage} from "@/lib/data";
 export type Nav = {id:View;label:string;icon:typeof LayoutDashboard;group?:string};
 export const nav:Nav[]=[
   {id:"overview",label:"Overview",icon:LayoutDashboard},
-  {id:"profile",label:"My Profile",icon:GraduationCap},
+  {id:"profile",label:"My Profile",icon:User},
+  {id:"recommendations",label:"Explore",icon:GraduationCap},
   {id:"explore",label:"Opportunities",icon:Compass},
-  {id:"recommendations",label:"Professors",icon:BookOpen},
   {id:"outreach",label:"Outreach",icon:Mail},
-  {id:"tracker",label:"Application Tracker",icon:ClipboardCheck},
+  {id:"tracker",label:"Tracker",icon:ClipboardCheck},
   {id:"settings",label:"Settings",icon:Settings2},
 ];
 export const stages:Stage[]=["Interested","Preparing","Applied","Interview","Result"];
@@ -21,7 +21,8 @@ export const professorSlug=(id:string)=>{
   return openalexMatch?openalexMatch[1]:id;
 };
 export const professorHref=(id:string)=>`/professors/${encodeURIComponent(professorSlug(id))}`;
-export const fmt=(n:number)=>Number.isFinite(n)?n.toFixed(1):"—";
+export const professorOutreachHref=(id:string,autoDraft=false)=>`/outreach?professor=${encodeURIComponent(professorSlug(id))}${autoDraft?"&autoDraft=1":""}`;
+export const fmt=(n:number)=>Number.isFinite(n)?n.toFixed(1):"-";
 
 export function Ring({value,size=104}:{value:number;size?:number}){
   const r=44,c=2*Math.PI*r;

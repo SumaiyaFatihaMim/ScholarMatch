@@ -91,9 +91,9 @@ export async function GET(request: NextRequest) {
           source: "openalex",
           accepting: "Unknown",
         });
-        if (map.size >= 18) break;
+        if (map.size >= 15) break;
       }
-      if (map.size >= 18) break;
+      if (map.size >= 15) break;
     }
 
     return NextResponse.json({

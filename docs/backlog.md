@@ -56,8 +56,10 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Supabase Google OAuth & Gmail API (`gmail.send`) connection for sending approved drafts from the student's inbox
 - [x] Gemini API integration for drafting/polishing outreach emails and single follow-up drafts (`POST /api/ai/draft` via `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`)
 - [x] Staggered campaign schedule preview, daily send cap (`1..20`, default `10`), same-department warning (`>2`), and Do-Not-Contact list (`/api/outreach/dnc`, `/api/outreach/send`, `/settings`)
-- [x] AI reply classification (`Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`) and single follow-up draft generation (`POST /api/outreach/classify-reply`, `POST /api/ai/draft`)
-- [ ] Automated background inbox polling and scheduled send/follow-up cron
+- [x] AI reply classification (`Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`), reply logging, Gmail thread reply sync (`POST /api/outreach/sync-replies`), and notification bell system (`/api/notifications`)
+- [x] Minimal UI redesign, topbar Explore button with corrected icons (`User` for Profile, `GraduationCap` for Explore), AI footprint removal, compact multi-select Country/Topic dropdowns, and real synced dashboard metrics
+- [x] Master-detail Outreach studio with auto-draft redirect (`/outreach?professor=<slug>&autoDraft=1`), persisted drafts, inline email editing, and live sent/reply badges on Tracker cards
+- [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
 ## Module E: Admin & Operations
 - [x] User directory, role toggles, and workspace inspection (`/admin/users`)

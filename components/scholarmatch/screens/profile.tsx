@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {Award,Check,CheckCircle2,Download,ExternalLink,FileText,GraduationCap,RefreshCw,ShieldCheck,Sparkles,UploadCloud,WandSparkles} from "lucide-react";
+import {Award,Check,CheckCircle2,Download,ExternalLink,FileText,GraduationCap,RefreshCw,ShieldCheck,UploadCloud,Wand2} from "lucide-react";
 import type {Profile} from "@/lib/data";
 import {Ring,asList,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
@@ -54,25 +54,25 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
   return <>
     <div className="page-heading">
       <div>
-        <div className="eyebrow">YOUR RESEARCH PROFILE</div>
+        <div className="eyebrow">MY PROFILE</div>
         <h1>Academic &amp; research profile</h1>
         <p>Import your Google Scholar profile or upload your CV. Matching updates immediately as you edit.</p>
       </div>
       <div className="header-actions">
-        <button className="btn btn-light" onClick={exportData}><Download size={17}/> Export JSON</button>
-        <button className="btn btn-primary" onClick={()=>notify("Your profile syncs automatically to your account")}><Check size={17}/> Saved automatically</button>
+        <button className="btn btn-light" onClick={exportData}><Download size={16}/> Export JSON</button>
+        <button className="btn btn-primary" onClick={()=>notify("Your profile syncs automatically to your account")}><Check size={16}/> Saved automatically</button>
       </div>
     </div>
 
-    <div className="notice"><ShieldCheck size={18}/><span>Your profile, tracker, and outreach drafts sync to PostgreSQL. AI CV extraction and SOP review run only when clicked.</span></div>
+    <div className="notice"><ShieldCheck size={17}/><span>Your profile, tracker, and outreach drafts sync to PostgreSQL. AI extraction and review run only when clicked.</span></div>
     <AccountProfile initialError={initialAccountError}/>
 
     <div className="profile-layout">
       <div className="stack">
         <section className="panel">
           <div className="section-head">
-            <div><h2>Google Scholar research profile</h2><p>Import your affiliation, h-index, and 3–5 Research Interest tags directly from Google Scholar.</p></div>
-            <GraduationCap size={21} color="#5168dd"/>
+            <div><h2>Google Scholar research profile</h2><p>Import your affiliation, h-index, and 3 to 5 Research Interest tags directly from Google Scholar.</p></div>
+            <GraduationCap size={20} color="#365ee8"/>
           </div>
           <div className="search-entry">
             <input
@@ -81,7 +81,7 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
               onChange={e=>setScholarInput(e.target.value)}
             />
             <button className="btn btn-primary" disabled={scholarLoading} onClick={()=>void importScholarProfile(effectiveScholarUrl)}>
-              {scholarLoading?<RefreshCw size={16} className="spin"/>:<GraduationCap size={16}/>}
+              {scholarLoading?<RefreshCw size={15} className="spin"/>:<GraduationCap size={15}/>}
               {scholarLoading?"Importing...":"Import Scholar"}
             </button>
           </div>
@@ -114,15 +114,15 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
         </section>
 
         <section className="panel">
-          <div className="section-head"><div><h2>CV and AI extraction</h2><p>Upload a file for optional extraction via Gemini/Claude, or paste CV text to detect common fields.</p></div><WandSparkles size={21} color="#5168dd"/></div>
-          <label className="dropzone"><UploadCloud size={30}/><strong>{file?file.name:"Choose your CV"}</strong><span>PDF, DOCX, TXT or MD · Maximum 5 MB</span><input type="file" accept=".pdf,.docx,.txt,.md" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+          <div className="section-head"><div><h2>CV and extraction</h2><p>Upload a file for Gemini/Claude extraction, or paste CV text for local parsing.</p></div><Wand2 size={19} color="#365ee8"/></div>
+          <label className="dropzone"><UploadCloud size={28}/><strong>{file?file.name:"Choose your CV"}</strong><span>PDF, DOCX, TXT or MD | Maximum 5 MB</span><input type="file" accept=".pdf,.docx,.txt,.md" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
           <textarea rows={4} className="form-control mt-14" placeholder="Or paste your CV text here for basic local extraction..." value={cvText} onChange={e=>setCvText(e.target.value)}/>
-          <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={16}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={doAIExtract}>{extracting?<RefreshCw size={16} className="spin"/>:<Sparkles size={16}/>} {extracting?"Extracting...":"Extract with AI (Gemini / Claude)"}</button></div>
-          <p className="fineprint">Uses Gemini fallback sequence (gemini-4-hydrogen → gemini-4-helium → gemini-3.8-flash) or configured secondary providers. Always review extracted fields.</p>
+          <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={15}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={doAIExtract}>{extracting?<RefreshCw size={15} className="spin"/>:<Wand2 size={15}/>} {extracting?"Extracting...":"Extract with AI"}</button></div>
+          <p className="fineprint">Uses configured Gemini fallback models automatically. Always review extracted fields.</p>
         </section>
 
         <section className="panel">
-          <div className="section-head"><div><h2>Personal &amp; academic details</h2><p>Fields used for live eligibility checks and matching.</p></div></div>
+          <div className="section-head"><div><h2>Personal &amp; academic details</h2><p>Fields used for eligibility checks, relevance scoring, and outreach drafts.</p></div></div>
           <div className="form-grid">
             <label className="field"><span>Current or most recent university</span><input className="form-control" value={p.university} onChange={e=>setProfile({university:e.target.value})}/></label>
             <label className="field"><span>Expected graduation year</span><input className="form-control" type="number" min="1950" max="2100" value={p.graduationYear} onChange={e=>setProfile({graduationYear:e.target.value})}/></label>
@@ -150,8 +150,8 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
 
         <section className="panel">
           <div className="section-head">
-            <div><h2>AI SOP Review &amp; CV Bullet Rewrites</h2><p>Get grounded feedback without fabricated experience.</p></div>
-            <Sparkles size={20} color="#5168dd"/>
+            <div><h2>SOP review &amp; CV bullet rewrites</h2><p>Get grounded feedback without fabricated experience.</p></div>
+            <FileText size={19} color="#365ee8"/>
           </div>
           <div className="inline-actions" style={{marginTop:0,marginBottom:10}}>
             <button type="button" className={`country-chip ${reviewKind==="sop"?"selected":""}`} onClick={()=>setReviewKind("sop")}>SOP Review</button>
@@ -166,8 +166,8 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
           />
           <div className="inline-actions">
             <button className="btn btn-primary" type="button" disabled={reviewLoading} onClick={()=>void runAiReview()}>
-              {reviewLoading?<RefreshCw size={15} className="spin"/>:<Sparkles size={15}/>}
-              {reviewLoading?"Reviewing...":"Run Gemini Review"}
+              {reviewLoading?<RefreshCw size={15} className="spin"/>:<Wand2 size={15}/>}
+              {reviewLoading?"Reviewing...":"Run review"}
             </button>
           </div>
           {reviewError&&<div className="error-banner" style={{marginTop:10}}>{reviewError}</div>}

@@ -63,7 +63,37 @@ export type Professor = {
 };
 
 export type Tracked = { id: string; kind: "opportunity" | "professor"; title: string; subtitle: string; stage: Stage };
-export type Recipient = { id: string; professor: Professor; approved: boolean };
+export type Recipient = {
+  id: string;
+  professor: Professor;
+  approved: boolean;
+  draftSubject?: string;
+  draftBody?: string;
+  modelUsed?: string;
+};
+export type SentLog = {
+  id?: string;
+  recipientId: string;
+  recipientEmail: string;
+  recipientName?: string | null;
+  subject: string;
+  status?: "sent" | "replied";
+  sentAt: string;
+  repliedAt?: string | null;
+  replyClassification?: string | null;
+  replySummary?: string | null;
+  replySnippet?: string | null;
+  threadId?: string | null;
+};
+export type NotificationItem = {
+  id: string;
+  kind: string;
+  title: string;
+  message: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+};
 export type Store = { profile: Profile; tracked: Tracked[]; recipients: Recipient[]; customProfessors?: Professor[] };
 
 export const initialProfile: Profile = {

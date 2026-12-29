@@ -56,7 +56,7 @@ ScholarMatch solves both problems with real-time external research feeds and an 
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, `lucide-react`, CSS (`globals.css`) |
 | **Backend / API** | Next.js Route Handlers (`runtime = "nodejs"`), Server Components, Vercel Python Serverless Function (`api/scholar_pipeline.py`) with local `node:child_process` fallback |
 | **Python Engine** | Python 3.9+ (Vercel Python runtime / local `.venv`), `beautifulsoup4`, `lxml`, `requests`, `pypdf`, `ddgs` |
-| **Database** | PostgreSQL / Supabase (`pg` pool) with 8 RLS-enabled tables (`JSONB` workspaces & live catalog, encrypted Gmail tokens, preferences, DNC) |
+| **Database** | PostgreSQL / Supabase (`pg` pool) with 9 RLS-enabled tables (`JSONB` workspaces & live catalog, encrypted Gmail tokens, reply logs, notifications, preferences, DNC) |
 | **Auth & Security** | Node `crypto` (`scrypt`, `timingSafeEqual`, SHA-256 session tokens, AES-256-GCM token encryption), HTTP-only cookies, Supabase Google OAuth, sliding-window rate limiting |
 | **AI & Document Parsing** | `mammoth` (DOCX), multi-provider AI adapter (`lib/ai.ts`: Gemini `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`, optional Anthropic/OpenAI/OpenRouter), `pypdf` (paper PDF scan) |
 | **External Data Sources** | Google Scholar profiles & `label:` search, OpenAlex (`/works`, `/authors`, `/institutions`), EURAXESS live listings, arXiv API, Semantic Scholar API, DuckDuckGo (`ddgs`) |
