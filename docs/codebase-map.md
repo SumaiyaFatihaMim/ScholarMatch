@@ -62,8 +62,10 @@ ScholarMatch/
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
 │   ├── globals.css                       # Global styles
-│   ├── layout.tsx                        # RootLayout HTML shell
-│   ├── page.tsx                          # Redirects / -> /dashboard
+│   ├── layout.tsx                        # RootLayout HTML shell + optional GOOGLE_SITE_VERIFICATION meta tag
+│   ├── page.tsx                          # Public landing homepage (links to /privacy, /terms, /sign-in, /sign-up, or dashboard if signed in)
+│   ├── privacy/page.tsx                  # Public Privacy Policy with Google API Limited Use & gmail.send disclosure
+│   ├── terms/page.tsx                    # Public Terms of Service page
 │   ├── sign-in/page.tsx                  # Renders AuthForm (signin) + query param sanitization
 │   ├── sign-up/page.tsx                  # Renders AuthForm (signup) + query param sanitization
 │   ├── auth/callback/route.ts            # Supabase Google OAuth callback (upserts user + stores Gmail tokens)
@@ -198,8 +200,9 @@ app/(protected|admin)/layout.tsx
 
 | Route | Layout / Guard | Rendered Component |
 | --- | --- | --- |
-| `/` | Server redirect | Redirects to `/dashboard` |
-| `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (Google button below email/password form) |
+| `/` | Public | Public landing homepage (links to `/privacy`, `/terms`, `/sign-in`, `/sign-up`, or dashboard CTA when signed in) |
+| `/privacy`, `/terms` | Public | `PrivacyPolicyPage` (Google API Limited Use + `gmail.send` disclosure) / `TermsOfServicePage` |
+| `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (Google button below email/password form + legal links) |
 | `/dashboard` | `(protected)/layout.tsx` (auth required; admins -> `/admin`) | `OverviewScreen` |
 | `/profile` | `(protected)/layout.tsx` | `ProfileScreen` (Scholar import, AI CV extract, SOP/CV bullet review) + `AccountProfile` |
 | `/opportunities`, `/opportunities/[id]` | `(protected)/layout.tsx` | `OpportunitiesScreen` / `OpportunityDetail` |
@@ -265,6 +268,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 - `DATABASE_URL` (required): PostgreSQL / Supabase Session pooler connection string (URL-encode `#` as `%23`).
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: Supabase project config for Google OAuth.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`: Gmail OAuth token refresh & AES-256-GCM encryption.
+- `GOOGLE_SITE_VERIFICATION`: Optional Google Search Console meta tag token for OAuth homepage ownership verification.
 - `GEMINI_API_K1`: Primary Gemini API key (`gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`).
 - `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`: Optional secondary AI fallbacks.
 - `INTERNAL_API_SECRET`, `SCHOLAR_PIPELINE_URL`, `PYTHON_BIN`, `OPENALEX_API_KEY`: Python pipeline & OpenAlex config.

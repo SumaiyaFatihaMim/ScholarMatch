@@ -90,7 +90,12 @@ export default function AuthForm({mode,initialError=""}:{mode:"signin"|"signup";
         {isSignup?"Already have an account?":"New to ScholarMatch?"}{" "}
         <Link href={isSignup?"/sign-in":"/sign-up"}>{isSignup?"Sign in":"Create an account"}</Link>
       </p>
-      <p className="auth-security">Your account is secured with a private server-side session.</p>
+      <p className="auth-security">
+        Your account is secured with a private server-side session.{" "}
+        <Link href="/privacy" style={{color:"#365ee8",textDecoration:"underline"}}>Privacy Policy</Link>
+        {" · "}
+        <Link href="/terms" style={{color:"#365ee8",textDecoration:"underline"}}>Terms</Link>
+      </p>
     </section>
   </main>;
 }

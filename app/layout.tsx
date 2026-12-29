@@ -3,7 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ScholarMatch | Find your research fit",
-  description: "Interactive ScholarMatch MVP demo for research opportunities, fit scores, applications and outreach drafts.",
+  description:
+    "Discover live research opportunities, match academic supervisors, track graduate applications, and send user-approved outreach emails via Gmail.",
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION.trim() } }
+    : {}),
 };
 
 export const viewport:Viewport={
