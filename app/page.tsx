@@ -129,8 +129,9 @@ export default async function HomePage() {
             </div>
             <h2 style={{ fontSize: 16, marginBottom: 8 }}>Consent-First Gmail Outreach</h2>
             <p style={{ fontSize: 13, lineHeight: 1.6, color: "#68768f", margin: 0 }}>
-              Optionally connect Gmail with the minimal <code>gmail.send</code> scope to send only emails you review
-              and approve—with daily send caps and a Do-Not-Contact list.
+              Optionally connect Gmail with <code>gmail.send</code> and <code>gmail.readonly</code> to send only emails
+              you review and approve and detect replies on those outreach threads—with daily caps and a Do-Not-Contact
+              list.
             </p>
           </div>
         </section>
@@ -138,9 +139,9 @@ export default async function HomePage() {
         <section className="notice" style={{ marginBottom: 0 }}>
           <ShieldCheck size={18} />
           <div>
-            <strong>Privacy &amp; Google API Limited Use:</strong> ScholarMatch requests <code>gmail.send</code> only
-            to transmit outreach emails that you explicitly approve. It never reads, searches, modifies, or deletes
-            messages in your inbox. Read our full{" "}
+            <strong>Privacy &amp; Google API Limited Use:</strong> ScholarMatch requests <code>gmail.send</code> to
+            transmit outreach emails you explicitly approve and <code>gmail.readonly</code> only to check for replies on
+            those specific outreach threads. It never modifies or deletes messages in your inbox. Read our full{" "}
             <Link href="/privacy" style={{ color: "#365ee8", fontWeight: 700, textDecoration: "underline" }}>
               Privacy Policy
             </Link>{" "}

@@ -5,7 +5,7 @@ import { GraduationCap } from "lucide-react";
 export const metadata: Metadata = {
   title: "Privacy Policy | ScholarMatch",
   description:
-    "How ScholarMatch collects, uses, encrypts, retains, and protects account data and Google API user data including gmail.send.",
+    "How ScholarMatch collects, uses, encrypts, retains, and protects account data and Google API user data including gmail.send and gmail.readonly.",
 };
 
 const sectionStyle = {
@@ -104,8 +104,9 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Outreach logs &amp; safety preferences:</strong> Recipients you add to your Do-Not-Contact list,
-                your consent and retention preferences, daily send cap settings, and metadata of emails you explicitly
-                send through ScholarMatch (recipient email, subject, body, Gmail message/thread ID, and timestamp).
+                your consent and retention preferences, daily send cap settings, metadata of emails you explicitly send
+                through ScholarMatch (recipient email, subject, body, Gmail message/thread ID, and timestamp), and reply
+                classification metadata (label, short summary, snippet, and notification status) when you check replies.
               </li>
               <li>
                 <strong>Google account &amp; OAuth data:</strong> Described in detail in Section 3 below.
@@ -131,13 +132,20 @@ export default function PrivacyPolicyPage() {
                 single follow-up) from your Gmail account <strong>only after you review, check the approval box, and
                 explicitly click Send</strong>.
               </li>
+              <li>
+                <code>https://www.googleapis.com/auth/gmail.readonly</code> — used strictly to check Gmail threads for
+                messages that you previously sent via ScholarMatch so we can detect professor replies, classify reply
+                status (such as Interested, More Info, Not Accepting, Referral, or Auto-Reply), and show an in-app
+                notification. We only inspect thread IDs stored in your own outreach logs (up to the 25 most recent
+                unanswered threads per sync) and do not bulk-index unrelated messages in your inbox.
+              </li>
             </ul>
             <p style={paragraphStyle}>
               <strong>What we never do with Gmail data:</strong> ScholarMatch does <strong>not</strong> request{" "}
-              <code>gmail.readonly</code>, <code>gmail.modify</code>, or full mailbox scopes. It cannot read, search,
-              index, modify, or delete emails in your inbox. We never send automated emails without your explicit
-              per-email approval, never sell or rent Google user data, never use it for advertising, and never use Google
-              OAuth tokens or email contents to train machine-learning or AI models.
+              <code>gmail.modify</code> or full mailbox (<code>mail.google.com</code>) scopes. It cannot modify, label,
+              or delete emails in your inbox. We never send automated emails without your explicit per-email approval,
+              never sell or rent Google user data, never use it for advertising, and never use Google OAuth tokens or
+              email contents to train machine-learning or AI models.
             </p>
             <div className="notice" style={{ marginBottom: 0, marginTop: 14 }}>
               <div>
@@ -212,8 +220,8 @@ export default function PrivacyPolicyPage() {
               <li>
                 <strong>AI providers (optional user-triggered actions):</strong> Google Gemini (and optional fallback
                 providers Anthropic, OpenAI, or OpenRouter) receive only the specific profile text, CV upload, draft
-                prompt, or pasted reply text you choose to submit. We do <strong>not</strong> share Gmail OAuth tokens
-                or access to your inbox with any AI provider.
+                prompt, or reply snippet submitted when you trigger drafting, review, or reply classification. We do{" "}
+                <strong>not</strong> share Google OAuth tokens or general mailbox access with any AI provider.
               </li>
             </ul>
             <p style={paragraphStyle}>
