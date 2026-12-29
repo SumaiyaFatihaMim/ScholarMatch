@@ -164,14 +164,20 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
           </div>
         </div>
         <div className="topbar-right">
-          {!isAdmin&&(
-            <Link href="/professors" className="btn btn-primary btn-small topbar-scholars-btn" onClick={()=>setMobileMenu(false)}>
-              <GraduationCap size={15}/> <span>Scholars</span>
-            </Link>
-          )}
           <button className="sign-out-button" onClick={()=>void signOut()} disabled={signingOut}>
             <LogOut size={14}/>{signingOut?"Signing out...":"Sign out"}
           </button>
+          {!isAdmin&&(
+            <Link
+              href="/professors"
+              className={`icon-button topbar-icon-btn ${view==="recommendations"?"is-active":""}`}
+              aria-label="Scholars"
+              title="Scholars"
+              onClick={()=>setMobileMenu(false)}
+            >
+              <GraduationCap size={19}/>
+            </Link>
+          )}
           {!isAdmin&&(
             <div className="notif-wrap" ref={notifRef}>
               <button

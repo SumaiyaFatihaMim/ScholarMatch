@@ -273,26 +273,46 @@ export default function ProfessorsScreen(){
           return (
             <article className="prof-card" key={pr.id}>
               <div className="prof-card-top">
-                <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
+                <div className="prof-top-left">
+                  <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
+                  {pr.url&&(
+                    <a
+                      className="prof-official-pill"
+                      href={safeURL(pr.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open official profile"
+                    >
+                      Official <ExternalLink size={11}/>
+                    </a>
+                  )}
+                </div>
                 <div className={`prof-fit ${pr.score>=75?"high":pr.score>=55?"mid":""}`}>
                   <span>MATCH SCORE</span>
                   <strong>{pr.score}<small>%</small></strong>
                 </div>
               </div>
-              <Link href={professorHref(pr.id)} className="prof-name-link">
-                <h3>{pr.name}</h3>
-              </Link>
-              <p className="prof-org">{pr.institution}<span>|</span>{countryLabel(pr.country)}</p>
+
+              <div className="prof-identity">
+                <Link href={professorHref(pr.id)} className="prof-name-link">
+                  <h3>{pr.name}</h3>
+                </Link>
+                <p className="prof-org">{pr.institution}<span>·</span>{countryLabel(pr.country)}</p>
+              </div>
+
               <div className="topic-tags">
                 {(pr.matchedTags?.length?pr.matchedTags:pr.topics).slice(0,3).map(t=><span className="chip" key={t}>{t}</span>)}
               </div>
+
               {(typeof pr.hIndex==="number"||pr.verifiedDomain)&&(
                 <div className="prof-meta-line">
                   {typeof pr.hIndex==="number"&&<span>h-index {pr.hIndex}</span>}
-                  {pr.verifiedDomain&&<span>@{pr.verifiedDomain}</span>}
+                  {pr.verifiedDomain&&<span className="truncate">@{pr.verifiedDomain}</span>}
                 </div>
               )}
+
               <div className="paper-info"><BookOpen size={14}/><span>{pr.paper}</span></div>
+
               {pr.email?(
                 <div className="availability has-email">
                   <Mail size={13}/>
@@ -302,6 +322,7 @@ export default function ProfessorsScreen(){
               ):(
                 <div className="availability">Email not listed yet</div>
               )}
+
               <div className="prof-actions">
                 <button className="btn btn-small btn-primary" onClick={()=>handleOutreach(pr)}>
                   <Mail size={14}/> Outreach
@@ -316,14 +337,9 @@ export default function ProfessorsScreen(){
                   title={saved?"Saved in tracker":"Save to tracker"}
                   onClick={()=>addTracked("professor",pr.id,pr.name,pr.institution)}
                 >
-                  {saved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>}
+                  {saved?<BookmarkCheck size={16}/>:<Bookmark size={16}/>}
                 </button>
               </div>
-              {pr.url&&(
-                <a className="source-link" href={safeURL(pr.url)} target="_blank" rel="noreferrer">
-                  Official profile <ExternalLink size={12}/>
-                </a>
-              )}
             </article>
           );
         })}
