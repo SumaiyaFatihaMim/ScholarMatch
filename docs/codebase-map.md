@@ -139,10 +139,10 @@ ScholarMatch/
     │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
         ├── account-profile.tsx           # Account name/email & password change forms
-        ├── dashboard-shell.tsx           # Minimal sidebar, topbar Scholars CTA (GraduationCap), Notification Center popover, footer credit/legal links, mobile nav
+        ├── dashboard-shell.tsx           # Minimal sidebar, topbar Scholars CTA + Bell (left of avatar on PC/mobile) with On/Off toggle popover, footer credit/legal links, mobile nav
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
         ├── opportunity-card.tsx          # Reorganized OpportunityCard (full-width 2-line title, clean deadlines, softened orgs, single status/score badge)
-        ├── provider.tsx                  # Central client state, workspace sync, outreach status, notifications, reply sync
+        ├── provider.tsx                  # Central client state, debounced workspace sync, safeReadJson, outreach status, notifications, reply sync
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Scholars), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
@@ -154,7 +154,7 @@ ScholarMatch/
             ├── public-opportunity-detail.tsx # Public opportunity detail view with criteria summary & sign-in CTA
             ├── recommendations.tsx       # Scholars directory: multi-select Countries & Topics/Fields dropdowns, relevance sort, collapsible Scholar pipeline
             ├── professor-detail.tsx      # Single professor metadata, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
-            ├── outreach.tsx              # Master-detail Gemini mail studio, auto-draft redirect, persisted drafts, reply sync & classifier
+            ├── outreach.tsx              # Structured 2-column Outreach studio (Queue + Sent log left; Composer + Reply classifier right), Connect Gmail CTA
             ├── tracker.tsx               # 5-column Kanban with drag-and-drop, sent/reply badges, search, type filter, manual items
             └── settings.tsx              # Gmail connect/disconnect, consent/retention/daily cap, DNC manager, self-service account deletion
 ```

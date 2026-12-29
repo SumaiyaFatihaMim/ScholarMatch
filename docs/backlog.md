@@ -62,6 +62,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Minimal UI redesign, topbar Explore button with corrected icons (`User` for Profile, `GraduationCap` for Explore), AI footprint removal, compact multi-select Country/Topic dropdowns, and real synced dashboard metrics
 - [x] Master-detail Outreach studio with auto-draft redirect (`/outreach?professor=<slug>&autoDraft=1`), persisted drafts, inline email editing, and live sent/reply badges on Tracker cards
 - [x] Hardened Gemini fallback chain (`gemini-3.6-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.8-flash` -> `gemini-4-hydrogen` -> `gemini-helium`, 10s timeout), debounced workspace sync with safe JSON parsing, and explicit **Connect Gmail to send** UX with inline blocker hints
+- [x] Mobile topbar Notification Bell beside Profile avatar, persistent default-ON **On/Off** toggle inside notification popover, and reorganized 2-column Outreach studio (`Sent & reply log` directly below `Queue`)
 - [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
 ## Module E: Admin & Operations

@@ -298,54 +298,93 @@ export default function OutreachScreen(){
 
     {sendError&&<div className="error-banner" style={{marginBottom:16}}>{sendError}</div>}
 
-    {store.recipients.length===0?(
-      <div className="panel">
-        <Empty
-          icon={MessageSquareText}
-          title="No professors selected for outreach"
-          detail="Open Scholars, pick a matched researcher, and click Outreach to draft a tailored research collaboration email."
-          action={<button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Open Scholars <ArrowRight size={16}/></button>}
-        />
-      </div>
-    ):(
-      <div className="outreach-studio">
+    <div className="outreach-grid">
+      <div className="outreach-sidebar-col">
         <aside className="panel recipient-rail" aria-label="Recipients">
           <div className="rail-head">
             <strong>Queue ({store.recipients.length})</strong>
             <span className="fineprint" style={{margin:0}}>{repliedCount} replied</span>
           </div>
-          <div className="rail-list">
-            {store.recipients.map(rec=>{
-              const log=getLogForRecipient(rec.id);
-              const isActive=activeRec?.id===rec.id;
-              return (
-                <button
-                  key={rec.id}
-                  type="button"
-                  className={`rail-item ${isActive?"active":""}`}
-                  onClick={()=>setSelectedId(rec.id)}
-                >
-                  <div className="face face-1">{first(rec.professor.name)}</div>
-                  <div className="rail-item-meta">
-                    <strong>{rec.professor.name}</strong>
-                    <small>{rec.professor.institution}</small>
-                    <div className="rail-badges">
-                      {log?.status==="replied"?(
-                        <span className="status-pill replied">Replied{log.replyClassification?`: ${log.replyClassification}`:""}</span>
-                      ):log?(
-                        <span className="status-pill sent">Sent</span>
-                      ):(
-                        <span className="status-pill draft">{rec.draftBody?"Draft ready":"New"}</span>
-                      )}
+          {store.recipients.length===0?(
+            <div className="rail-empty">
+              <p>Queue is empty.</p>
+              <button type="button" className="btn btn-light btn-small" onClick={()=>navigate("recommendations")}>
+                <Plus size={13}/> Add from Scholars
+              </button>
+            </div>
+          ):(
+            <div className="rail-list">
+              {store.recipients.map(rec=>{
+                const log=getLogForRecipient(rec.id);
+                const isActive=activeRec?.id===rec.id;
+                return (
+                  <button
+                    key={rec.id}
+                    type="button"
+                    className={`rail-item ${isActive?"active":""}`}
+                    onClick={()=>setSelectedId(rec.id)}
+                  >
+                    <div className="face face-1">{first(rec.professor.name)}</div>
+                    <div className="rail-item-meta">
+                      <strong>{rec.professor.name}</strong>
+                      <small>{rec.professor.institution}</small>
+                      <div className="rail-badges">
+                        {log?.status==="replied"?(
+                          <span className="status-pill replied">Replied{log.replyClassification?`: ${log.replyClassification}`:""}</span>
+                        ):log?(
+                          <span className="status-pill sent">Sent</span>
+                        ):(
+                          <span className="status-pill draft">{rec.draftBody?"Draft ready":"New"}</span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </aside>
 
-        {activeRec&&(()=>{
+        <section className="panel outreach-sent-panel">
+          <div className="section-head" style={{marginBottom:12}}>
+            <div>
+              <h2 style={{fontSize:14}}>Sent &amp; reply log</h2>
+              <p style={{fontSize:11.5}}>Synced with Tracker &amp; Gmail.</p>
+            </div>
+            <span className="count-pill">{sentLogs.length}</span>
+          </div>
+          {sentLogs.length===0?(
+            <p className="fineprint" style={{margin:0}}>No emails sent yet. Sent outreach and detected replies will appear here.</p>
+          ):(
+            <div className="sent-log-list outreach-sent-list">
+              {sentLogs.slice(0,12).map((log,idx)=>(
+                <div className="sent-log-row" key={`${log.id||log.recipientId}-${idx}`}>
+                  <div style={{minWidth:0}}>
+                    <strong>{log.recipientName||log.recipientEmail}</strong>
+                    <p className="sent-log-subj">{log.subject}</p>
+                    <small>{new Date(log.sentAt).toLocaleDateString()}</small>
+                  </div>
+                  <span className={`status-pill ${log.status==="replied"?"replied":"sent"}`}>
+                    {log.status==="replied"?(log.replyClassification||"Replied"):"Sent"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="outreach-main-col">
+        {!activeRec?(
+          <div className="panel">
+            <Empty
+              icon={MessageSquareText}
+              title="No professors selected for outreach"
+              detail="Open Scholars, pick a matched researcher, and click Outreach to draft a tailored research collaboration email."
+              action={<button className="btn btn-primary" onClick={()=>navigate("recommendations")}>Open Scholars <ArrowRight size={16}/></button>}
+            />
+          </div>
+        ):(()=>{
           const baseDraft=buildDraft(p,activeRec.professor);
           const subject=activeRec.draftSubject??baseDraft.subject;
           const body=activeRec.draftBody??baseDraft.body;
@@ -492,85 +531,55 @@ export default function OutreachScreen(){
             </section>
           );
         })()}
-      </div>
-    )}
 
-    <div className="two-col-layout" style={{marginTop:20}}>
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>Sent &amp; reply log</h2>
-            <p>Synced directly with your PostgreSQL outreach history and Tracker.</p>
+        <section className="panel">
+          <div className="section-head" style={{marginBottom:12}}>
+            <div>
+              <h2>Log or classify a reply</h2>
+              <p>Paste a professor&apos;s reply to classify intent with Gemini and notify your tracker.</p>
+            </div>
           </div>
-          <span className="count-pill">{sentLogs.length} sent</span>
-        </div>
-        {sentLogs.length===0?(
-          <p className="fineprint" style={{margin:0}}>No emails sent yet. Generate a draft and press Send email once Gmail is connected.</p>
-        ):(
-          <div className="sent-log-list">
-            {sentLogs.slice(0,10).map((log,idx)=>(
-              <div className="sent-log-row" key={`${log.id||log.recipientId}-${idx}`}>
-                <div>
-                  <strong>{log.recipientName||log.recipientEmail}</strong>
-                  <p>{log.subject}</p>
-                  <small>{log.recipientEmail} | {new Date(log.sentAt).toLocaleDateString()}</small>
-                </div>
-                <span className={`status-pill ${log.status==="replied"?"replied":"sent"}`}>
-                  {log.status==="replied"?`Replied${log.replyClassification?`: ${log.replyClassification}`:""}`:"Sent"}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>Log or classify a reply</h2>
-            <p>Paste a professor&apos;s reply to classify intent with Gemini and trigger a notification.</p>
-          </div>
-        </div>
-        <div className="fields-stack">
-          <input
-            className="form-control"
-            type="email"
-            placeholder="Professor email address"
-            value={replySenderEmail}
-            onChange={e=>setReplySenderEmail(e.target.value)}
-          />
-          <textarea
-            className="form-control"
-            rows={4}
-            placeholder="Paste reply text here..."
-            value={replyText}
-            onChange={e=>setReplyText(e.target.value)}
-          />
-          <label className="small-check">
-            <input type="checkbox" checked={saveReplyNotification} onChange={e=>setSaveReplyNotification(e.target.checked)}/>
-            Save reply status to tracker and notify me
-          </label>
-          <div className="inline-actions" style={{marginTop:0}}>
-            <button className="btn btn-small btn-primary" disabled={classifying} onClick={()=>void classifyReply()}>
-              {classifying?<RefreshCw size={14} className="spin"/>:<Mail size={14}/>}
-              {classifying?"Classifying...":"Classify reply"}
-            </button>
-          </div>
-        </div>
-        {replyResult&&(
-          <div className="reply-result-box">
-            <div className="tagline">{replyResult.classification.label.toUpperCase()}</div>
-            <p>{replyResult.classification.summary}</p>
-            <p className="fineprint"><strong>Next:</strong> {replyResult.classification.nextAction}</p>
-            {replyResult.classification.returnDate&&<p className="fineprint"><strong>Return date:</strong> {replyResult.classification.returnDate}</p>}
-            {replyResult.classification.label==="Not Accepting"&&replySenderEmail.trim()&&(
-              <button className="btn btn-small btn-light" style={{marginTop:8}} onClick={()=>void blockEmail(replySenderEmail.trim(),"Replied not accepting")}>
-                <Ban size={13}/> Add to Do-Not-Contact
+          <div className="fields-stack">
+            <input
+              className="form-control"
+              type="email"
+              placeholder="Professor email address"
+              value={replySenderEmail}
+              onChange={e=>setReplySenderEmail(e.target.value)}
+            />
+            <textarea
+              className="form-control"
+              rows={3}
+              placeholder="Paste reply text here..."
+              value={replyText}
+              onChange={e=>setReplyText(e.target.value)}
+            />
+            <div className="reply-classify-bar">
+              <label className="small-check">
+                <input type="checkbox" checked={saveReplyNotification} onChange={e=>setSaveReplyNotification(e.target.checked)}/>
+                Save reply status to tracker and notify me
+              </label>
+              <button className="btn btn-small btn-primary" disabled={classifying} onClick={()=>void classifyReply()}>
+                {classifying?<RefreshCw size={14} className="spin"/>:<Mail size={14}/>}
+                {classifying?"Classifying...":"Classify reply"}
               </button>
-            )}
+            </div>
           </div>
-        )}
-      </section>
+          {replyResult&&(
+            <div className="reply-result-box">
+              <div className="tagline">{replyResult.classification.label.toUpperCase()}</div>
+              <p>{replyResult.classification.summary}</p>
+              <p className="fineprint"><strong>Next:</strong> {replyResult.classification.nextAction}</p>
+              {replyResult.classification.returnDate&&<p className="fineprint"><strong>Return date:</strong> {replyResult.classification.returnDate}</p>}
+              {replyResult.classification.label==="Not Accepting"&&replySenderEmail.trim()&&(
+                <button className="btn btn-small btn-light" style={{marginTop:8}} onClick={()=>void blockEmail(replySenderEmail.trim(),"Replied not accepting")}>
+                  <Ban size={13}/> Add to Do-Not-Contact
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   </>;
 }

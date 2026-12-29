@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {
-  Bell,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Download,FileText,
+  Bell,BellOff,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Download,FileText,
   Globe,GraduationCap,LayoutDashboard,LogOut,Mail,MoreHorizontal,RefreshCw,
   Settings2,Shield,ShieldCheck,User,Users,X,
 } from "lucide-react";
@@ -42,7 +42,24 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
   ];
   const [signingOut,setSigningOut]=useState(false);
   const [notifOpen,setNotifOpen]=useState(false);
+  const [notifEnabled,setNotifEnabled]=useState(true);
   const notifRef=useRef<HTMLDivElement>(null);
+
+  useEffect(()=>{
+    try{
+      const saved=localStorage.getItem("scholarmatch-notif-enabled-v1");
+      if(saved==="false")setNotifEnabled(false);
+    }catch{}
+  },[]);
+
+  function toggleNotifications(){
+    setNotifEnabled(prev=>{
+      const next=!prev;
+      try{localStorage.setItem("scholarmatch-notif-enabled-v1",String(next));}catch{}
+      notify(next?"Notifications enabled":"Notifications turned off");
+      return next;
+    });
+  }
 
   useEffect(()=>{
     function onOutside(e:MouseEvent){
@@ -148,27 +165,45 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
         </div>
         <div className="topbar-right">
           {!isAdmin&&(
-            <Link href="/professors" className="btn btn-primary btn-small" onClick={()=>setMobileMenu(false)}>
-              <GraduationCap size={15}/> Scholars
+            <Link href="/professors" className="btn btn-primary btn-small topbar-scholars-btn" onClick={()=>setMobileMenu(false)}>
+              <GraduationCap size={15}/> <span>Scholars</span>
             </Link>
           )}
+          <button className="sign-out-button" onClick={()=>void signOut()} disabled={signingOut}>
+            <LogOut size={14}/>{signingOut?"Signing out...":"Sign out"}
+          </button>
           {!isAdmin&&(
             <div className="notif-wrap" ref={notifRef}>
               <button
                 type="button"
-                className="icon-button notif-button"
-                aria-label={`Notifications${unreadCount>0?` (${unreadCount} unread)`:""}`}
+                className={`icon-button notif-button ${notifEnabled?"":"is-muted"}`}
+                aria-label={`Notifications${!notifEnabled?" (off)":unreadCount>0?` (${unreadCount} unread)`:""}`}
                 aria-expanded={notifOpen}
                 onClick={()=>setNotifOpen(v=>!v)}
               >
-                <Bell size={18}/>
-                {unreadCount>0&&<span className="notif-badge">{unreadCount>9?"9+":unreadCount}</span>}
+                {notifEnabled?<Bell size={18}/>:<BellOff size={18}/>}
+                {notifEnabled&&unreadCount>0&&<span className="notif-badge">{unreadCount>9?"9+":unreadCount}</span>}
               </button>
               {notifOpen&&(
                 <div className="notif-popover" role="dialog" aria-label="Notifications">
                   <div className="notif-head">
                     <strong>Notifications</strong>
-                    <div className="notif-head-actions">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={notifEnabled}
+                      aria-label={notifEnabled?"Turn notifications off":"Turn notifications on"}
+                      className={`notif-switch ${notifEnabled?"is-on":""}`}
+                      onClick={toggleNotifications}
+                    >
+                      <span className="notif-switch-label">{notifEnabled?"On":"Off"}</span>
+                      <span className="notif-switch-track" aria-hidden="true">
+                        <span className="notif-switch-thumb"/>
+                      </span>
+                    </button>
+                  </div>
+                  {notifEnabled&&(
+                    <div className="notif-subbar">
                       <button
                         type="button"
                         className="ms-mini-btn"
@@ -176,17 +211,23 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
                         onClick={()=>void syncMailReplies()}
                         title="Check Gmail for professor replies"
                       >
-                        <RefreshCw size={12} className={syncingReplies?"spin":""}/> {syncingReplies?"Checking":"Sync replies"}
+                        <RefreshCw size={12} className={syncingReplies?"spin":""}/> {syncingReplies?"Checking...":"Sync replies"}
                       </button>
                       {unreadCount>0&&(
                         <button type="button" className="ms-mini-btn muted" onClick={()=>void markAllNotificationsRead()}>
-                          <CheckCheck size={12}/> Read all
+                          <CheckCheck size={12}/> Read all ({unreadCount})
                         </button>
                       )}
                     </div>
-                  </div>
+                  )}
                   <div className="notif-list">
-                    {notifications.length===0?(
+                    {!notifEnabled?(
+                      <div className="notif-empty">
+                        <BellOff size={20}/>
+                        <p>Notifications are off</p>
+                        <span>Toggle On above anytime to see reply alerts and unread badges.</span>
+                      </div>
+                    ):notifications.length===0?(
                       <div className="notif-empty">
                         <Mail size={20}/>
                         <p>No mail reply notifications yet.</p>
@@ -217,9 +258,6 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
               )}
             </div>
           )}
-          <button className="sign-out-button" onClick={()=>void signOut()} disabled={signingOut}>
-            <LogOut size={14}/>{signingOut?"Signing out...":"Sign out"}
-          </button>
           {!isAdmin&&(
             <Link href="/profile" className="top-avatar" aria-label="Open user profile" title="My Profile" onClick={()=>setMobileMenu(false)}>
               {first(p.name||userName)}
