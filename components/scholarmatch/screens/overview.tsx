@@ -4,7 +4,7 @@ import {
   AlertCircle,ArrowRight,ArrowUpRight,BriefcaseBusiness,CheckCircle2,
   ChevronRight,GraduationCap,Mail,RefreshCw,Target,
 } from "lucide-react";
-import {Ring,first,asList,fmt,professorHref,stages} from "../ui";
+import {Ring,first,asList,fmt,professorHref,stages,stageLabel} from "../ui";
 import {useScholarMatch} from "../provider";
 
 export default function OverviewScreen(){
@@ -99,7 +99,7 @@ export default function OverviewScreen(){
           <div className="stage-bars">
             {stageCounts.map(s=>(
               <div className="stage-bar-row" key={s.stage}>
-                <span className="stage-bar-label">{s.stage}</span>
+                <span className="stage-bar-label">{stageLabel(s.stage)}</span>
                 <div className="score-track">
                   <span style={{width:`${s.count>0?Math.max(8,(s.count/maxStage)*100):0}%`}}/>
                 </div>

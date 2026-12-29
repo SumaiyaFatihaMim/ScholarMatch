@@ -144,7 +144,7 @@ ScholarMatch/
         ├── opportunity-card.tsx          # Reorganized OpportunityCard (full-width 2-line title, clean deadlines, softened orgs, single status/score badge)
         ├── provider.tsx                  # Central client state, debounced workspace sync, safeReadJson, outreach status, notifications, reply sync
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
-        ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Scholars), professorOutreachHref, Ring, ScoreBar, Empty
+        ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
             ├── overview.tsx              # Real synced KPIs, profile readiness, pipeline stage bars, outreach stats, top 4 researchers
             ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form

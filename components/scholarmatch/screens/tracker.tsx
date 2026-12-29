@@ -3,7 +3,7 @@ import {useMemo,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {ArrowRight,ClipboardCheck,Mail,Plus,Search,X} from "lucide-react";
 import type {Stage} from "@/lib/data";
-import {Empty,professorHref,professorOutreachHref,professorSlug,stages} from "../ui";
+import {Empty,professorHref,professorOutreachHref,professorSlug,stages,stageLabel} from "../ui";
 import {useScholarMatch} from "../provider";
 
 export default function ApplicationsScreen(){
@@ -102,7 +102,7 @@ export default function ApplicationsScreen(){
             </label>
             <label className="field"><span>Stage</span>
               <select className="form-control" value={newStage} onChange={e=>setNewStage(e.target.value as Stage)}>
-                {stages.map(st=><option key={st} value={st}>{st}</option>)}
+                {stages.map(st=><option key={st} value={st}>{stageLabel(st)}</option>)}
               </select>
             </label>
             <label className="field"><span>Title *</span>
@@ -164,7 +164,7 @@ export default function ApplicationsScreen(){
           >
             <div className="kanban-head">
               <span className={`kanban-dot dot-${i}`}/>
-              <strong>{stage}</strong>
+              <strong>{stageLabel(stage)}</strong>
               <span className="kanban-count">{items.length}</span>
             </div>
             {items.map(t=>{
@@ -205,7 +205,7 @@ export default function ApplicationsScreen(){
                     value={t.stage}
                     onChange={e=>moveItem(t.kind,t.id,e.target.value as Stage)}
                   >
-                    {stages.map(x=><option key={x}>{x}</option>)}
+                    {stages.map(x=><option key={x} value={x}>{stageLabel(x)}</option>)}
                   </select>
                   <button
                     className="kanban-remove"

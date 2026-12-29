@@ -13,6 +13,7 @@ export const nav:Nav[]=[
   {id:"settings",label:"Settings",icon:Settings2},
 ];
 export const stages:Stage[]=["Interested","Preparing","Applied","Interview","Result"];
+export const stageLabel=(stage:Stage)=>stage==="Interested"?"Saved":stage;
 export const first=(s:string)=>s.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
 export const asList=(s:string)=>s.split(",").map(x=>x.trim()).filter(Boolean);
 export const safeURL=(s:string)=>s.startsWith("https://")||s.startsWith("http://")?s:"";

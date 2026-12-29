@@ -54,7 +54,7 @@ Legend: `[x]` done · `[ ]` undone
 
 ## Module D: Outreach Campaigns & Tracker
 - [x] Single-click draft generation (`buildDraft`), approval checkbox, and clipboard copy (with discovered email copy)
-- [x] 5-stage application tracker (`Interested`, `Preparing`, `Applied`, `Interview`, `Result`) with drag-and-drop, filters, manual items, and auto-sync from sent outreach
+- [x] 5-stage application tracker (`Saved` [internal `Interested`], `Preparing`, `Applied`, `Interview`, `Result`) with drag-and-drop, filters, manual items, and auto-sync from sent outreach
 - [x] Supabase Google OAuth & Gmail API (`gmail.send`) connection for sending approved drafts from the student's inbox
 - [x] Gemini API integration for drafting/polishing outreach emails and single follow-up drafts (`POST /api/ai/draft` via `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`)
 - [x] Staggered campaign schedule preview, daily send cap (`1..20`, default `10`), same-department warning (`>2`), and Do-Not-Contact list (`/api/outreach/dnc`, `/api/outreach/send`, `/settings`)
