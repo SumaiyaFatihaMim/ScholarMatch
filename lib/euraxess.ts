@@ -1,5 +1,6 @@
 import "server-only";
 import type { Opportunity, Professor } from "@/lib/data";
+import { fetchOpenAlexWithFallback } from "@/lib/openalex";
 
 const CHROME_HEADERS = {
   "User-Agent":
@@ -167,12 +168,11 @@ export async function fetchLiveSeedProfessors(query = "machine learning"): Promi
     sort: "cited_by_count:desc",
     per_page: "15",
   });
-  if (process.env.OPENALEX_API_KEY) params.set("api_key", process.env.OPENALEX_API_KEY);
   try {
-    const res = await fetch(`https://api.openalex.org/works?${params}`, {
-      signal: AbortSignal.timeout(10000),
-      cache: "no-store",
-    });
+    const { response: res } = await fetchOpenAlexWithFallback(
+      `https://api.openalex.org/works?${params}`,
+      { cache: "no-store", timeoutMs: 10000 },
+    );
     if (!res.ok) return [];
     const payload = (await res.json()) as {
       results?: Array<{

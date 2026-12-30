@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { fetchOpenAlexWithFallback } from "@/lib/openalex";
 
 export type AuthorPublication = {
   title: string;
@@ -20,17 +21,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Valid OpenAlex author ID is required." }, { status: 400 });
   }
   const shortId = match[1].toUpperCase();
-  const apiKeyParam = process.env.OPENALEX_API_KEY
-    ? `api_key=${encodeURIComponent(process.env.OPENALEX_API_KEY)}`
-    : "";
 
   try {
-    const authorUrl = `https://api.openalex.org/authors/${shortId}${apiKeyParam ? `?${apiKeyParam}` : ""}`;
-    const worksUrl = `https://api.openalex.org/works?filter=author.id:${shortId}&sort=publication_date:desc&per_page=5${apiKeyParam ? `&${apiKeyParam}` : ""}`;
+    const authorUrl = `https://api.openalex.org/authors/${shortId}`;
+    const worksUrl = `https://api.openalex.org/works?filter=author.id:${shortId}&sort=publication_date:desc&per_page=5`;
 
-    const [authorRes, worksRes] = await Promise.all([
-      fetch(authorUrl, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10000) }),
-      fetch(worksUrl, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10000) }),
+    const [{ response: authorRes }, { response: worksRes }] = await Promise.all([
+      fetchOpenAlexWithFallback(authorUrl, { revalidate: 3600, timeoutMs: 10000 }),
+      fetchOpenAlexWithFallback(worksUrl, { revalidate: 3600, timeoutMs: 10000 }),
     ]);
 
     if (!authorRes.ok) {

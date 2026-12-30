@@ -55,6 +55,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Enforced required multi-select interested countries before professor discovery/search in UI and API routes
 - [x] Fixed `/professors/[...id]` detail routing for OpenAlex URL IDs and upgraded research profile views with `GET /api/openalex/author` metrics and recent publications
 - [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
+- [x] Added API-key-first OpenAlex fallback (`OPENALEX_API_KEY` first, free public endpoint fallback on non-2xx/timeout/error) across `/api/openalex`, `/api/openalex/author`, `lib/euraxess.ts`, and `python/scholar_pipeline.py` (`lib/openalex.ts`, `tests/openalex.test.ts`)
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`) with drag-and-drop, filters, manual entries, and direct detail links
 - [x] Gmail API direct email sending (`POST /api/outreach/send`, `GET/DELETE /api/outreach/status`) that automatically updates the Application Tracker to `Applied`
 - [x] Restored two-part **Filter options** on `/professors` (**Interested countries** + **Field of interests** multi-select chips/custom input) and removed `2A.`/`2B.` heading prefixes (`components/scholarmatch/screens/recommendations.tsx`, `components/scholarmatch/provider.tsx`)

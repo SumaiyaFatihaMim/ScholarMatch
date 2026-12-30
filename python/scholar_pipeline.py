@@ -312,14 +312,34 @@ def _looks_like_person_name(name: str) -> bool:
     return 2 <= len(parts) <= 5
 
 
+def _openalex_get(
+    url: str,
+    session: requests.Session,
+    timeout: int = 10,
+) -> requests.Response:
+    """Calls OpenAlex with OPENALEX_API_KEY first, falling back to the free public endpoint."""
+    api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
+    if api_key:
+        sep = "&" if "?" in url else "?"
+        keyed_url = f"{url}{sep}{urlencode({'api_key': api_key})}"
+        try:
+            res = session.get(keyed_url, timeout=timeout)
+            if res.ok:
+                return res
+        except Exception:
+            pass
+    return session.get(url, timeout=timeout)
+
+
 def _batch_fetch_institution_domains(inst_ids: set[str], session: requests.Session) -> dict[str, str]:
     domains: dict[str, str] = {}
     short_ids = [i.rstrip("/").split("/")[-1] for i in inst_ids if i]
     for start in range(0, len(short_ids), 45):
         batch = short_ids[start : start + 45]
         try:
-            res = session.get(
+            res = _openalex_get(
                 f"https://api.openalex.org/institutions?filter=openalex_id:{'|'.join(batch)}&per_page=50",
+                session,
                 timeout=10,
             )
             if res.ok:
@@ -343,7 +363,6 @@ def _discover_via_openalex(
     """Real-data fallback using OpenAlex /works -> batch /authors + /institutions."""
     author_seeds: dict[str, dict[str, Any]] = {}
     inst_ids: set[str] = set()
-    api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
     country_codes = [c for c in (_normalize_country_code(t) for t in _parse_country_list(target_country)) if c]
     code_set = set(country_codes)
     base_filter = "from_publication_date:2022-01-01"
@@ -357,9 +376,7 @@ def _discover_via_openalex(
             "sort": "cited_by_count:desc",
             "per_page": str(min(per_tag, 25)),
         }
-        if api_key:
-            params["api_key"] = api_key
-        res = session.get(f"https://api.openalex.org/works?{urlencode(params)}", timeout=10)
+        res = _openalex_get(f"https://api.openalex.org/works?{urlencode(params)}", session, timeout=10)
         if not res.ok:
             continue
         for work in res.json().get("results", []):
@@ -412,8 +429,9 @@ def _discover_via_openalex(
     for start in range(0, len(short_author_ids), 45):
         batch = short_author_ids[start : start + 45]
         try:
-            res = session.get(
+            res = _openalex_get(
                 f"https://api.openalex.org/authors?filter=openalex_id:{'|'.join(batch)}&per_page=50",
+                session,
                 timeout=10,
             )
             if res.ok:
@@ -457,8 +475,9 @@ def _enrich_candidate_recent_paper(candidate: dict[str, Any], session: requests.
     if candidate.get("source") == "openalex" and candidate.get("id"):
         short_id = candidate["id"].rstrip("/").split("/")[-1]
         try:
-            res = session.get(
+            res = _openalex_get(
                 f"https://api.openalex.org/works?filter=author.id:{short_id}&sort=publication_date:desc&per_page=1",
+                session,
                 timeout=6,
             )
             if res.ok:

@@ -44,7 +44,7 @@ Legend: `[x]` done · `[ ]` undone
 
 ## Module C: Matching, Discovery & AI Enhancements
 - [x] Rule-based hard eligibility gates and 35/30/15/20 score breakdown (`lib/matching.ts`)
-- [x] OpenAlex live author search (`GET /api/openalex`)
+- [x] OpenAlex live author search (`GET /api/openalex`, `/api/openalex/author`, `lib/openalex.ts`, Python `_openalex_get`) using `OPENALEX_API_KEY` first with automatic free public endpoint fallback
 - [x] Live EURAXESS opportunities feed (`GET /api/opportunities/discover`)
 - [x] Claude CV extraction (`POST /api/ai/extract`)
 - [x] Multi-provider AI adapter layer (Gemini `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash` / Anthropic / OpenAI / OpenRouter in `lib/ai.ts`)

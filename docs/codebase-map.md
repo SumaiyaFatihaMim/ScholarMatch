@@ -46,6 +46,7 @@ ScholarMatch/
 ├── tests/
 │   ├── countries.test.ts                 # Unit tests for lib/countries.ts
 │   ├── matching.test.ts                  # Unit tests for lib/matching.ts
+│   ├── openalex.test.ts                  # Unit tests for API-key-first + free public OpenAlex fallback
 │   ├── rate-limit.test.ts                # Unit tests for lib/rate-limit.ts
 │   └── test_scholar_pipeline.py          # Python unittest suite for python/scholar_pipeline.py
 ├── lib/
@@ -60,6 +61,7 @@ ScholarMatch/
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
 │   ├── matching.ts                       # Scoring (opportunity + relevance-weighted professor), tiering, gaps, regex CV parser, email drafter
+│   ├── openalex.ts                       # fetchOpenAlexWithFallback (tries OPENALEX_API_KEY first, falls back to free public endpoint)
 │   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)

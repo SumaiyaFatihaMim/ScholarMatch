@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { parseCountryList } from "@/lib/countries";
+import { fetchOpenAlexWithFallback } from "@/lib/openalex";
 
 type OpenAlexWork = {
   id?: string;
@@ -39,14 +40,13 @@ export async function GET(request: NextRequest) {
   const filter = `from_publication_date:2022-01-01,authorships.institutions.country_code:${countryCodes.join("|")}`;
 
   const params = new URLSearchParams({ search: query, filter, per_page: "30" });
-  if (process.env.OPENALEX_API_KEY) params.set("api_key", process.env.OPENALEX_API_KEY);
 
   try {
-    const res = await fetch(`https://api.openalex.org/works?${params}`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!res.ok) throw new Error(`OpenAlex returned ${res.status}. Try again later or add OPENALEX_API_KEY.`);
+    const { response: res } = await fetchOpenAlexWithFallback(
+      `https://api.openalex.org/works?${params}`,
+      { revalidate: 3600, timeoutMs: 12000 },
+    );
+    if (!res.ok) throw new Error(`OpenAlex returned ${res.status}. Try again later.`);
 
     const payload = (await res.json()) as { results?: OpenAlexWork[] };
     const map = new Map<
