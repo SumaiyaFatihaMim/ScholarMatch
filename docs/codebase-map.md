@@ -111,7 +111,8 @@ ScholarMatch/
 │       ├── ai/
 │       │   ├── draft/route.ts            # POST Gemini outreach & follow-up email writer (no AI footprints)
 │       │   ├── extract/route.ts          # POST multipart CV -> multi-provider AI extraction (PDF/DOCX/TXT/MD)
-│       │   └── review/route.ts           # POST AI SOP review & CV bullet rewrite suggestions
+│       │   ├── review/route.ts           # POST AI SOP review & CV bullet rewrite suggestions
+│       │   └── suggest-scholars/route.ts # POST AI top 1-2 scholar suggestions from filtered candidates
 │       ├── auth/
 │       │   ├── account/route.ts          # POST update name/email; DELETE self-service account removal
 │       │   ├── google/route.ts           # GET start Supabase Google OAuth (gmail.send + gmail.readonly scopes)
@@ -262,6 +263,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/ai/extract` | `POST` | Session (`401`, RL 12/10m) | `lib/ai.ts` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if no AI key |
 | `/api/ai/draft` | `POST` | Session (`401`, RL 20/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Generates tailored research collaboration cold outreach or follow-up email JSON (`subject`, `body`, `modelUsed`) without emojis or em-dashes |
 | `/api/ai/review` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | SOP review & CV bullet rewrite suggestions (`summary`, `strengths`, `suggestions`, `rewrittenBullets`) |
+| `/api/ai/suggest-scholars` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Picks 1–2 best grounded scholars from up to 20 candidates (`summary`, `picks[{id, fitLabel, reason, outreachAngle}]`, `modelUsed`) |
 | `/api/notifications` | `GET`, `PATCH`, `DELETE` | Session (`401`) | `user_notifications` | Lists notifications + `unreadCount`, marks single/all read, deletes read items; degrades cleanly if migration missing |
 | `/api/outreach/status` | `GET`, `DELETE` | Session (`401`) | `user_mailboxes`, `outreach_logs` | Connection status & send/reply logs (with fallback for pre-migration columns); `DELETE` disconnects mailbox |
 | `/api/outreach/sync-replies` | `POST` | Session (`401`, RL 15/10m) | Gmail API, `outreach_logs`, `user_notifications`, `lib/ai.ts` | Polls sent threads for replies, classifies intent, saves reply metadata & emits notification |

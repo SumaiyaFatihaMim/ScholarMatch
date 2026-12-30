@@ -55,6 +55,7 @@ Legend: `[x]` done · `[ ]` undone
 - [ ] Vector embeddings (`pgvector`) for semantic research-fit scoring
 - [ ] Additional scholarship ingestion sources (DAAD, FindAPhD, EURAXESS detail pages)
 - [x] SOP review and CV bullet rewrite suggestions (`POST /api/ai/review`, `/profile`)
+- [x] AI top 1–2 scholar suggestions from filtered results (`POST /api/ai/suggest-scholars`, `/professors`) with grounded reasons, outreach angles, and inline pick highlighting
 
 ## Module D: Outreach Campaigns & Tracker
 - [x] Single-click draft generation (`buildDraft`), approval checkbox, and clipboard copy (with discovered email copy)

@@ -1,15 +1,40 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {
   ArrowRight,ArrowUpRight,BookOpen,Bookmark,BookmarkCheck,ChevronDown,ChevronUp,
-  Globe,GraduationCap,Mail,Plus,RefreshCw,Search,SlidersHorizontal,
+  Globe,GraduationCap,Mail,Plus,RefreshCw,Search,SlidersHorizontal,Sparkles,X,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
 import MultiSelectDropdown from "../multi-select";
 import {Empty,first,asList,professorHref,professorOutreachHref,professorSlug,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
+
+type SuggestedPick={
+  id:string;
+  fitLabel:string;
+  reason:string;
+  outreachAngle:string;
+};
+
+type SuggestedResponse={
+  summary:string;
+  picks:SuggestedPick[];
+  modelUsed?:string;
+};
+
+async function readJsonSafe<T=Record<string,unknown>>(res:Response):Promise<T>{
+  const raw=await res.text();
+  if(!raw.trim()){
+    throw new Error(res.ok?"Server returned an empty response.":"Could not get AI suggestions right now. Please try again.");
+  }
+  try{
+    return JSON.parse(raw) as T;
+  }catch{
+    throw new Error("Could not read server response. Please try again.");
+  }
+}
 
 function formatEmailSource(source:string|null|undefined){
   if(source==="homepage")return "Homepage";
@@ -31,6 +56,9 @@ export default function ProfessorsScreen(){
   const [paper,setPaper]=useState("");
   const [url,setUrl]=useState("");
   const [emailInput,setEmailInput]=useState("");
+  const [aiSuggestLoading,setAiSuggestLoading]=useState(false);
+  const [aiSuggestError,setAiSuggestError]=useState("");
+  const [aiSuggestion,setAiSuggestion]=useState<SuggestedResponse|null>(null);
 
   const {
     store,p,ranked,liveProfessors,setLiveProfessors,notify,addTracked,addRecipient,addCustomProfessor,
@@ -44,6 +72,78 @@ export default function ProfessorsScreen(){
   const profileCountries=asList(p.targetCountries).map(countryLabel);
   const profileInterests=[...new Set([...asList(p.interests),...(p.field.trim()?[p.field.trim()]:[])])];
   const hasCountries=selectedCountries.length>0;
+  const rankedKey=useMemo(()=>ranked.map(pr=>pr.id).join("|"),[ranked]);
+
+  useEffect(()=>{
+    setAiSuggestion(null);
+    setAiSuggestError("");
+  },[rankedKey]);
+
+  const suggestedIds=useMemo(()=>new Set((aiSuggestion?.picks||[]).map(pick=>pick.id)),[aiSuggestion]);
+  const resolvedPicks=useMemo(()=>{
+    if(!aiSuggestion)return [];
+    return aiSuggestion.picks
+      .map(pick=>{
+        const scholar=ranked.find(pr=>pr.id===pick.id);
+        return scholar?{...pick,scholar}:null;
+      })
+      .filter((item):item is (SuggestedPick&{scholar:typeof ranked[number]})=>Boolean(item));
+  },[aiSuggestion,ranked]);
+
+  const runAiSuggest=async()=>{
+    if(ranked.length===0)return;
+    setAiSuggestLoading(true);
+    setAiSuggestError("");
+    try{
+      const payload={
+        profile:{
+          degree:p.degree,
+          field:p.field,
+          interests:p.interests,
+          skills:p.skills,
+          projects:p.projects,
+          statement:p.statement,
+          hIndex:p.hIndex,
+        },
+        filters:{
+          countries:selectedCountries,
+          topics:selectedFields,
+          keyword:profSearch.trim(),
+        },
+        scholars:ranked.slice(0,20).map(pr=>({
+          id:pr.id,
+          name:pr.name,
+          institution:pr.institution,
+          country:countryLabel(pr.country),
+          topics:pr.topics,
+          matchedTags:pr.matchedTags||[],
+          paper:pr.paper,
+          hIndex:pr.hIndex??null,
+          matchScore:pr.score,
+        })),
+      };
+      const res=await fetch("/api/ai/suggest-scholars",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(payload),
+      });
+      const data=await readJsonSafe<SuggestedResponse&{error?:string}>(res);
+      if(!res.ok)throw new Error(data.error||"Could not generate AI scholar suggestions.");
+      if(!Array.isArray(data.picks)||data.picks.length===0){
+        throw new Error("No valid picks returned. Please try again.");
+      }
+      setAiSuggestion({
+        summary:data.summary||"Selected from your current search results.",
+        picks:data.picks,
+        modelUsed:data.modelUsed,
+      });
+      notify(`AI suggested ${data.picks.length} best-fit scholar${data.picks.length>1?"s":""}`);
+    }catch(error){
+      setAiSuggestError(error instanceof Error?error.message:"Could not generate AI scholar suggestions.");
+    }finally{
+      setAiSuggestLoading(false);
+    }
+  };
 
   const requireCountries=()=>{
     if(hasCountries)return true;
@@ -255,8 +355,86 @@ export default function ProfessorsScreen(){
         <h2>{liveProfessors.length>0?"Search results":ranked.length>0?"Saved scholars":"Scholars"}{hasCountries?` (${selectedCountries.join(", ")})`:""}</h2>
         <p>{liveProfessors.length>0?"From your current search":ranked.length>0?"Manually added to your workspace":"No search run yet"} · Sorted by {profSortBy==="match"?"relevance match score":profSortBy==="hindex"?"highest h-index":"closest h-index"}{selectedFields.length?` | Filtered by ${selectedFields.join(", ")}`:""}</p>
       </div>
-      <span className="count-pill">{ranked.length} profiles</span>
+      <div className="section-label-actions">
+        {ranked.length>0&&(
+          <button
+            type="button"
+            className="btn btn-small ai-suggest-btn"
+            disabled={aiSuggestLoading}
+            onClick={()=>void runAiSuggest()}
+          >
+            {aiSuggestLoading?<RefreshCw size={14} className="spin"/>:<Sparkles size={14}/>}
+            {aiSuggestLoading?"Analyzing...":ranked.length===1?"AI suggest best fit":"AI suggest top 2"}
+          </button>
+        )}
+        <span className="count-pill">{ranked.length} profiles</span>
+      </div>
     </div>
+
+    {aiSuggestError&&<div className="error-banner">{aiSuggestError}</div>}
+
+    {resolvedPicks.length>0&&aiSuggestion&&(
+      <section className="ai-picks-panel" aria-label="AI suggested scholars">
+        <div className="ai-picks-head">
+          <div>
+            <div className="ai-picks-title-row">
+              <Sparkles size={15}/>
+              <h3>Top suggested scholar{resolvedPicks.length>1?"s":""}</h3>
+              {aiSuggestion.modelUsed&&<span className="ai-model-pill">{aiSuggestion.modelUsed}</span>}
+            </div>
+            <p>{aiSuggestion.summary}</p>
+          </div>
+          <button
+            type="button"
+            className="ai-picks-close"
+            aria-label="Dismiss AI suggestions"
+            onClick={()=>setAiSuggestion(null)}
+          >
+            <X size={16}/>
+          </button>
+        </div>
+        <div className={`ai-picks-grid ${resolvedPicks.length===1?"is-single":""}`}>
+          {resolvedPicks.map(({scholar:pr,fitLabel,reason,outreachAngle},idx)=>{
+            const saved=isTracked(pr.id);
+            return (
+              <article className="ai-pick-card" key={pr.id}>
+                <div className="ai-pick-top">
+                  <span className={`ai-pick-badge ${idx===0?"is-primary":""}`}>{fitLabel}</span>
+                  <span className="ai-pick-score">{pr.score}% match</span>
+                </div>
+                <div className="ai-pick-identity">
+                  <Link href={professorHref(pr.id)} className="prof-name-link">
+                    <h4>{pr.name}</h4>
+                  </Link>
+                  <p>{pr.institution}<span>·</span>{countryLabel(pr.country)}</p>
+                </div>
+                <div className="ai-pick-copy">
+                  <p><strong>Why this fits:</strong> {reason}</p>
+                  <p><strong>Outreach angle:</strong> {outreachAngle}</p>
+                </div>
+                <div className="prof-actions ai-pick-actions">
+                  <button className="btn btn-small btn-primary" onClick={()=>handleOutreach(pr)}>
+                    <Mail size={14}/> Outreach
+                  </button>
+                  <Link className="btn btn-small btn-light" href={professorHref(pr.id)}>
+                    Details <ArrowRight size={13}/>
+                  </Link>
+                  <button
+                    type="button"
+                    className={`btn-icon-square ${saved?"is-saved":""}`}
+                    aria-label={saved?"Saved in tracker":"Save to tracker"}
+                    title={saved?"Saved in tracker":"Save to tracker"}
+                    onClick={()=>addTracked("professor",pr.id,pr.name,pr.institution)}
+                  >
+                    {saved?<BookmarkCheck size={16}/>:<Bookmark size={16}/>}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )}
 
     {ranked.length===0?(
       <div className="panel">
@@ -270,10 +448,14 @@ export default function ProfessorsScreen(){
       <div className="prof-grid">
         {ranked.map((pr,i)=>{
           const saved=isTracked(pr.id);
+          const isAiPick=suggestedIds.has(pr.id);
           return (
-            <article className="prof-card" key={pr.id}>
+            <article className={`prof-card ${isAiPick?"is-ai-pick":""}`} key={pr.id}>
               <div className="prof-card-top">
-                <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
+                <div className="prof-top-left">
+                  <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
+                  {isAiPick&&<span className="ai-pick-inline-tag"><Sparkles size={11}/> AI pick</span>}
+                </div>
                 <div className={`prof-fit ${pr.score>=75?"high":pr.score>=55?"mid":""}`}>
                   <span>MATCH SCORE</span>
                   <strong>{pr.score}<small>%</small></strong>
