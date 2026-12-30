@@ -3,8 +3,8 @@ import Link from "next/link";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {
-  Bell,BellOff,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Download,FileText,
-  Globe,GraduationCap,LayoutDashboard,LogOut,Mail,MoreHorizontal,RefreshCw,
+  Bell,BellOff,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Compass,Download,FileText,
+  Globe,GraduationCap,LayoutDashboard,LogOut,Mail,RefreshCw,
   Settings2,Shield,ShieldCheck,User,Users,X,
 } from "lucide-react";
 import {nav,first} from "./ui";
@@ -42,8 +42,10 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
   ];
   const [signingOut,setSigningOut]=useState(false);
   const [notifOpen,setNotifOpen]=useState(false);
+  const [profileMenuOpen,setProfileMenuOpen]=useState(false);
   const [notifEnabled,setNotifEnabled]=useState(true);
   const notifRef=useRef<HTMLDivElement>(null);
+  const profileMenuRef=useRef<HTMLDivElement>(null);
 
   useEffect(()=>{
     try{
@@ -65,6 +67,9 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
     function onOutside(e:MouseEvent){
       if(notifRef.current&&!notifRef.current.contains(e.target as Node)){
         setNotifOpen(false);
+      }
+      if(profileMenuRef.current&&!profileMenuRef.current.contains(e.target as Node)){
+        setProfileMenuOpen(false);
       }
     }
     document.addEventListener("mousedown",onOutside);
@@ -95,7 +100,7 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
     };
   },[mobileMenu]);
 
-  useEffect(()=>{setMobileMenu(false);setNotifOpen(false);},[pathname,setMobileMenu]);
+  useEffect(()=>{setMobileMenu(false);setNotifOpen(false);setProfileMenuOpen(false);},[pathname,setMobileMenu]);
 
   async function signOut(){
     setSigningOut(true);
@@ -125,11 +130,10 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
 
   return <div className={`app-shell ${isAdmin?"admin-shell":""}`}>
     <aside id="dashboard-sidebar" className={`sidebar ${mobileMenu?"sidebar-open":""}`}>
-      <div className="brand">
+      <Link href="/" className="brand brand-link" title="Go to ScholarMatch home">
         <div className="brand-mark"><GraduationCap size={21} strokeWidth={2.2}/></div>
         <div><strong>Scholar<span>Match</span></strong><small>{isAdmin?"Administration":"Research workspace"}</small></div>
-        <button className="mobile-close" aria-label="Close menu" onClick={()=>setMobileMenu(false)}><X size={20}/></button>
-      </div>
+      </Link>
       <div className="workspace-label">{isAdmin?"ADMINISTRATION":"WORKSPACE"}</div>
       <nav className="nav-list" aria-label={isAdmin?"Admin navigation":"Main navigation"}>{navigationItems}</nav>
       <div className="sidebar-bottom">
@@ -147,11 +151,15 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
       </div>
     </aside>
 
-    {mobileMenu&&<button className="overlay" onClick={()=>setMobileMenu(false)} aria-label="Close navigation"/>}
+    {isAdmin&&mobileMenu&&<button className="overlay" onClick={()=>setMobileMenu(false)} aria-label="Close navigation"/>}
 
     <div className="workspace">
       <header className="topbar">
         <div className="topbar-left">
+          <Link href="/" className="topbar-mobile-brand" aria-label="ScholarMatch home">
+            <span className="brand-mark topbar-brand-mark"><GraduationCap size={17} strokeWidth={2.3}/></span>
+            <span className="topbar-brand-text">Scholar<span>Match</span></span>
+          </Link>
           <div className="breadcrumb">
             {isAdmin?<>
               <strong>Admin Center</strong>
@@ -265,9 +273,43 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
             </div>
           )}
           {!isAdmin&&(
-            <Link href="/profile" className="top-avatar" aria-label="Open user profile" title="My Profile" onClick={()=>setMobileMenu(false)}>
-              {first(p.name||userName)}
-            </Link>
+            <div className="profile-menu-wrap" ref={profileMenuRef}>
+              <button
+                type="button"
+                className="top-avatar top-avatar-btn"
+                aria-label="Account menu"
+                aria-expanded={profileMenuOpen}
+                onClick={()=>{setNotifOpen(false);setProfileMenuOpen(v=>!v);}}
+              >
+                {first(p.name||userName)}
+              </button>
+              {profileMenuOpen&&(
+                <div className="profile-menu-popover" role="menu" aria-label="Account menu">
+                  <div className="profile-menu-head">
+                    <strong>{p.name||userName}</strong>
+                    <small>{mailbox.connected?"Gmail connected":"Signed in"}</small>
+                  </div>
+                  <Link href="/profile" role="menuitem" className="profile-menu-item" onClick={()=>setProfileMenuOpen(false)}>
+                    <User size={15}/> My Profile
+                  </Link>
+                  <Link href="/settings" role="menuitem" className="profile-menu-item" onClick={()=>setProfileMenuOpen(false)}>
+                    <Settings2 size={15}/> Settings
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+          {!isAdmin&&(
+            <button
+              type="button"
+              className="icon-button mobile-signout-btn"
+              onClick={()=>void signOut()}
+              disabled={signingOut}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut size={18}/>
+            </button>
           )}
         </div>
       </header>
@@ -294,16 +336,24 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
 
     {!isAdmin&&<nav className="mobile-bottom-nav" aria-label="Primary navigation">
       {[
-        {id:"overview" as const,label:"Home",icon:LayoutDashboard},
-        {id:"recommendations" as const,label:"Scholars",icon:GraduationCap},
-        {id:"tracker" as const,label:"Tracker",icon:ClipboardCheck},
-        {id:"profile" as const,label:"Profile",icon:User},
+        {id:"overview" as const,label:"Home",icon:LayoutDashboard,count:0},
+        {id:"explore" as const,label:"Opportunities",icon:Compass,count:0},
+        {id:"recommendations" as const,label:"Scholars",icon:GraduationCap,count:0},
+        {id:"outreach" as const,label:"Outreach",icon:Mail,count:store.recipients.length},
+        {id:"tracker" as const,label:"Tracker",icon:ClipboardCheck,count:store.tracked.length},
       ].map(item=>{
         const Icon=item.icon;
-        const selected=!isAdminRoute&&view===item.id;
-        return <Link key={item.id} href={VIEW_PATHS[item.id]} aria-current={selected?"page":undefined} className={selected?"active":""} onClick={()=>setMobileMenu(false)}><Icon size={19}/><span>{item.label}</span></Link>;
+        const selected=view===item.id;
+        return (
+          <Link key={item.id} href={VIEW_PATHS[item.id]} aria-current={selected?"page":undefined} className={selected?"active":""}>
+            <span className="mobile-nav-icon-wrap">
+              <Icon size={19}/>
+              {item.count>0&&<span className="mobile-nav-badge">{item.count>99?"99+":item.count}</span>}
+            </span>
+            <span className="mobile-nav-label">{item.label}</span>
+          </Link>
+        );
       })}
-      <button type="button" className={mobileMenu||isAdminRoute||["explore","outreach","settings"].includes(view)?"active":""} aria-expanded={mobileMenu} aria-controls="dashboard-sidebar" onClick={()=>setMobileMenu(!mobileMenu)}><MoreHorizontal size={19}/><span>More</span></button>
     </nav>}
 
     {toast&&<div className="toast" role="status"><CheckCircle2 size={16}/><span>{toast}</span><button onClick={()=>setToast("")} aria-label="Dismiss"><X size={14}/></button></div>}

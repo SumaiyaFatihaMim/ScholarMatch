@@ -141,12 +141,12 @@ ScholarMatch/
     │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
         ├── account-profile.tsx           # Account name/email & password change forms
-        ├── dashboard-shell.tsx           # Minimal sidebar, grouped topbar icon controls (Scholars + Bell w/ On/Off toggle + Avatar), footer credit/legal links, mobile nav
+        ├── dashboard-shell.tsx           # Desktop sidebar (logo -> /) & mobile single-nav (topbar logo -> /, Bell, Avatar menu [Profile/Settings], Logout icon; 5-tab bottom nav w/ Outreach & Tracker badges)
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
         ├── opportunity-card.tsx          # Reorganized OpportunityCard (full-width 2-line title, clean deadlines, softened orgs, single status/score badge)
         ├── provider.tsx                  # Central client state, debounced workspace sync, safeReadJson, outreach status, notifications, reply sync
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
-        ├── ui.tsx                        # Nav config (User for Profile, GraduationCap for Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
+        ├── ui.tsx                        # Nav config (Opportunities under Overview, Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
             ├── overview.tsx              # Real synced KPIs, profile readiness, pipeline stage bars, outreach stats, top 4 researchers
             ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form

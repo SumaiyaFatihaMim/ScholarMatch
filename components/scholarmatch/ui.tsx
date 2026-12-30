@@ -5,11 +5,11 @@ import type {View,Stage} from "@/lib/data";
 export type Nav = {id:View;label:string;icon:typeof LayoutDashboard;group?:string};
 export const nav:Nav[]=[
   {id:"overview",label:"Overview",icon:LayoutDashboard},
-  {id:"profile",label:"My Profile",icon:User},
-  {id:"recommendations",label:"Scholars",icon:GraduationCap},
   {id:"explore",label:"Opportunities",icon:Compass},
+  {id:"recommendations",label:"Scholars",icon:GraduationCap},
   {id:"outreach",label:"Outreach",icon:Mail},
   {id:"tracker",label:"Tracker",icon:ClipboardCheck},
+  {id:"profile",label:"My Profile",icon:User},
   {id:"settings",label:"Settings",icon:Settings2},
 ];
 export const stages:Stage[]=["Interested","Preparing","Applied","Interview","Result"];
