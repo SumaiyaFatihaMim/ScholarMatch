@@ -89,8 +89,8 @@ export default function ProfessorsScreen(){
           <Plus size={15}/> Add manually
         </button>
         {liveProfessors.length>0&&(
-          <button className="btn btn-light btn-small" onClick={()=>{setLiveProfessors([]);notify("Showing catalog directory");}}>
-            <RefreshCw size={14}/> Catalog
+          <button className="btn btn-light btn-small" title="Clear latest search and return to directory" onClick={()=>{setLiveProfessors([]);notify("Cleared search results. Showing directory.");}}>
+            <RefreshCw size={14}/> Clear results
           </button>
         )}
       </div>
@@ -253,7 +253,7 @@ export default function ProfessorsScreen(){
     <div className="section-label-row">
       <div>
         <h2>{liveProfessors.length>0?"Search results":"Researcher directory"}{hasCountries?` (${selectedCountries.join(", ")})`:""}</h2>
-        <p>Sorted by {profSortBy==="match"?"relevance match score":profSortBy==="hindex"?"highest h-index":"closest h-index"}{selectedFields.length?` | Filtered by ${selectedFields.join(", ")}`:""}</p>
+        <p>{liveProfessors.length>0?"From your latest search in this session":"Live OpenAlex directory (machine learning)"} · Sorted by {profSortBy==="match"?"relevance match score":profSortBy==="hindex"?"highest h-index":"closest h-index"}{selectedFields.length?` | Filtered by ${selectedFields.join(", ")}`:""}</p>
       </div>
       <span className="count-pill">{ranked.length} profiles</span>
     </div>

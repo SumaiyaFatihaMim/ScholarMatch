@@ -106,7 +106,9 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
     setSigningOut(true);
     try{
       const response=await fetch("/api/auth/signout",{method:"POST"});
-      const result=await response.json();
+      const raw=await response.text();
+      let result:{error?:string}={};
+      if(raw.trim()){try{result=JSON.parse(raw) as {error?:string};}catch{}}
       if(!response.ok)throw new Error(result.error||"Could not sign out.");
       router.replace("/sign-in");
       router.refresh();

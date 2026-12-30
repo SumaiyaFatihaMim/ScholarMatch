@@ -241,7 +241,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     window.addEventListener("scholarmatch-catalog-updated",reloadCatalog);
     return ()=>window.removeEventListener("scholarmatch-catalog-updated",reloadCatalog);
   },[]);
-  useEffect(()=>{if(hydrated)sessionStorage.setItem("scholarmatch-live-professors-v1",JSON.stringify(liveProfessors));},[liveProfessors,hydrated]);
+  useEffect(()=>{if(hydrated){try{sessionStorage.setItem("scholarmatch-live-professors-v1",JSON.stringify(liveProfessors));}catch{}}},[liveProfessors,hydrated]);
 
   const navigate=(next:View)=>{setMobileMenu(false);setActiveOpportunity(null);router.push(VIEW_PATHS[next]);window.scrollTo({top:0,behavior:"smooth"});};
   const setProfile=(patch:Partial<Profile>)=>setStore(s=>({...s,profile:{...s.profile,...patch}}));
@@ -403,7 +403,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     try{
       const searchParams=new URLSearchParams({q:query,countries:targetCountries.join(",")});
       const response=await fetch(`/api/openalex?${searchParams.toString()}`);
-      const data=await response.json();
+      const data=await safeReadJson<{error?:string;professors?:Professor[]}>(response);
       if(!response.ok)throw new Error(data.error||"OpenAlex request failed");
       if(!Array.isArray(data.professors)||!data.professors.length){setResearchError(`No authors found in ${targetCountries.join(", ")} for "${query}". Try a broader topic or add another country.`);setLiveProfessors([]);return;}
       setLiveProfessors(data.professors);
@@ -424,7 +424,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     setScholarLoading(true);setScholarError("");setScholarWarnings([]);
     try{
       const response=await fetch("/api/scholar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarUrl:target,mode:"match",sortMode:scholarSortMode,limit:15,countries:targetCountries})});
-      const data=await response.json();
+      const data=await safeReadJson<{error?:string;userProfile?:{id:string;name:string;affiliation:string;h_index:number;interests:string[];verified_domain:string;homepage:string;scholar_url:string};discoveryMode?:string;warnings?:string[];professors?:Professor[]}>(response);
       if(!response.ok)throw new Error(data.error||"Scholar pipeline failed");
       if(data.userProfile){
         setScholarProfile(data.userProfile);
@@ -458,7 +458,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     setScholarLoading(true);setScholarError("");
     try{
       const response=await fetch("/api/scholar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarUrl:target,mode:"profile"})});
-      const data=await response.json();
+      const data=await safeReadJson<{error?:string;userProfile?:{id:string;name:string;affiliation:string;h_index:number;interests:string[];verified_domain:string;homepage:string;scholar_url:string}}>(response);
       if(!response.ok)throw new Error(data.error||"Could not parse Google Scholar profile");
       if(data.userProfile){
         setScholarProfile(data.userProfile);
@@ -510,7 +510,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     try{
       const data=new FormData();data.append("file",file);
       const res=await fetch("/api/ai/extract",{method:"POST",body:data});
-      const result=await res.json();
+      const result=await safeReadJson<{error?:string;profile?:Partial<Profile>}>(res);
       if(!res.ok)throw new Error(result.error||"Extraction failed");
       setProfile(result.profile||{});
       notify("AI fields extracted. Please verify before saving.");

@@ -17,6 +17,8 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Public homepage (`/`), Privacy Policy (`/privacy`), Terms of Service (`/terms`), `GOOGLE_SITE_VERIFICATION` meta tag support, and `public/google5cfa5d2b43ceaf44.html` for Google OAuth verification
 - [x] Public `/opportunities` & `/opportunities/[id]` board (with authenticated match-score upgrade), redesigned `OpportunityCard` & landing preview, **Explore** renamed to **Scholars**, and streamlined bottom legal links/pages (`components/public/site-chrome.tsx`)
 - [x] Mobile-responsive single-row public header with drawer, reorganized uniform `OpportunityCard` layout (full-width clamped title, clean deadlines, single Funded badge, Postdoc fix), tighter mobile landing spacing, and footer developer credit without raw Gmail
+- [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`), final JSON/storage hardening, Scholars source clarity (**Clear results**), and clean `"sample"` wording removal in `lib/matching.ts`
+- [x] Report-ready UML/ERD/DFD/Use Case/Sequence/State/Architecture diagrams with short logical names (`docs/diagrams.md`)
 
 ## Module B: 4-Step Google Scholar Discovery & Email Finder (Python Engine)
 ### Step 1: User Profile Parsing (Input Processing)

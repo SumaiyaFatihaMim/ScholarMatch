@@ -17,13 +17,13 @@ export function scoreOpportunity(p:Profile,o:Opportunity):Fit {
   const gpa=p.gpaScale>0 ? p.gpa/p.gpaScale*4 : 0;
   if (o.gpaMin !== null) {
     if(!p.gpa){eligibility="Unknown";gaps.push("GPA not provided");}
-    else if (gpa<o.gpaMin){eligibility="Not met";gaps.push(`GPA ${gpa.toFixed(2)} / 4.0 below stated sample minimum ${o.gpaMin}`);}
-    else reasons.push("GPA meets the sample threshold");
+    else if (gpa<o.gpaMin){eligibility="Not met";gaps.push(`GPA ${gpa.toFixed(2)} / 4.0 below stated minimum ${o.gpaMin}`);}
+    else reasons.push("GPA meets the stated threshold");
   } else if (eligibility==="Pass") eligibility="Unknown";
   if (o.ieltsMin !== null){
     if(!p.ielts){if(eligibility!=="Not met")eligibility="Unknown";gaps.push("IELTS score not provided");}
-    else if(p.ielts<o.ieltsMin){eligibility="Not met";gaps.push(`IELTS ${p.ielts} below sample minimum ${o.ieltsMin}`);}
-    else reasons.push("IELTS meets the sample threshold");
+    else if(p.ielts<o.ieltsMin){eligibility="Not met";gaps.push(`IELTS ${p.ielts} below stated minimum ${o.ieltsMin}`);}
+    else reasons.push("IELTS meets the stated threshold");
   } else if (eligibility==="Pass") eligibility="Unknown";
   const acadG=o.gpaMin === null ? 0.7 : !p.gpa ? 0.3 : Math.min(1,gpa/o.gpaMin);
   const acadI=o.ieltsMin === null ? 0.7 : !p.ielts ? 0.3 : Math.min(1,p.ielts/o.ieltsMin);
@@ -31,7 +31,7 @@ export function scoreOpportunity(p:Profile,o:Opportunity):Fit {
   const research=Math.min(1,0.2+overlap(`${p.field} ${p.interests} ${p.statement} ${p.projects}`,`${o.area} ${o.description}`)*2);
   const skills= o.skills.length ? o.skills.filter(x=>normal(p.skills).includes(normal(x)) || overlap(p.skills,x)>=0.5).length/o.skills.length : 0.5;
   const experience= Math.min(1,0.35 + (p.projects.trim()?0.38:0) + (p.statement.trim()?0.15:0));
-  if(research>0.55)reasons.push("Research interests align with this sample field");
+  if(research>0.55)reasons.push("Research interests align with this research field");
   if(skills>0.5)reasons.push("Relevant skills are present");
   if(skills<1)gaps.push(`Add evidence of ${o.skills.filter(x=>!normal(p.skills).includes(normal(x))).join(", ") || "relevant skills"}`);
   const weighted=Math.round((academic*35+research*30+skills*15+experience*20));
@@ -63,7 +63,7 @@ export function gapActions(profile:Profile, items:Opportunity[]) {
   const curr=items.filter(o=>scoreOpportunity(profile,o).eligibility!=="Not met" && scoreOpportunity(profile,o).score>=60).length;
   const test=(patch:Partial<Profile>)=>items.filter(o=>scoreOpportunity({...profile,...patch},o).eligibility!=="Not met" && scoreOpportunity({...profile,...patch},o).score>=60).length-curr;
   return [
-    {title:"Improve language-test readiness",detail:`Current IELTS ${profile.ielts||"not entered"}. Compare with sample requirements and plan a realistic target.`,impact:test({ielts:Math.max(profile.ielts||0,7)}),label:"IELTS 7.0"},
+    {title:"Improve language-test readiness",detail:`Current IELTS ${profile.ielts||"not entered"}. Compare with listed requirements and plan a realistic target.`,impact:test({ielts:Math.max(profile.ielts||0,7)}),label:"IELTS 7.0"},
     {title:"Strengthen academic eligibility",detail:"Review opportunities with GPA requirements and check whether the published rules offer alternatives.",impact:test({gpa:Math.max(profile.gpa,3.5/profile.gpaScale*4)}),label:"GPA 3.5 / 4.0"},
     {title:"Evidence relevant experience",detail:"Describe projects, research contributions, and measurable results in your application.",impact:test({projects:profile.projects+" Python NLP research machine learning"}),label:"Project evidence"},
   ].sort((a,b)=>b.impact-a.impact);

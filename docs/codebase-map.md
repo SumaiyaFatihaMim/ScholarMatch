@@ -39,7 +39,8 @@ ScholarMatch/
 │   ├── about.md                          # Problem, solution, tech stack, and architecture
 │   ├── backlog.md                        # Modular backlog with [x] / [ ] status
 │   ├── changelog.md                      # Modular changelog with [x] / [ ] status
-│   └── codebase-map.md                   # This file
+│   ├── codebase-map.md                   # This file
+│   └── diagrams.md                       # Report-ready ERD, Class, DFD, Use Case, Sequence, State & Architecture diagrams
 ├── scripts/
 │   ├── create-demo-accounts.mjs          # Seeds student@scholarmatch.local & admin@scholarmatch.local
 │   └── create-demo-user.mjs              # Seeds demo@scholarmatch.local
@@ -67,7 +68,10 @@ ScholarMatch/
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
+│   ├── apple-icon.png                    # 180x180 iOS touch icon matching ScholarMatch GraduationCap logo
+│   ├── favicon.ico                       # Multi-size 16/32/48 ICO favicon matching brand logo
 │   ├── globals.css                       # Minimal design system, public shell/landing, opportunity card v2, legal cards, multi-select, outreach studio
+│   ├── icon.svg                          # Scalable SVG favicon matching ScholarMatch GraduationCap logo
 │   ├── layout.tsx                        # RootLayout HTML shell + optional GOOGLE_SITE_VERIFICATION meta tag
 │   ├── page.tsx                          # Public landing homepage with live EURAXESS opportunity preview, Scholars highlights, and footer links
 │   ├── privacy/page.tsx                  # Concise public Privacy Policy (Google API Limited Use, gmail.send & gmail.readonly)
