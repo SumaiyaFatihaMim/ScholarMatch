@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import OpportunityDetail from "@/components/scholarmatch/screens/opportunity-detail";
 import PublicOpportunityDetail from "@/components/scholarmatch/screens/public-opportunity-detail";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getOptionalAuthenticatedUser } from "@/lib/auth";
 import { loadPublicOpportunities } from "@/lib/public-opportunities";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function OpportunityDetailPage({
 }) {
   const { id } = await params;
   const decodedId = decodeURIComponent(id);
-  const user = await getAuthenticatedUser();
+  const user = await getOptionalAuthenticatedUser();
 
   if (user && !user.isAdmin) {
     return <OpportunityDetail id={decodedId} />;

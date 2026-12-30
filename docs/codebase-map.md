@@ -53,12 +53,12 @@ ScholarMatch/
 ├── lib/
 │   ├── ai.ts                             # Multi-provider AI adapter (GEMINI_EMAIL_MODELS fallback, filters thought parts, extractJsonObject)
 │   ├── auth-http.ts                      # Form/JSON auth request parser and cookie/redirect response helpers
-│   ├── auth.ts                           # scrypt hashing, SHA-256 session tokens, upsertOAuthUser, account/password DB ops
+│   ├── auth.ts                           # scrypt hashing, SHA-256 session tokens, React cache() getAuthenticatedUser + getOptionalAuthenticatedUser, upsertOAuthUser
 │   ├── catalog.ts                        # getPlatformCatalog (auto-populates live EURAXESS/OpenAlex) & savePlatformCatalog
 │   ├── countries.ts                      # Multi-country name/ISO-2 normalization (parseCountryList, countryMatches)
 │   ├── crypto.ts                         # AES-256-GCM encryption/decryption for stored OAuth tokens
 │   ├── data.ts                           # Domain types (Profile, Opportunity, Professor, Recipient, SentLog, NotificationItem, Store)
-│   ├── db.ts                             # Global singleton pg.Pool (max: 10) using DATABASE_URL
+│   ├── db.ts                             # Serverless-safe singleton pg.Pool (max: 3 / PG_POOL_MAX, idle/connection timeouts, error listener)
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
 │   ├── matching.ts                       # Scoring (opportunity + relevance-weighted professor), tiering, gaps, regex CV parser, email drafter

@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { ScholarMatchProvider } from "@/components/scholarmatch/provider";
 import DashboardShell from "@/components/scholarmatch/dashboard-shell";
 import { PublicFooter, PublicHeader } from "@/components/public/site-chrome";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getOptionalAuthenticatedUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function OpportunitiesLayout({ children }: { children: ReactNode }) {
-  const user = await getAuthenticatedUser();
+  const user = await getOptionalAuthenticatedUser();
 
   if (user && !user.isAdmin) {
     return (

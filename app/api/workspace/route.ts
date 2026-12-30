@@ -11,9 +11,9 @@ export const runtime="nodejs";
 interface WorkspaceRow extends QueryResultRow{data_json:Store|string}
 
 export async function GET(){
-  const user=await getAuthenticatedUser();
-  if(!user)return NextResponse.json({error:"Please sign in again."},{status:401});
   try{
+    const user=await getAuthenticatedUser();
+    if(!user)return NextResponse.json({error:"Please sign in again."},{status:401});
     const {rows}=await getPool().query<WorkspaceRow>(
       "SELECT data_json FROM user_workspaces WHERE user_id=$1 LIMIT 1",
       [user.id],
@@ -29,7 +29,13 @@ export async function GET(){
 }
 
 export async function PUT(request:Request){
-  const user=await getAuthenticatedUser();
+  let user;
+  try{
+    user=await getAuthenticatedUser();
+  }catch(error){
+    console.error("Could not verify session for workspace save",error);
+    return NextResponse.json({error:"Could not save your workspace. Try again."},{status:503});
+  }
   if(!user)return NextResponse.json({error:"Please sign in again."},{status:401});
   const contentLength=Number(request.headers.get("content-length")||0);
   if(contentLength>1_000_000)return NextResponse.json({error:"Workspace data is too large."},{status:413});

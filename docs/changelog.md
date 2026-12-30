@@ -18,6 +18,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Self-service account deletion (`DELETE /api/auth/account` with `DELETE` confirmation, password or email check, and last-admin protection) and Settings UI (`components/scholarmatch/screens/settings.tsx`)
 - [x] Public Google OAuth verification pages (`/`, `/privacy` with Gmail Limited Use disclosure, `/terms`), auth-form legal links, and optional `GOOGLE_SITE_VERIFICATION` meta tag support (`app/layout.tsx`)
 - [x] Added Google Search Console HTML ownership verification file (`public/google5cfa5d2b43ceaf44.html`)
+- [x] Serverless PostgreSQL pool hardening (`max: 3` with `PG_POOL_MAX` override, `idleTimeoutMillis: 15000`, `connectionTimeoutMillis: 10000`, idle error listener in `lib/db.ts`), React `cache()` deduplication on `getAuthenticatedUser()` + `getOptionalAuthenticatedUser()` fallback for hybrid `/opportunities` routes (`lib/auth.ts`, `app/opportunities/*`), and `getAuthenticatedUser()` wrapped inside `try/catch` in `app/api/workspace/route.ts`
 
 ## Module 2: Student Workspace & Profile Extraction
 - [x] Server-backed workspace sync with queued `PUT /api/workspace` saves and `localStorage` fallback (`components/scholarmatch/provider.tsx`)

@@ -1,4 +1,5 @@
 import "server-only";
+import {cache} from "react";
 import {createHash,randomBytes,scrypt,timingSafeEqual} from "node:crypto";
 import {cookies} from "next/headers";
 import type {PoolClient,QueryResultRow} from "pg";
@@ -156,7 +157,7 @@ export async function changePassword(
   }
 }
 
-export async function getAuthenticatedUser():Promise<AuthUser|null>{
+export const getAuthenticatedUser=cache(async ():Promise<AuthUser|null>=>{
   const token=(await cookies()).get(SESSION_COOKIE)?.value;
   if(!token)return null;
   const {rows}=await getPool().query<UserRow>(
@@ -168,6 +169,16 @@ export async function getAuthenticatedUser():Promise<AuthUser|null>{
   );
   const user=rows[0];
   return user?{id:user.id,name:user.name,email:user.email,isAdmin:Boolean(user.is_admin)}:null;
+});
+
+/** Safe variant for hybrid public/authenticated pages so transient DB blips fall back to guest view instead of 500. */
+export async function getOptionalAuthenticatedUser():Promise<AuthUser|null>{
+  try{
+    return await getAuthenticatedUser();
+  }catch(error){
+    console.error("Optional session lookup failed",error);
+    return null;
+  }
 }
 
 export async function revokeSession(token:string):Promise<void>{
