@@ -154,7 +154,7 @@ ScholarMatch/
             ├── opportunity-detail.tsx    # Authenticated opportunity eligibility & score view
             ├── public-opportunities.tsx  # Public opportunity browser with search, country/type/funded filters, refresh & CTA
             ├── public-opportunity-detail.tsx # Public opportunity detail view with criteria summary & sign-in CTA
-            ├── recommendations.tsx       # Scholars directory: compact header Official pill, equal-height actions, multi-select filters, collapsible Scholar pipeline
+            ├── recommendations.tsx       # Scholars directory: Official profile redirect link beside name, equal-height actions, multi-select filters, collapsible Scholar pipeline
             ├── professor-detail.tsx      # Single professor metadata, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
             ├── outreach.tsx              # Structured 2-column Outreach studio (Queue + Sent log left; Composer + Reply classifier right), Connect Gmail CTA
             ├── tracker.tsx               # 5-column Kanban with drag-and-drop, sent/reply badges, search, type filter, manual items

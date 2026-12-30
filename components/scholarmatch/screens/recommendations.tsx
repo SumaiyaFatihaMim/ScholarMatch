@@ -3,8 +3,8 @@ import {useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {
-  ArrowRight,BookOpen,Bookmark,BookmarkCheck,ChevronDown,ChevronUp,
-  ExternalLink,Globe,GraduationCap,Mail,Plus,RefreshCw,Search,SlidersHorizontal,
+  ArrowRight,ArrowUpRight,BookOpen,Bookmark,BookmarkCheck,ChevronDown,ChevronUp,
+  Globe,GraduationCap,Mail,Plus,RefreshCw,Search,SlidersHorizontal,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
 import MultiSelectDropdown from "../multi-select";
@@ -273,20 +273,7 @@ export default function ProfessorsScreen(){
           return (
             <article className="prof-card" key={pr.id}>
               <div className="prof-card-top">
-                <div className="prof-top-left">
-                  <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
-                  {pr.url&&(
-                    <a
-                      className="prof-official-pill"
-                      href={safeURL(pr.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Open official profile"
-                    >
-                      Official <ExternalLink size={11}/>
-                    </a>
-                  )}
-                </div>
+                <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
                 <div className={`prof-fit ${pr.score>=75?"high":pr.score>=55?"mid":""}`}>
                   <span>MATCH SCORE</span>
                   <strong>{pr.score}<small>%</small></strong>
@@ -294,9 +281,23 @@ export default function ProfessorsScreen(){
               </div>
 
               <div className="prof-identity">
-                <Link href={professorHref(pr.id)} className="prof-name-link">
-                  <h3>{pr.name}</h3>
-                </Link>
+                <div className="prof-name-row">
+                  <Link href={professorHref(pr.id)} className="prof-name-link">
+                    <h3>{pr.name}</h3>
+                  </Link>
+                  {pr.url&&(
+                    <a
+                      className="prof-official-link"
+                      href={safeURL(pr.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${pr.name} official profile in a new tab`}
+                    >
+                      <span>Official profile</span>
+                      <ArrowUpRight size={13}/>
+                    </a>
+                  )}
+                </div>
                 <p className="prof-org">{pr.institution}<span>·</span>{countryLabel(pr.country)}</p>
               </div>
 
