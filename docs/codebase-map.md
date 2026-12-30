@@ -36,6 +36,8 @@ ScholarMatch/
 ├── docs/
 │   ├── ORIGINAL_PROJECT_PLAN.md          # Original 60-day / 7-day product specification
 │   ├── ScholarMatch-Chapter3-Requirement-Engineering.pdf # 6-page Chapter 3 Requirement Engineering report & UML diagram
+│   ├── ScholarMatch-Practicum-Report.pdf  # Full 10-chapter practicum report
+│   ├── ScholarMatch-Practicum-Report.docx # Editable Word source of the practicum report
 │   ├── about.md                          # Problem, solution, tech stack, and architecture
 │   ├── backlog.md                        # Modular backlog with [x] / [ ] status
 │   ├── changelog.md                      # Modular changelog with [x] / [ ] status
