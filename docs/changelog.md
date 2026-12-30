@@ -55,7 +55,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Added target-country professor filtering across `/professors`, `GET /api/openalex`, `POST /api/scholar`, and `python/scholar_pipeline.py` (`lib/countries.ts`)
 - [x] Enforced required multi-select interested countries before professor discovery/search in UI and API routes
 - [x] Fixed `/professors/[...id]` detail routing for OpenAlex URL IDs and upgraded research profile views with `GET /api/openalex/author` metrics and recent publications
-- [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with `sessionStorage` caching
+- [x] Cached OpenAlex `/works` author search (`app/api/openalex/route.ts`) with in-memory session state only (no auto-restored `sessionStorage` or default catalog fallback on `/professors` or `/dashboard`; fresh visits start at `0` until searching or adding manually)
 - [x] Added API-key-first OpenAlex fallback (`OPENALEX_API_KEY` first, free public endpoint fallback on non-2xx/timeout/error) across `/api/openalex`, `/api/openalex/author`, `lib/euraxess.ts`, and `python/scholar_pipeline.py` (`lib/openalex.ts`, `tests/openalex.test.ts`)
 - [x] Custom student-added professor entries (`addCustomProfessor`) and 5-stage application Kanban tracker (`/applications`) with drag-and-drop, filters, manual entries, and direct detail links
 - [x] Gmail API direct email sending (`POST /api/outreach/send`, `GET/DELETE /api/outreach/status`) that automatically updates the Application Tracker to `Applied`

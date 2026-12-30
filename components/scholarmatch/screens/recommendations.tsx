@@ -89,7 +89,7 @@ export default function ProfessorsScreen(){
           <Plus size={15}/> Add manually
         </button>
         {liveProfessors.length>0&&(
-          <button className="btn btn-light btn-small" title="Clear latest search and return to directory" onClick={()=>{setLiveProfessors([]);notify("Cleared search results. Showing directory.");}}>
+          <button className="btn btn-light btn-small" title="Clear search results" onClick={()=>{setLiveProfessors([]);notify("Search results cleared.");}}>
             <RefreshCw size={14}/> Clear results
           </button>
         )}
@@ -252,8 +252,8 @@ export default function ProfessorsScreen(){
 
     <div className="section-label-row">
       <div>
-        <h2>{liveProfessors.length>0?"Search results":"Researcher directory"}{hasCountries?` (${selectedCountries.join(", ")})`:""}</h2>
-        <p>{liveProfessors.length>0?"From your latest search in this session":"Live OpenAlex directory (machine learning)"} · Sorted by {profSortBy==="match"?"relevance match score":profSortBy==="hindex"?"highest h-index":"closest h-index"}{selectedFields.length?` | Filtered by ${selectedFields.join(", ")}`:""}</p>
+        <h2>{liveProfessors.length>0?"Search results":ranked.length>0?"Saved scholars":"Scholars"}{hasCountries?` (${selectedCountries.join(", ")})`:""}</h2>
+        <p>{liveProfessors.length>0?"From your current search":ranked.length>0?"Manually added to your workspace":"No search run yet"} · Sorted by {profSortBy==="match"?"relevance match score":profSortBy==="hindex"?"highest h-index":"closest h-index"}{selectedFields.length?` | Filtered by ${selectedFields.join(", ")}`:""}</p>
       </div>
       <span className="count-pill">{ranked.length} profiles</span>
     </div>

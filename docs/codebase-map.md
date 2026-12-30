@@ -148,7 +148,7 @@ ScholarMatch/
         ├── dashboard-shell.tsx           # Desktop sidebar (logo -> /) & mobile single-nav (topbar logo -> /, Bell, Avatar menu [Profile/Settings], Logout icon; 5-tab bottom nav w/ Outreach & Tracker badges)
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
         ├── opportunity-card.tsx          # Reorganized OpportunityCard (full-width 2-line title, clean deadlines, softened orgs, single status/score badge)
-        ├── provider.tsx                  # Central client state, debounced workspace sync, safeReadJson, outreach status, notifications, reply sync
+        ├── provider.tsx                  # Central client state, debounced workspace sync, safeReadJson, search-only Scholars state (clears stale sessionStorage), outreach & notifications
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config (Opportunities under Overview, Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/

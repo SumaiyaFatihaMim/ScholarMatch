@@ -42,7 +42,7 @@ export default function OverviewScreen(){
         <div className="metric-icon teal"><GraduationCap size={18}/></div>
         <div className="metric-number">{ranked.length}</div>
         <p>Matched researchers</p>
-        <span className="metric-hint">{liveProfessors.length>0?"From your latest search":"From live OpenAlex catalog"}</span>
+        <span className="metric-hint">{liveProfessors.length>0?"From your current search":ranked.length>0?"Added manually":"Run a search in Scholars"}</span>
       </div>
       <div className="metric-card">
         <div className="metric-icon orange"><BriefcaseBusiness size={18}/></div>

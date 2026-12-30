@@ -207,7 +207,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     return ()=>{cancelled=true;};
   },[storageKey,userName,userEmail,refreshOutreachStatus,refreshNotifications]);
 
-  useEffect(()=>{try{const cached=sessionStorage.getItem("scholarmatch-live-professors-v1");if(cached){const parsed=JSON.parse(cached);if(Array.isArray(parsed))setLiveProfessors(parsed);}}catch{}},[]);
+  useEffect(()=>{try{sessionStorage.removeItem("scholarmatch-live-professors-v1");}catch{}},[]);
   useEffect(()=>{if(hydrated){try{localStorage.setItem(storageKey,JSON.stringify(store));}catch{setWorkspaceSyncError("This browser could not save a local backup of your workspace.");}}},[store,hydrated,storageKey]);
   useEffect(()=>{
     if(!hydrated||!workspaceSyncReady)return;
@@ -241,8 +241,6 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     window.addEventListener("scholarmatch-catalog-updated",reloadCatalog);
     return ()=>window.removeEventListener("scholarmatch-catalog-updated",reloadCatalog);
   },[]);
-  useEffect(()=>{if(hydrated){try{sessionStorage.setItem("scholarmatch-live-professors-v1",JSON.stringify(liveProfessors));}catch{}}},[liveProfessors,hydrated]);
-
   const navigate=(next:View)=>{setMobileMenu(false);setActiveOpportunity(null);router.push(VIEW_PATHS[next]);window.scrollTo({top:0,behavior:"smooth"});};
   const setProfile=(patch:Partial<Profile>)=>setStore(s=>({...s,profile:{...s.profile,...patch}}));
   const reset=()=>{if(window.confirm("Reset your profile, tracker and outreach drafts?")){setStore({...initialStore,profile:{...initialProfile,name:userName,email:userEmail}});setLiveProfessors([]);setScholarProfile(null);notify("Workspace reset");}};
@@ -252,7 +250,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const eligible=matchList.filter(o=>o.fit.eligibility!=="Not met");
   const strong=eligible.filter(o=>o.fit.score>=60).length;
   const actions=useMemo(()=>gapActions(p,opportunityCatalog),[p,opportunityCatalog]);
-  const professors=useMemo(()=>[...(liveProfessors.length?liveProfessors:professorCatalog),...(store.customProfessors||[])],[liveProfessors,professorCatalog,store.customProfessors]);
+  const professors=useMemo(()=>[...liveProfessors,...(store.customProfessors||[])],[liveProfessors,store.customProfessors]);
 
   const profCountries=useMemo(()=>{
     const fromProfile=asList(p.targetCountries).map(countryLabel);
