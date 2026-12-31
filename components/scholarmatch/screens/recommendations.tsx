@@ -154,8 +154,8 @@ export default function ProfessorsScreen(){
 
   const handleSearchClick=()=>{
     if(!requireCountries())return;
-    const query=(profSearch||selectedFields.join(" ")||p.interests||p.field).trim();
-    if(query.length>=3){
+    const query=(profSearch.trim()||(selectedFields.length?"":p.interests||p.field)).trim();
+    if(query.length>=3||selectedFields.length>0){
       void onSearch(query);
       return;
     }

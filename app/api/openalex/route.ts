@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { parseCountryList } from "@/lib/countries";
 import { fetchOpenAlexWithFallback } from "@/lib/openalex";
+import { MAX_SEARCH_FIELDS, buildWorksParams, parseFieldList } from "@/lib/research-fields";
 
 type OpenAlexWork = {
   id?: string;
@@ -20,8 +21,15 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
   const query = request.nextUrl.searchParams.get("q")?.trim().slice(0, 100) || "";
-  if (query.length < 3) {
-    return NextResponse.json({ error: "Please enter at least three characters." }, { status: 400 });
+  const fields = parseFieldList(request.nextUrl.searchParams.getAll("fields"));
+  if (query.length < 3 && !fields.length) {
+    return NextResponse.json({ error: "Please enter at least three characters or select a field." }, { status: 400 });
+  }
+  if (fields.length > MAX_SEARCH_FIELDS) {
+    return NextResponse.json(
+      { error: `Please select up to ${MAX_SEARCH_FIELDS} topics or fields per search.` },
+      { status: 400 },
+    );
   }
 
   const countriesParam =
@@ -37,18 +45,24 @@ export async function GET(request: NextRequest) {
   }
 
   const codeSet = new Set(countryCodes);
-  const filter = `from_publication_date:2022-01-01,authorships.institutions.country_code:${countryCodes.join("|")}`;
-
-  const params = new URLSearchParams({ search: query, filter, per_page: "30" });
+  const searches: Array<string | null> = fields.length ? fields : [null];
 
   try {
-    const { response: res } = await fetchOpenAlexWithFallback(
-      `https://api.openalex.org/works?${params}`,
-      { revalidate: 3600, timeoutMs: 12000 },
+    // One request per selected field, so every result is known to match that field.
+    const resultSets = await Promise.all(
+      searches.map(async (field) => {
+        const { response: res } = await fetchOpenAlexWithFallback(
+          `https://api.openalex.org/works?${buildWorksParams(query, field, countryCodes)}`,
+          { revalidate: 3600, timeoutMs: 12000 },
+        );
+        if (!res.ok) throw new Error(`OpenAlex returned ${res.status}. Try again later.`);
+        const payload = (await res.json()) as { results?: OpenAlexWork[] };
+        return (payload.results || []).map((work) => ({ work, field }));
+      }),
     );
-    if (!res.ok) throw new Error(`OpenAlex returned ${res.status}. Try again later.`);
-
-    const payload = (await res.json()) as { results?: OpenAlexWork[] };
+    // Interleave the sets so each selected field is represented in the capped list.
+    const longest = Math.max(...resultSets.map((set) => set.length));
+    const works = Array.from({ length: longest }, (_, i) => resultSets.flatMap((set) => set[i] ?? [])).flat();
     const map = new Map<
       string,
       {
@@ -57,6 +71,7 @@ export async function GET(request: NextRequest) {
         institution: string;
         country: string;
         topics: string[];
+        matchedTags?: string[];
         paper: string;
         url: string;
         source: "openalex";
@@ -64,7 +79,7 @@ export async function GET(request: NextRequest) {
       }
     >();
 
-    for (const work of payload.results || []) {
+    for (const { work, field } of works) {
       const title = work.title || "Research publication";
       const workTopics = (work.topics || [])
         .map((t) => t.display_name || "")
@@ -73,7 +88,14 @@ export async function GET(request: NextRequest) {
       for (const author of (work.authorships || []).slice(0, 4)) {
         const id = author.author?.id;
         const name = author.author?.display_name;
-        if (!id || !name || !isHttp(id) || map.has(id)) continue;
+        if (!id || !name || !isHttp(id)) continue;
+        const existing = map.get(id);
+        if (existing) {
+          if (field && !existing.matchedTags?.includes(field)) {
+            existing.matchedTags = [field, ...(existing.matchedTags || [])];
+          }
+          continue;
+        }
 
         const matchingInst = author.institutions?.find((inst) =>
           codeSet.has((inst.country_code || "").toUpperCase()),
@@ -85,7 +107,8 @@ export async function GET(request: NextRequest) {
           name,
           institution: matchingInst.display_name || "Institution not listed",
           country: matchingInst.country_code || "Unknown",
-          topics: workTopics.length ? workTopics : [query],
+          topics: workTopics.length ? workTopics : [query || field || "Research"],
+          ...(field ? { matchedTags: [field, ...workTopics] } : {}),
           paper: title,
           url: id,
           source: "openalex",
@@ -100,6 +123,7 @@ export async function GET(request: NextRequest) {
       professors: [...map.values()],
       fetchedAt: new Date().toISOString(),
       countryFilters: countryCodes,
+      fieldFilters: fields,
       note: "OpenAlex verifies research authorship, not admission requirements or whether the professor is accepting students.",
     });
   } catch (e) {

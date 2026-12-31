@@ -51,6 +51,7 @@ ScholarMatch/
 │   ├── matching.test.ts                  # Unit tests for lib/matching.ts
 │   ├── openalex.test.ts                  # Unit tests for API-key-first + free public OpenAlex fallback
 │   ├── rate-limit.test.ts                # Unit tests for lib/rate-limit.ts
+│   ├── research-fields.test.ts           # Unit tests for lib/research-fields.ts
 │   └── test_scholar_pipeline.py          # Python unittest suite for python/scholar_pipeline.py
 ├── lib/
 │   ├── ai.ts                             # Multi-provider AI adapter (GEMINI_EMAIL_MODELS fallback, filters thought parts, extractJsonObject)
@@ -67,6 +68,7 @@ ScholarMatch/
 │   ├── openalex.ts                       # fetchOpenAlexWithFallback (tries OPENALEX_API_KEY first, falls back to free public endpoint)
 │   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
+│   ├── research-fields.ts                # Topics & fields parsing, discipline -> OpenAlex field ID map, /works query builder
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
@@ -126,7 +128,7 @@ ScholarMatch/
 │       ├── notifications/
 │       │   └── route.ts                  # GET/PATCH/DELETE user mail reply notifications
 │       ├── openalex/
-│       │   ├── route.ts                  # GET cached OpenAlex /works author search (50 works -> 15 authors, requires countries)
+│       │   ├── route.ts                  # GET cached OpenAlex /works author search (q + fields -> 15 authors, requires countries)
 │       │   └── author/route.ts           # GET enriched author metrics (h-index, i10, citations, 5 recent works)
 │       ├── opportunities/
 │       │   └── discover/route.ts         # GET public rate-limited live EURAXESS search (?q=...); ?sync=1 persists when signed in
@@ -276,7 +278,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` or local `python/scholar_pipeline.py` | 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`) |
 | `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` | Vercel Python serverless handler (`maxDuration: 180`, `includeFiles: python/**`) |
 | `/api/opportunities/discover` | `GET` | Public (RL 20/m/IP) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` persists to catalog only when signed in |
-| `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Requires `q` (3..100) and `countries` (`400`); fetches 50 works, returns up to 15 unique authors; 1h cache |
+| `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Requires `countries` plus `q` (3..100) or repeated `fields` (max 8) (`400`); one 30-work request per field, interleaved into up to 15 unique authors tagged with the matching field in `matchedTags`; 1h cache |
 | `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, 5 recent works |
 | `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |
 | `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs (`400`) |
@@ -315,6 +317,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | Outreach send returns `403` or `429` | `403` = email is in `user_do_not_contact` or Gmail disconnected; `429` = rolling 24h `daily_send_cap` (`1..20`) or rate limit reached. |
 | Google Scholar pipeline fails or cannot spawn Python | Locally: check `resolvePythonBin()` in `app/api/scholar/route.ts` and test `python/scholar_pipeline.py --json`. On Vercel: verify `INTERNAL_API_SECRET` and `vercel.json` `includeFiles`. |
 | Scholar `label:` search shows fallback warning | Google Scholar `view_op=search_authors` redirects unauthenticated requests to `accounts.google.com`; `scholar_pipeline.py` automatically falls back to OpenAlex `/works`. |
+| Scholars search returns results but shows `0 profiles` | Check the `ranked` field filter in `provider.tsx` and that `/api/openalex` returns the selected field in `matchedTags`; broad disciplines are mapped in `lib/research-fields.ts`. |
 | Email shows `null` for a matched candidate | Check Step 4 in `python/scholar_pipeline.py` (`extract_email_dual_layer`): no homepage email, non-OA paper PDF, or no `ddgs` match for name/domain. |
 | Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` and `PUT /api/workspace`. |
 | Opportunity score is `0` despite strong skills | Hard-gate failure in `lib/matching.ts` (`scoreOpportunity`): `gpa < o.gpaMin` or `ielts < o.ieltsMin` forces `score = 0`. |

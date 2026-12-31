@@ -394,16 +394,18 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       notify(msg);
       return;
     }
-    const query=(typeof overrideQuery==="string"?overrideQuery:(profSearch||selectedFields.join(" ")||p.interests||p.field)).trim();
-    if(query.length<3){notify("Enter a topic or pick a research field first");return;}
+    const keyword=(typeof overrideQuery==="string"?overrideQuery:profSearch).trim();
+    const query=keyword||(selectedFields.length?"":(p.interests||p.field).trim());
+    if(query.length<3&&selectedFields.length===0){notify("Enter a topic or pick a research field first");return;}
     if(typeof overrideQuery==="string"&&overrideQuery!==profSearch)setProfSearch(query);
     setResearchLoading(true);setResearchError("");
     try{
       const searchParams=new URLSearchParams({q:query,countries:targetCountries.join(",")});
+      selectedFields.forEach(field=>searchParams.append("fields",field));
       const response=await fetch(`/api/openalex?${searchParams.toString()}`);
       const data=await safeReadJson<{error?:string;professors?:Professor[]}>(response);
       if(!response.ok)throw new Error(data.error||"OpenAlex request failed");
-      if(!Array.isArray(data.professors)||!data.professors.length){setResearchError(`No authors found in ${targetCountries.join(", ")} for "${query}". Try a broader topic or add another country.`);setLiveProfessors([]);return;}
+      if(!Array.isArray(data.professors)||!data.professors.length){setResearchError(`No authors found in ${targetCountries.join(", ")} for "${[query,...selectedFields].filter(Boolean).join(", ")}". Try a broader topic or add another country.`);setLiveProfessors([]);return;}
       setLiveProfessors(data.professors);
       notify(`${data.professors.length} matching researchers found`);
     }catch(e){setResearchError(e instanceof Error?e.message:"Research search unavailable");}finally{setResearchLoading(false);}
