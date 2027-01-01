@@ -40,6 +40,7 @@ ScholarMatch/
 │   ├── ScholarMatch-Practicum-Report.docx # Editable Word source of the practicum report
 │   ├── ScholarMatch-Practicum-Defense-Presentation.pptx # Practicum final defense slides
 │   ├── ScholarMatch-Code-Explanation.pdf # File-by-file code explanation (Banglish)
+│   ├── ScholarMatch-Project-Features.pdf # What the project does, by feature (Banglish)
 │   ├── about.md                          # Problem, solution, tech stack, and architecture
 │   ├── backlog.md                        # Modular backlog with [x] / [ ] status
 │   ├── changelog.md                      # Modular changelog with [x] / [ ] status

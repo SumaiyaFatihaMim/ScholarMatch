@@ -88,5 +88,6 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Practicum final defense slide deck, 49 slides (`docs/ScholarMatch-Practicum-Defense-Presentation.pptx`)
 - [x] Presentation details filled in, page numbers simplified and footer title removed
 - [x] Code explanation PDF covering every tracked source file (`docs/ScholarMatch-Code-Explanation.pdf`)
+- [x] Project features PDF in simple Banglish (`docs/ScholarMatch-Project-Features.pdf`)
 - [x] Post-task agent automation rules (`AGENTS.md`, `.agents/skills/post-task-sync/SKILL.md`)
 - [x] Automated unit test suite covering `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`)
