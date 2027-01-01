@@ -325,6 +325,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | Scholars search returns results but shows `0 profiles` | Check the `ranked` field filter in `provider.tsx` and that `/api/openalex` returns the selected field in `matchedTags`; broad disciplines are mapped in `lib/research-fields.ts`. |
 | Email shows `null` for a matched candidate | Check Step 4 in `python/scholar_pipeline.py` (`extract_email_dual_layer`): no homepage email, non-OA paper PDF, or no `ddgs` match for name/domain. |
 | Overview greeting shows the wrong name | Greeting reads `account.name` (`users.name`, edited under Profile > Account information), not `user_workspaces.data_json.profile.name`. |
+| `/api/workspace` shows an old account name | `updateAccountDetails` in `lib/auth.ts` updates `users` and `user_workspaces.data_json.profile` together; saving the account again resyncs old data. |
 | Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` and `PUT /api/workspace`. |
 | Opportunity score is `0` despite strong skills | Hard-gate failure in `lib/matching.ts` (`scoreOpportunity`): `gpa < o.gpaMin` or `ielts < o.ieltsMin` forces `score = 0`. |
 | `npm test` fails or `tsc` complains about `.ts` imports | Verify `tsconfig.json` has `"allowImportingTsExtensions": true` and Node is v24+ supporting `--experimental-strip-types`. |

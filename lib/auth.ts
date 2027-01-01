@@ -116,7 +116,19 @@ export async function updateAccountDetails(
   );
   const row=rows[0];
   if(!row||!(await verifyPassword(currentPassword,row.password_hash)))return null;
-  await getPool().query("UPDATE users SET name=$1,email=$2 WHERE id=$3",[name,email,userId]);
+  // Update the workspace copy in the same statement: the client reloads the workspace
+  // right after this, before its debounced save would have stored the new name.
+  await getPool().query(
+    `WITH updated_user AS (
+       UPDATE users SET name=$1::text,email=$2::text WHERE id=$3 RETURNING id
+     )
+     UPDATE user_workspaces w
+     SET data_json=jsonb_set(w.data_json,'{profile}',(w.data_json->'profile')||jsonb_build_object('name',$1::text,'email',$2::text)),
+         updated_at=CURRENT_TIMESTAMP
+     FROM updated_user u
+     WHERE w.user_id=u.id AND jsonb_typeof(w.data_json->'profile')='object'`,
+    [name,email,userId],
+  );
   return {id:userId,name,email,isAdmin:Boolean(row.is_admin)};
 }
 
