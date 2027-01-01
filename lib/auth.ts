@@ -3,7 +3,7 @@ import {cache} from "react";
 import {createHash,randomBytes,scrypt,timingSafeEqual} from "node:crypto";
 import {cookies} from "next/headers";
 import type {PoolClient,QueryResultRow} from "pg";
-import {getPool} from "@/lib/db";
+import {getPool,rollbackQuietly} from "@/lib/db";
 
 export const SESSION_COOKIE="scholarmatch_session";
 export const SESSION_TTL_SECONDS=60*60*24*7;
@@ -69,10 +69,10 @@ export async function issueSession(userId:string):Promise<string>{
 }
 
 export async function registerUser(name:string,email:string,password:string):Promise<{user:AuthUser;token:string}>{
+  const passwordHash=await hashPassword(password);
   const connection:PoolClient=await getPool().connect();
   try{
     await connection.query("BEGIN");
-    const passwordHash=await hashPassword(password);
     const {rows}=await connection.query<UserRow>(
       "INSERT INTO users (name,email,password_hash) VALUES ($1,$2,$3) RETURNING id",
       [name,email,passwordHash],
@@ -87,7 +87,7 @@ export async function registerUser(name:string,email:string,password:string):Pro
     await connection.query("COMMIT");
     return {user,token};
   }catch(error){
-    await connection.query("ROLLBACK");
+    await rollbackQuietly(connection);
     throw error;
   }finally{
     connection.release();
@@ -162,7 +162,7 @@ export async function changePassword(
     await connection.query("COMMIT");
     return token;
   }catch(error){
-    await connection.query("ROLLBACK");
+    await rollbackQuietly(connection);
     throw error;
   }finally{
     connection.release();

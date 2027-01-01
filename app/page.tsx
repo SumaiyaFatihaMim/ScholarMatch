@@ -10,14 +10,14 @@ import {
 } from "lucide-react";
 import { PublicFooter, PublicHeader } from "@/components/public/site-chrome";
 import { OpportunityCard } from "@/components/scholarmatch/opportunity-card";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getOptionalAuthenticatedUser } from "@/lib/auth";
 import { loadPublicOpportunities } from "@/lib/public-opportunities";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [user, allOpportunities] = await Promise.all([
-    getAuthenticatedUser(),
+    getOptionalAuthenticatedUser(),
     loadPublicOpportunities(),
   ]);
   const dashboardHref = user?.isAdmin ? "/admin" : "/dashboard";

@@ -19,6 +19,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Public Google OAuth verification pages (`/`, `/privacy` with Gmail Limited Use disclosure, `/terms`), auth-form legal links, and optional `GOOGLE_SITE_VERIFICATION` meta tag support (`app/layout.tsx`)
 - [x] Added Google Search Console HTML ownership verification file (`public/google5cfa5d2b43ceaf44.html`)
 - [x] Serverless PostgreSQL pool hardening (`max: 3` with `PG_POOL_MAX` override, `idleTimeoutMillis: 15000`, `connectionTimeoutMillis: 10000`, idle error listener in `lib/db.ts`), React `cache()` deduplication on `getAuthenticatedUser()` + `getOptionalAuthenticatedUser()` fallback for hybrid `/opportunities` routes (`lib/auth.ts`, `app/opportunities/*`), and `getAuthenticatedUser()` wrapped inside `try/catch` in `app/api/workspace/route.ts`
+- [x] Fixed `EMAXCONNSESSION` by routing Supabase session pooler URLs to the transaction pooler (`lib/db-url.ts`), with safe rollbacks, guest fallback on public pages, and a friendly error page (`app/error.tsx`)
 - [x] Show/hide password eye button on sign-in, sign-up, profile account/password, and Settings account deletion forms (shared `components/password-field.tsx`)
 - [x] Overview greeting uses the account name instead of the saved workspace copy (`components/scholarmatch/screens/overview.tsx`)
 - [x] Fixed account name/email changes reverting in `/api/workspace` by updating `users` and the saved workspace profile in one statement (`updateAccountDetails` in `lib/auth.ts`)
@@ -34,6 +35,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] AI CV extraction fills every academic field (adds university, graduation year, target countries, affiliation) with sync-safe cleaning (`lib/cv-extraction.ts`), and the profile form adds editable affiliation/h-index and auto-growing text boxes
 - [x] Current / completed degree field (Bachelor's, Master's, PhD) on the profile form and in AI CV extraction
 - [x] Private CV storage in Supabase Storage: save, replace, view, download, delete, and re-extract (`app/api/cv/*`, `lib/cv-storage.ts`, `components/scholarmatch/saved-cv.tsx`), removed with the account
+- [x] Shared accessible `SelectField` (`components/select-field.tsx`) replaces every native dropdown across student, public, and admin screens
+- [x] In-page PDF/text viewer for the saved CV (`components/scholarmatch/cv-viewer.tsx`)
 - [x] AI SOP review and CV bullet rewrite suggestions (`POST /api/ai/review` and panel in `components/scholarmatch/screens/profile.tsx`)
 
 ## Module 3: Live Opportunities & Matching Engine

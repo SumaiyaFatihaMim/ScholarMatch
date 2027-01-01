@@ -12,12 +12,13 @@ export async function GET(request: Request) {
     const cv = isCvStorageConfigured() ? await readStoredCv(user.id) : null;
     if (!cv) return NextResponse.json({ error: "No saved CV found." }, { status: 404 });
 
-    const type = cvContentType(cv.name) ?? "application/octet-stream";
-    const disposition = new URL(request.url).searchParams.has("download") ? "attachment" : "inline";
+    // The in-page viewer gets a neutral type, because download managers grab PDF responses.
+    const download = new URL(request.url).searchParams.has("download");
+    const type = download ? cvContentType(cv.name) ?? "application/octet-stream" : "application/x-scholarmatch-cv";
     return new Response(cv.bytes, {
       headers: {
-        "Content-Type": type === "text/plain" ? "text/plain; charset=utf-8" : type,
-        "Content-Disposition": `${disposition}; filename="${cv.name}"`,
+        "Content-Type": type,
+        ...(download ? { "Content-Disposition": `attachment; filename="${cv.name}"` } : {}),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

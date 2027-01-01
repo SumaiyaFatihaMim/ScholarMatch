@@ -7,6 +7,7 @@ import {
   Plus,RefreshCw,Send,ShieldCheck,Wand2,X,
 } from "lucide-react";
 import {buildDraft} from "@/lib/matching";
+import SelectField from "../../select-field";
 import {Empty,first,professorHref,professorSlug} from "../ui";
 import {useScholarMatch} from "../provider";
 
@@ -416,11 +417,17 @@ export default function OutreachScreen(){
                   </div>
                 </div>
                 <div className="composer-top-actions">
-                  <select className="form-control" style={{width:155,padding:"8px 10px"}} aria-label="Email tone" value={tone} onChange={e=>setTone(e.target.value as typeof tone)}>
-                    <option value="concise">Concise</option>
-                    <option value="formal">Formal</option>
-                    <option value="research-focused">Research-focused</option>
-                  </select>
+                  <SelectField
+                    className="sf-tone"
+                    ariaLabel="Email tone"
+                    value={tone}
+                    options={[
+                      {value:"concise",label:"Concise"},
+                      {value:"formal",label:"Formal"},
+                      {value:"research-focused",label:"Research-focused"},
+                    ]}
+                    onChange={setTone}
+                  />
                   <button
                     type="button"
                     className="delete-button"

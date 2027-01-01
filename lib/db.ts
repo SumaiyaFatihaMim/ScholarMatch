@@ -1,5 +1,6 @@
 import "server-only";
-import {Pool} from "pg";
+import {Pool,type PoolClient} from "pg";
+import {toTransactionPooler} from "./db-url";
 
 const globalForPostgres=globalThis as typeof globalThis & {scholarMatchPool?:Pool};
 
@@ -15,7 +16,7 @@ export function getPool():Pool{
   const max=Number.isInteger(parsedMax)&&parsedMax>=1&&parsedMax<=20?parsedMax:3;
 
   const pool=new Pool({
-    connectionString,
+    connectionString:toTransactionPooler(connectionString),
     max,
     idleTimeoutMillis:15_000,
     connectionTimeoutMillis:10_000,
@@ -25,4 +26,13 @@ export function getPool():Pool{
   });
   globalForPostgres.scholarMatchPool=pool;
   return pool;
+}
+
+/** For catch blocks: a lost connection must not replace the error that caused the rollback. */
+export async function rollbackQuietly(connection:PoolClient):Promise<void>{
+  try{
+    await connection.query("ROLLBACK");
+  }catch(error){
+    console.error("PostgreSQL rollback failed",error);
+  }
 }

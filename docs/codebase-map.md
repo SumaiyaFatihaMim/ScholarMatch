@@ -66,6 +66,7 @@ ScholarMatch/
 │   ├── countries.ts                      # Multi-country name/ISO-2 normalization (parseCountryList, countryMatches)
 │   ├── crypto.ts                         # AES-256-GCM encryption/decryption for stored OAuth tokens
 │   ├── data.ts                           # Domain types (Profile, Opportunity, Professor, Recipient, SentLog, NotificationItem, Store)
+│   ├── db-url.ts                         # Sends Supabase session pooler URLs (5432) to the transaction pooler (6543)
 │   ├── db.ts                             # Serverless-safe singleton pg.Pool (max: 3 / PG_POOL_MAX, idle/connection timeouts, error listener)
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
@@ -147,7 +148,7 @@ ScholarMatch/
 │       │   ├── status/route.ts           # GET/DELETE Gmail connection status & send/reply logs
 │       │   └── sync-replies/route.ts     # POST Gmail thread reply poller, Gemini classifier & notification writer
 │       ├── cv/route.ts                   # GET/POST/DELETE the signed-in user's saved CV
-│       ├── cv/file/route.ts              # GET view or download the saved CV
+│       ├── cv/file/route.ts              # GET saved CV bytes for the viewer, or ?download=1
 │       ├── scholar/route.ts              # POST 4-step Python Scholar pipeline runner (Vercel proxy or local .venv)
 │       └── workspace/route.ts            # GET/PUT authenticated user's Store + shared catalog
 └── components/
@@ -156,10 +157,12 @@ ScholarMatch/
     │   └── cv-profiles.tsx               # Searchable expandable list of saved user profiles
     ├── auth/
     │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form, show/hide password toggle + Continue with Google below form
+    ├── select-field.tsx                  # Shared single-select (keyboard, typeahead, top-layer menu)
     ├── password-field.tsx                # Shared password input with show/hide eye button (auth, profile, settings)
     ├── public/
     │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
+        ├── cv-viewer.tsx                 # Modal viewer for the saved PDF/text CV
         ├── saved-cv.tsx                  # Save, replace, view, download, delete, re-extract CV
         ├── account-profile.tsx           # Account name/email & password change forms
         ├── dashboard-shell.tsx           # Desktop sidebar (logo -> /) & mobile single-nav (topbar logo -> /, Bell, Avatar menu [Profile/Settings], Logout icon; 5-tab bottom nav w/ Outreach & Tracker badges)
@@ -310,7 +313,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 - `user_do_not_contact (id, user_id FK, email, reason, created_at)` (unique on `(user_id, LOWER(email))`)
 
 ### Environment Variables (`.env.example` / `.env.local`)
-- `DATABASE_URL` (required): PostgreSQL / Supabase Session pooler connection string (URL-encode `#` as `%23`).
+- `DATABASE_URL` (required): PostgreSQL / Supabase pooler connection string; port 5432 on the Supabase pooler is switched to 6543 in code (URL-encode `#` as `%23`).
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: Supabase project config for Google OAuth.
 - `SUPABASE_SECRET_KEY` (server only), `SUPABASE_CV_BUCKET` (default `cvs`): private CV storage.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`: Gmail OAuth token refresh & AES-256-GCM encryption.
@@ -328,6 +331,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | Public pages look blank, without header or text | An ad blocker may be hiding a class name. Public classes use `site-*`; avoid ad-like names such as `pub-*`, `ad-*` or `banner`. |
 | Gemini returns empty text or `502` | Check `lib/ai.ts`: confirm `GEMINI_API_K1` is set, `maxTokens` is `>= 1024` (reasoning models spend tokens on `thought` parts), and `thought: true` parts are filtered. |
 | Google OAuth says `Unsupported provider: provider is not enabled` | In Supabase Dashboard: turn **OAuth Server (BETA)** OFF, turn **Authentication -> Sign In / Providers -> Google** ON with GCP Client ID & Secret, and add `/auth/callback` to **URL Configuration**. |
+| `EMAXCONNSESSION` / max clients reached | The app must use the transaction pooler (`lib/db-url.ts`). Restart the dev server or redeploy so old pools close. |
 | `DATABASE_URL` fails with `Invalid URL` | Ensure special characters like `#` in the Supabase database password are URL-encoded (`%23`). |
 | Outreach send returns `403` or `429` | `403` = email is in `user_do_not_contact` or Gmail disconnected; `429` = rolling 24h `daily_send_cap` (`1..20`) or rate limit reached. |
 | Google Scholar pipeline fails or cannot spawn Python | Locally: check `resolvePythonBin()` in `app/api/scholar/route.ts` and test `python/scholar_pipeline.py --json`. On Vercel: verify `INTERNAL_API_SECRET` and `vercel.json` `includeFiles`. |

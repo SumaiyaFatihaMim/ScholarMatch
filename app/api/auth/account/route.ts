@@ -3,7 +3,7 @@ import type {PoolClient,QueryResultRow} from "pg";
 import {authActionSuccessResponse,authErrorResponse,readAuthRequest} from "@/lib/auth-http";
 import {getAuthenticatedUser,SESSION_COOKIE,updateAccountDetails,verifyPassword} from "@/lib/auth";
 import {deleteStoredCvs} from "@/lib/cv-storage";
-import {getPool} from "@/lib/db";
+import {getPool,rollbackQuietly} from "@/lib/db";
 import {checkRateLimit,getClientIp} from "@/lib/rate-limit";
 
 export const runtime="nodejs";
@@ -120,7 +120,7 @@ export async function DELETE(request:Request){
     });
     return response;
   }catch(error){
-    await connection.query("ROLLBACK");
+    await rollbackQuietly(connection);
     console.error("Self-service account deletion failed",error);
     return NextResponse.json({error:"Could not delete your account. Try again."},{status:503});
   }finally{

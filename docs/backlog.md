@@ -13,8 +13,11 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Show and edit all CV-extracted fields on the profile page
 - [x] Record current / completed degree separately from degree sought
 - [x] Private CV storage code (one CV per student)
+- [x] View the saved CV inside the profile page
+- [x] Replace native dropdowns with one shared select component
 - [ ] Create the private `cvs` bucket and set `SUPABASE_SECRET_KEY` locally and in Vercel
 - [x] Overview greeting reads the account name
+- [x] Stop Supabase connection-limit errors and add an error page
 - [x] Keep saved workspace profile name/email in sync with account updates
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap
 - [x] Replace dummy seed data (`lib/data.ts`, `lib/catalog.ts`) with live EURAXESS & OpenAlex data

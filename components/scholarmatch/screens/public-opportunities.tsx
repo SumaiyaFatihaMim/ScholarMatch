@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  ChevronDown,
   Filter,
   GraduationCap,
   RefreshCw,
@@ -11,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { Opportunity } from "@/lib/data";
+import SelectField from "../../select-field";
 import { Empty } from "../ui";
 import { OpportunityCard } from "../opportunity-card";
 
@@ -127,24 +127,8 @@ export default function PublicOpportunitiesBrowser({
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <label className="select-wrap">
-          <Filter size={16} />
-          <select value={country} onChange={(e) => setCountry(e.target.value)}>
-            {countries.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <ChevronDown size={15} />
-        </label>
-        <label className="select-wrap">
-          <GraduationCap size={16} />
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-            {types.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-          <ChevronDown size={15} />
-        </label>
+        <SelectField className="sf-filter" ariaLabel="Filter by country" icon={<Filter size={16} />} value={country} options={countries.map((item) => ({ value: item, label: item }))} onChange={setCountry} />
+        <SelectField className="sf-filter" ariaLabel="Filter by type" icon={<GraduationCap size={16} />} value={typeFilter} options={types.map((item) => ({ value: item, label: item }))} onChange={setTypeFilter} />
         <label className="small-check">
           <input
             type="checkbox"

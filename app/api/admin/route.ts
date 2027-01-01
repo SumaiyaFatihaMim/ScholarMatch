@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import type {PoolClient,QueryResultRow} from "pg";
 import {getAuthenticatedUser} from "@/lib/auth";
 import {deleteStoredCvs} from "@/lib/cv-storage";
-import {getPool} from "@/lib/db";
+import {getPool,rollbackQuietly} from "@/lib/db";
 import type {Profile,Store} from "@/lib/data";
 import {isValidProfile} from "@/lib/workspace-validation";
 
@@ -150,7 +150,7 @@ export async function PATCH(request:Request){
     await connection.query("COMMIT");
     return NextResponse.json({saved:true});
   }catch(error){
-    await connection.query("ROLLBACK");
+    await rollbackQuietly(connection);
     if(error&&typeof error==="object"&&"code" in error&&error.code==="23505"){
       return NextResponse.json({error:"That email address is already in use."},{status:409});
     }
@@ -193,7 +193,7 @@ export async function DELETE(request:Request){
     await connection.query("COMMIT");
     return NextResponse.json({deleted:true});
   }catch(error){
-    await connection.query("ROLLBACK");
+    await rollbackQuietly(connection);
     console.error("Could not delete account",error);
     return NextResponse.json({error:"Could not delete this account. Try again."},{status:503});
   }finally{connection.release();}

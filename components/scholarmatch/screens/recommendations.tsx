@@ -7,6 +7,7 @@ import {
   Globe,GraduationCap,Mail,Plus,RefreshCw,Search,SlidersHorizontal,Sparkles,X,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
+import SelectField from "../../select-field";
 import MultiSelectDropdown from "../multi-select";
 import {Empty,first,asList,professorHref,professorOutreachHref,professorSlug,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
@@ -238,14 +239,17 @@ export default function ProfessorsScreen(){
           />
         </div>
 
-        <label className="explore-sort-select" aria-label="Sort researchers">
-          <SlidersHorizontal size={14}/>
-          <select value={profSortBy} onChange={e=>setProfSortBy(e.target.value as "match"|"hindex"|"peer")}>
-            <option value="match">Best match</option>
-            <option value="hindex">Highest h-index</option>
-            <option value="peer">Peer h-index</option>
-          </select>
-        </label>
+        <SelectField
+          ariaLabel="Sort researchers"
+          icon={<SlidersHorizontal size={14}/>}
+          value={profSortBy}
+          options={[
+            {value:"match",label:"Best match"},
+            {value:"hindex",label:"Highest h-index"},
+            {value:"peer",label:"Peer h-index"},
+          ]}
+          onChange={setProfSortBy}
+        />
 
         <button
           className="btn btn-primary explore-search-btn"
@@ -279,16 +283,16 @@ export default function ProfessorsScreen(){
             onKeyDown={e=>{if(e.key==="Enter"&&requireCountries())void runScholarMatch(currentScholarUrl);}}
             onChange={e=>setScholarUrlInput(e.target.value)}
           />
-          <select
-            className="form-control"
-            style={{maxWidth:210}}
-            aria-label="Scholar h-index sort"
+          <SelectField
+            className="sf-scholar-sort"
+            ariaLabel="Scholar h-index sort"
             value={scholarSortMode}
-            onChange={e=>setScholarSortMode(e.target.value==="peer"?"peer":"highest")}
-          >
-            <option value="highest">Sort: Highest h-index</option>
-            <option value="peer">Sort: Peer h-index</option>
-          </select>
+            options={[
+              {value:"highest",label:"Sort: Highest h-index"},
+              {value:"peer",label:"Sort: Peer h-index"},
+            ]}
+            onChange={setScholarSortMode}
+          />
           <button
             className="btn btn-primary"
             disabled={scholarLoading||!hasCountries}

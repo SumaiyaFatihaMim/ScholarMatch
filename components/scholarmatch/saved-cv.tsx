@@ -1,8 +1,9 @@
 "use client";
 import {useEffect,useState} from "react";
-import {Download,ExternalLink,FileText,RefreshCw,Save,Trash2,Wand2} from "lucide-react";
-import {MAX_STORED_CV_BYTES} from "@/lib/cv-file";
+import {Download,Eye,FileText,RefreshCw,Save,Trash2,Wand2} from "lucide-react";
+import {MAX_STORED_CV_BYTES,cvContentType} from "@/lib/cv-file";
 import type {StoredCv} from "@/lib/cv-storage";
+import CvViewer from "./cv-viewer";
 import {useScholarMatch} from "./provider";
 
 type CvResponse={error?:string;configured?:boolean;cv?:StoredCv|null};
@@ -20,8 +21,9 @@ export default function SavedCv(){
   const {file,extracting,doAIExtract,notify}=useScholarMatch();
   const [cv,setCv]=useState<StoredCv|null>(null);
   const [configured,setConfigured]=useState(true);
-  const [busy,setBusy]=useState<"load"|"save"|"delete"|null>("load");
+  const [busy,setBusy]=useState<"load"|"save"|"view"|"delete"|null>("load");
   const [error,setError]=useState("");
+  const [viewer,setViewer]=useState<{name:string;url:string}|null>(null);
 
   useEffect(()=>{
     let cancelled=false;
@@ -44,6 +46,28 @@ export default function SavedCv(){
     }catch(cause){
       setError(cause instanceof Error?cause.message:"Could not save your CV.");
     }finally{setBusy(null);}
+  }
+
+  async function view(){
+    if(!cv)return;
+    setBusy("view");setError("");
+    try{
+      const response=await fetch("/api/cv/file",{cache:"no-store"});
+      if(!response.ok){
+        const data=await response.json().catch(()=>({})) as CvResponse;
+        throw new Error(data.error||"Could not open your CV. Try again.");
+      }
+      const type=cvContentType(cv.name)||"";
+      const blob=new Blob([await response.arrayBuffer()],{type:type==="text/plain"?"text/plain;charset=utf-8":type});
+      setViewer({name:cv.name,url:URL.createObjectURL(blob)});
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:"Could not open your CV.");
+    }finally{setBusy(null);}
+  }
+
+  function closeViewer(){
+    if(viewer)URL.revokeObjectURL(viewer.url);
+    setViewer(null);
   }
 
   async function remove(){
@@ -69,12 +93,13 @@ export default function SavedCv(){
     {configured&&<div className="inline-actions">
       <button type="button" className="btn btn-light" disabled={!file||busy!==null} onClick={()=>void save()}>{busy==="save"?<RefreshCw size={15} className="spin"/>:<Save size={15}/>} {busy==="save"?"Saving...":cv?"Replace with chosen file":"Save CV"}</button>
       {cv&&<>
-        <a className="btn btn-light" href="/api/cv/file" target="_blank" rel="noreferrer"><ExternalLink size={15}/> View</a>
+        {!/\.docx$/i.test(cv.name)&&<button type="button" className="btn btn-light" disabled={busy!==null} onClick={()=>void view()}><Eye size={15}/> {busy==="view"?"Opening...":"View"}</button>}
         <a className="btn btn-light" href="/api/cv/file?download=1"><Download size={15}/> Download</a>
         <button type="button" className="btn btn-light" disabled={extracting||busy!==null} onClick={()=>void doAIExtract(true)}><Wand2 size={15}/> Extract from saved CV</button>
         <button type="button" className="btn btn-danger" disabled={busy!==null} onClick={()=>void remove()}><Trash2 size={15}/> {busy==="delete"?"Deleting...":"Delete"}</button>
       </>}
     </div>}
     {error&&<p className="auth-error" role="alert">{error}</p>}
+    {viewer&&<CvViewer name={viewer.name} url={viewer.url} onClose={closeViewer}/>}
   </div>;
 }

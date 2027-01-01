@@ -42,3 +42,18 @@ export function Empty({icon:Icon,title,detail,action}:{icon:typeof Mail;title:st
   return <div className="empty"><div className="empty-icon"><Icon size={25}/></div><h3>{title}</h3><p>{detail}</p>{action}</div>
 }
 
+export const degreeOptions=[
+  {value:"Master's",label:"Master's",hint:"MSc, MA, MEng"},
+  {value:"PhD",label:"PhD",hint:"Doctoral research"},
+] as const;
+export const currentDegreeOptions=[
+  {value:"",label:"Select degree"},
+  {value:"Bachelor's",label:"Bachelor's",hint:"BSc, BA, BEng"},
+  ...degreeOptions,
+] as const;
+export const gpaScaleOptions=[
+  {value:4,label:"4.0"},
+  {value:5,label:"5.0"},
+  {value:10,label:"10.0"},
+  {value:100,label:"100"},
+];

@@ -2,13 +2,13 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  ChevronDown,
   Filter,
   RefreshCw,
   Search,
   Sparkles,
   Target,
 } from "lucide-react";
+import SelectField from "../../select-field";
 import { Empty } from "../ui";
 import { OpportunityCard } from "../opportunity-card";
 import { useScholarMatch } from "../provider";
@@ -85,15 +85,7 @@ export default function OpportunitiesScreen() {
             onChange={(e) => setOppQuery(e.target.value)}
           />
         </label>
-        <label className="select-wrap">
-          <Filter size={16} />
-          <select value={country} onChange={(e) => setCountry(e.target.value)}>
-            {countries.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <ChevronDown size={15} />
-        </label>
+        <SelectField className="sf-filter" ariaLabel="Filter by country" icon={<Filter size={16} />} value={country} options={countries.map((item) => ({ value: item, label: item }))} onChange={setCountry} />
         <label className="small-check">
           <input
             type="checkbox"

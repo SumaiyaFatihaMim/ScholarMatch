@@ -1,9 +1,9 @@
 "use client";
 import {useState} from "react";
 import {Award,Check,CheckCircle2,Download,ExternalLink,FileText,GraduationCap,RefreshCw,ShieldCheck,UploadCloud,Wand2} from "lucide-react";
-import type {Profile} from "@/lib/data";
-import {Ring,asList,safeURL} from "../ui";
+import {Ring,asList,currentDegreeOptions,degreeOptions,gpaScaleOptions,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
+import SelectField from "../../select-field";
 import AccountProfile from "../account-profile";
 import SavedCv from "../saved-cv";
 
@@ -128,11 +128,11 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
           <div className="form-grid">
             <label className="field"><span>Current or most recent university</span><input className="form-control" value={p.university} onChange={e=>setProfile({university:e.target.value})}/></label>
             <label className="field"><span>Expected graduation year</span><input className="form-control" type="number" min="1950" max="2100" value={p.graduationYear} onChange={e=>setProfile({graduationYear:e.target.value})}/></label>
-            <label className="field"><span>Current / completed degree</span><select className="form-control" value={p.currentDegree||""} onChange={e=>setProfile({currentDegree:(e.target.value||undefined) as Profile["currentDegree"]})}><option value="">Select degree</option><option value="Bachelor's">Bachelor&apos;s (BSc, BA, BEng)</option><option>Master&apos;s</option><option>PhD</option></select></label>
-            <label className="field"><span>Degree sought (applying for)</span><select className="form-control" value={p.degree} onChange={e=>setProfile({degree:e.target.value as Profile["degree"]})}><option>Master&apos;s</option><option>PhD</option></select></label>
+            <SelectField label="Current / completed degree" value={p.currentDegree??""} options={currentDegreeOptions} onChange={value=>setProfile({currentDegree:value||undefined})}/>
+            <SelectField label="Degree sought (applying for)" value={p.degree} options={degreeOptions} onChange={degree=>setProfile({degree})}/>
             <label className="field"><span>Main field</span><input className="form-control" value={p.field} onChange={e=>setProfile({field:e.target.value})}/></label>
             <label className="field"><span>GPA</span><input className="form-control" type="number" min="0" max={p.gpaScale} step="0.01" value={p.gpa||""} onChange={e=>setProfile({gpa:Number(e.target.value)})}/></label>
-            <label className="field"><span>GPA scale</span><select className="form-control" value={p.gpaScale} onChange={e=>setProfile({gpaScale:Number(e.target.value)})}><option value={4}>4.0</option><option value={5}>5.0</option><option value={10}>10.0</option><option value={100}>100</option></select></label>
+            <SelectField label="GPA scale" value={p.gpaScale} options={gpaScaleOptions} onChange={gpaScale=>setProfile({gpaScale})}/>
             <label className="field"><span>IELTS overall band</span><input className="form-control" type="number" min="0" max="9" step="0.5" value={p.ielts||""} onChange={e=>setProfile({ielts:Number(e.target.value)})}/></label>
             <label className="field"><span>Target countries</span><input className="form-control" placeholder="e.g. Germany, Canada, Netherlands" value={p.targetCountries} onChange={e=>setProfile({targetCountries:e.target.value})}/></label>
             <label className="field"><span>Current lab, department or employer</span><input className="form-control" maxLength={500} value={p.affiliation||""} onChange={e=>setProfile({affiliation:e.target.value})}/></label>

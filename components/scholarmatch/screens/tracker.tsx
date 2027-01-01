@@ -3,8 +3,11 @@ import {useMemo,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {ArrowRight,ClipboardCheck,Mail,Plus,Search,X} from "lucide-react";
 import type {Stage} from "@/lib/data";
+import SelectField from "../../select-field";
 import {Empty,professorHref,professorOutreachHref,professorSlug,stages,stageLabel} from "../ui";
 import {useScholarMatch} from "../provider";
+
+const stageOptions=stages.map(stage=>({value:stage,label:stageLabel(stage)}));
 
 export default function ApplicationsScreen(){
   const {store,setStore,navigate,notify,sentLogs}=useScholarMatch();
@@ -94,17 +97,16 @@ export default function ApplicationsScreen(){
         <div className="section-head"><div><h2>Add tracker item</h2><p>Track an external university, scholarship, or professor manually.</p></div></div>
         <form onSubmit={handleAddManual}>
           <div className="form-grid">
-            <label className="field"><span>Type</span>
-              <select className="form-control" value={newKind} onChange={e=>setNewKind(e.target.value as "opportunity"|"professor")}>
-                <option value="opportunity">Opportunity / Program</option>
-                <option value="professor">Professor / Supervisor</option>
-              </select>
-            </label>
-            <label className="field"><span>Stage</span>
-              <select className="form-control" value={newStage} onChange={e=>setNewStage(e.target.value as Stage)}>
-                {stages.map(st=><option key={st} value={st}>{stageLabel(st)}</option>)}
-              </select>
-            </label>
+            <SelectField
+              label="Type"
+              value={newKind}
+              options={[
+                {value:"opportunity",label:"Opportunity / Program"},
+                {value:"professor",label:"Professor / Supervisor"},
+              ]}
+              onChange={setNewKind}
+            />
+            <SelectField label="Stage" value={newStage} options={stageOptions} onChange={setNewStage}/>
             <label className="field"><span>Title *</span>
               <input className="form-control" required maxLength={200} placeholder="e.g. MSc AI, TU Munich" value={newTitle} onChange={e=>setNewTitle(e.target.value)}/>
             </label>
@@ -199,14 +201,13 @@ export default function ApplicationsScreen(){
                       </Link>
                     </div>
                   )}
-                  <select
-                    className="stage-select"
-                    aria-label={`Stage for ${t.title}`}
+                  <SelectField
+                    size="small"
+                    ariaLabel={`Stage for ${t.title}`}
                     value={t.stage}
-                    onChange={e=>moveItem(t.kind,t.id,e.target.value as Stage)}
-                  >
-                    {stages.map(x=><option key={x} value={x}>{stageLabel(x)}</option>)}
-                  </select>
+                    options={stageOptions}
+                    onChange={stage=>moveItem(t.kind,t.id,stage)}
+                  />
                   <button
                     className="kanban-remove"
                     aria-label={`Remove ${t.title}`}

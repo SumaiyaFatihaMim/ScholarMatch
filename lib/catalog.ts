@@ -1,6 +1,6 @@
 import "server-only";
 import type { Opportunity, Professor } from "@/lib/data";
-import { getPool } from "@/lib/db";
+import { getPool, rollbackQuietly } from "@/lib/db";
 import { fetchLiveOpportunities, fetchLiveSeedProfessors } from "@/lib/euraxess";
 import type { PoolClient, QueryResultRow } from "pg";
 
@@ -74,7 +74,7 @@ export async function savePlatformCatalog(catalog: Catalog): Promise<void> {
     }
     await connection.query("COMMIT");
   } catch (error) {
-    await connection.query("ROLLBACK");
+    await rollbackQuietly(connection);
     throw error;
   } finally {
     connection.release();

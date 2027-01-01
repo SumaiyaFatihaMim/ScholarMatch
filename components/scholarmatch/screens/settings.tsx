@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import {Ban,CheckCircle2,Download,Mail,Plus,RefreshCw,Save,Settings2,ShieldCheck,Trash2,X} from "lucide-react";
 import {useScholarMatch} from "../provider";
 import PasswordField from "../../password-field";
+import SelectField from "../../select-field";
 import {first} from "../ui";
 
 type DncItem={id:string;email:string;reason:string;createdAt:string};
@@ -184,16 +185,18 @@ export default function SettingsScreen(){
             <span>I consent to storing my profile, tracker, and outreach drafts in PostgreSQL (Supabase).</span>
           </label>
           <div className="form-grid">
-            <label className="field">
-              <span>Data retention window</span>
-              <select className="form-control" value={retentionDays} onChange={e=>setRetentionDays(Number(e.target.value))}>
-                <option value={30}>30 days</option>
-                <option value={90}>90 days</option>
-                <option value={180}>180 days</option>
-                <option value={365}>1 year</option>
-                <option value={730}>2 years</option>
-              </select>
-            </label>
+            <SelectField
+              label="Data retention window"
+              value={retentionDays}
+              options={[
+                {value:30,label:"30 days"},
+                {value:90,label:"90 days"},
+                {value:180,label:"180 days"},
+                {value:365,label:"1 year"},
+                {value:730,label:"2 years"},
+              ]}
+              onChange={setRetentionDays}
+            />
             <label className="field">
               <span>Daily outreach send cap (max 20)</span>
               <input className="form-control" type="number" min={1} max={20} value={dailySendCap} onChange={e=>setDailySendCap(Number(e.target.value))}/>

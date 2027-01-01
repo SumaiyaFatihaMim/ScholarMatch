@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicFooter, PublicHeader } from "@/components/public/site-chrome";
-import { getAuthenticatedUser } from "@/lib/auth";
+import { getOptionalAuthenticatedUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TermsOfServicePage() {
-  const user = await getAuthenticatedUser();
+  const user = await getOptionalAuthenticatedUser();
 
   return (
     <div className="site-shell">

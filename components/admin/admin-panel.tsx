@@ -4,6 +4,8 @@ import {useEffect,useMemo,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {Activity,ArrowLeft,BookOpen,BriefcaseBusiness,Check,ChevronRight,Download,FileText,Globe,GraduationCap,LoaderCircle,Plus,RefreshCw,Search,Shield,ShieldCheck,Trash2,Users,X} from "lucide-react";
 import type {Opportunity,Professor,Profile,Store} from "@/lib/data";
+import SelectField from "../select-field";
+import {degreeOptions,gpaScaleOptions} from "../scholarmatch/ui";
 
 type UserSummary={
   id:string;name:string;email:string;isAdmin:boolean;createdAt:string;
@@ -279,10 +281,10 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
                 <label className="field"><span>University</span><input className="form-control" maxLength={200} value={profile.university} onChange={event=>setProfileDraft({...profile,university:event.target.value})}/></label>
                 <div className="form-grid">
                   <label className="field"><span>Graduation year</span><input className="form-control" type="number" min="1950" max="2100" step="1" value={profile.graduationYear} onChange={event=>setProfileDraft({...profile,graduationYear:event.target.value})}/></label>
-                  <label className="field"><span>Degree sought</span><select className="form-control" value={profile.degree} onChange={event=>setProfileDraft({...profile,degree:event.target.value as Profile["degree"]})}><option>Master&apos;s</option><option>PhD</option></select></label>
+                  <SelectField label="Degree sought" value={profile.degree} options={degreeOptions} onChange={degree=>setProfileDraft({...profile,degree})}/>
                   <label className="field"><span>Main field</span><input className="form-control" maxLength={200} value={profile.field} onChange={event=>setProfileDraft({...profile,field:event.target.value})}/></label>
                   <label className="field"><span>GPA</span><input className="form-control" type="number" min="0" max={profile.gpaScale} step="0.01" value={profile.gpa||""} onChange={event=>setProfileDraft({...profile,gpa:event.target.value?Number(event.target.value):0})}/></label>
-                  <label className="field"><span>GPA scale</span><select className="form-control" value={profile.gpaScale} onChange={event=>setProfileDraft({...profile,gpaScale:Number(event.target.value)})}><option value={4}>4.0</option><option value={5}>5.0</option><option value={10}>10.0</option><option value={100}>100</option></select></label>
+                  <SelectField label="GPA scale" value={profile.gpaScale} options={gpaScaleOptions} onChange={gpaScale=>setProfileDraft({...profile,gpaScale})}/>
                   <label className="field"><span>IELTS overall band</span><input className="form-control" type="number" min="0" max="9" step="0.5" value={profile.ielts||""} onChange={event=>setProfileDraft({...profile,ielts:event.target.value?Number(event.target.value):0})}/></label>
                 </div>
                 <label className="field"><span>Target countries</span><input className="form-control" maxLength={1000} value={profile.targetCountries} onChange={event=>setProfileDraft({...profile,targetCountries:event.target.value})}/></label>
