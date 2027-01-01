@@ -21,7 +21,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Report-ready UML/ERD/DFD/Use Case/Sequence/State/Architecture diagrams with short logical names (`docs/diagrams.md`)
 - [x] Full 10-chapter practicum report (`docs/ScholarMatch-Practicum-Report.pdf`, `.docx`)
 - [x] Practicum final defense presentation (`docs/ScholarMatch-Practicum-Defense-Presentation.pptx`)
-- [ ] Fill highlighted presentation fields (student ID, supervisor, organization, role, defense date)
+- [x] Fill presentation fields (student ID, supervisor, organization, role, defense date)
 - [ ] Fill highlighted practicum report fields (student ID, supervisor, organization, costs, certificate, similarity report)
 - [ ] Automatic deletion of data after the saved `retention_days` period
 - [x] Serverless-safe PostgreSQL pool config (`lib/db.ts`), React `cache()` auth deduplication + optional fallback on `/opportunities` (`lib/auth.ts`), and `try/catch` around session checks in `/api/workspace`
