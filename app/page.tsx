@@ -26,13 +26,13 @@ export default async function HomePage() {
   const countryCount = new Set(allOpportunities.map((o) => o.country).filter(Boolean)).size;
 
   return (
-    <div className="pub-shell">
+    <div className="site-shell">
       <PublicHeader user={user} active="home" />
 
-      <main className="pub-main">
+      <main className="site-main">
         {/* Hero Section */}
         <section className="landing-hero">
-          <div className="pub-container">
+          <div className="site-container">
             <div className="landing-hero-inner">
               <div className="eyebrow">
                 <span className="eyebrow-dot" />
@@ -93,7 +93,7 @@ export default async function HomePage() {
         </section>
 
         {/* Public Live Opportunities Preview */}
-        <section className="pub-container landing-section">
+        <section className="site-container landing-section">
           <div className="landing-section-head">
             <div>
               <div className="eyebrow">LIVE FROM EURAXESS</div>
@@ -126,7 +126,7 @@ export default async function HomePage() {
         </section>
 
         {/* Core Features */}
-        <section className="pub-container landing-section">
+        <section className="site-container landing-section">
           <div className="landing-section-head">
             <div>
               <div className="eyebrow">WHY SCHOLARMATCH</div>
@@ -182,7 +182,7 @@ export default async function HomePage() {
         </section>
 
         {/* Compact Google Limited Use Note right above Footer */}
-        <section className="pub-container landing-privacy-wrap">
+        <section className="site-container landing-privacy-wrap">
           <div className="landing-privacy-note">
             <ShieldCheck size={17} />
             <p>

@@ -37,7 +37,7 @@ function formatOrgName(name: string): string {
 export default function PublicOpportunityDetail({ item }: { item: Opportunity | null }) {
   if (!item) {
     return (
-      <div className="pub-container pub-section">
+      <div className="site-container site-section">
         <div className="panel" style={{ padding: 36, textAlign: "center" }}>
           <h1 style={{ fontSize: 24, marginBottom: 8 }}>Opportunity not found</h1>
           <p className="detail-meta" style={{ marginBottom: 20 }}>
@@ -56,7 +56,7 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
   const orgLabel = formatOrgName(item.organization);
 
   return (
-    <div className="pub-container pub-section">
+    <div className="site-container site-section">
       <Link href="/opportunities" className="detail-back">
         <ArrowLeft size={16} /> All opportunities
       </Link>
@@ -121,8 +121,8 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
           </div>
         </section>
 
-        <aside className="pub-cta-card">
-          <div className="pub-cta-icon">
+        <aside className="site-cta-card">
+          <div className="site-cta-icon">
             <Sparkles size={20} />
           </div>
           <h3>Check your personal fit</h3>
@@ -130,7 +130,7 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
             Sign in to compare this position with your GPA, IELTS score, projects, and research skills—and save it to
             your 5-stage application tracker.
           </p>
-          <div className="pub-cta-actions">
+          <div className="site-cta-actions">
             <Link href="/sign-up" className="btn btn-primary" style={{ width: "100%" }}>
               Create free account <ArrowRight size={15} />
             </Link>

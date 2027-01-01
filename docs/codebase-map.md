@@ -314,6 +314,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 
 | Symptom | Where to Check First |
 | --- | --- |
+| Public pages look blank, without header or text | An ad blocker may be hiding a class name. Public classes use `site-*`; avoid ad-like names such as `pub-*`, `ad-*` or `banner`. |
 | Gemini returns empty text or `502` | Check `lib/ai.ts`: confirm `GEMINI_API_K1` is set, `maxTokens` is `>= 1024` (reasoning models spend tokens on `thought` parts), and `thought: true` parts are filtered. |
 | Google OAuth says `Unsupported provider: provider is not enabled` | In Supabase Dashboard: turn **OAuth Server (BETA)** OFF, turn **Authentication -> Sign In / Providers -> Google** ON with GCP Client ID & Secret, and add `/auth/callback` to **URL Configuration**. |
 | `DATABASE_URL` fails with `Invalid URL` | Ensure special characters like `#` in the Supabase database password are URL-encoded (`%23`). |

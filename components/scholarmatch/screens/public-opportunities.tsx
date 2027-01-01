@@ -74,7 +74,7 @@ export default function PublicOpportunitiesBrowser({
   }
 
   return (
-    <div className="pub-container pub-section">
+    <div className="site-container site-section">
       <div className="page-heading">
         <div>
           <div className="eyebrow">
@@ -118,7 +118,7 @@ export default function PublicOpportunitiesBrowser({
         </div>
       </div>
 
-      <div className="filterbar pub-opp-filterbar">
+      <div className="filterbar site-opp-filterbar">
         <label className="searchbox">
           <Search size={18} />
           <input
@@ -183,8 +183,8 @@ export default function PublicOpportunitiesBrowser({
         </div>
 
         <aside className="explore-side">
-          <div className="pub-cta-card">
-            <div className="pub-cta-icon">
+          <div className="site-cta-card">
+            <div className="site-cta-icon">
               <Sparkles size={20} />
             </div>
             <h3>See your personalized Match Score</h3>
@@ -192,7 +192,7 @@ export default function PublicOpportunitiesBrowser({
               Create a free account to score every opportunity (0–100) using your GPA, IELTS, skills, and research
               interests—plus unlock the Scholars directory and application tracker.
             </p>
-            <div className="pub-cta-actions">
+            <div className="site-cta-actions">
               <Link href={isAdmin ? "/admin" : "/sign-up"} className="btn btn-primary" style={{ width: "100%" }}>
                 {isAdmin ? "Back to Admin" : "Create free account"} <ArrowRight size={15} />
               </Link>

@@ -24,6 +24,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Fill presentation fields (student ID, supervisor, organization, role, defense date)
 - [x] Code explanation PDF for defense preparation (`docs/ScholarMatch-Code-Explanation.pdf`)
 - [x] Project features PDF in simple Banglish (`docs/ScholarMatch-Project-Features.pdf`)
+- [x] Public page class names changed from `pub-*` to `site-*` so ad blockers no longer hide the page (`app/globals.css`, `components/public/site-chrome.tsx`)
 - [ ] Fill highlighted practicum report fields (student ID, supervisor, organization, costs, certificate, similarity report)
 - [ ] Automatic deletion of data after the saved `retention_days` period
 - [x] Serverless-safe PostgreSQL pool config (`lib/db.ts`), React `cache()` auth deduplication + optional fallback on `/opportunities` (`lib/auth.ts`), and `try/catch` around session checks in `/api/workspace`

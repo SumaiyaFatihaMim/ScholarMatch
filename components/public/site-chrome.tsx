@@ -18,22 +18,22 @@ export function PublicHeader({
   const dashboardHref = user?.isAdmin ? "/admin" : "/dashboard";
 
   return (
-    <header className="pub-header">
-      <div className="pub-container pub-header-inner">
-        <Link href="/" className="pub-brand" aria-label="ScholarMatch home" onClick={() => setMenuOpen(false)}>
-          <span className="brand-mark pub-brand-mark">
+    <header className="site-header">
+      <div className="site-container site-header-inner">
+        <Link href="/" className="site-brand" aria-label="ScholarMatch home" onClick={() => setMenuOpen(false)}>
+          <span className="brand-mark site-brand-mark">
             <GraduationCap size={18} strokeWidth={2.4} />
           </span>
-          <span className="pub-brand-text">
+          <span className="site-brand-text">
             Scholar<span>Match</span>
           </span>
         </Link>
 
         {/* Desktop navigation */}
-        <nav className="pub-nav-desktop" aria-label="Primary">
+        <nav className="site-nav-desktop" aria-label="Primary">
           <Link
             href="/opportunities"
-            className={`pub-nav-link ${active === "opportunities" ? "is-active" : ""}`}
+            className={`site-nav-link ${active === "opportunities" ? "is-active" : ""}`}
           >
             Opportunities
           </Link>
@@ -54,7 +54,7 @@ export function PublicHeader({
         </nav>
 
         {/* Mobile single-row actions + menu toggle */}
-        <div className="pub-nav-mobile-bar">
+        <div className="site-nav-mobile-bar">
           {user ? (
             <Link href={dashboardHref} className="btn btn-primary btn-small">
               Dashboard
@@ -66,7 +66,7 @@ export function PublicHeader({
           )}
           <button
             type="button"
-            className="pub-menu-toggle"
+            className="site-menu-toggle"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
@@ -77,24 +77,24 @@ export function PublicHeader({
       </div>
 
       {menuOpen && (
-        <nav className="pub-mobile-drawer" aria-label="Mobile menu">
+        <nav className="site-mobile-drawer" aria-label="Mobile menu">
           <Link
             href="/opportunities"
-            className={`pub-drawer-link ${active === "opportunities" ? "is-active" : ""}`}
+            className={`site-drawer-link ${active === "opportunities" ? "is-active" : ""}`}
             onClick={() => setMenuOpen(false)}
           >
             Opportunities
           </Link>
           <Link
             href="/privacy"
-            className={`pub-drawer-link ${active === "privacy" ? "is-active" : ""}`}
+            className={`site-drawer-link ${active === "privacy" ? "is-active" : ""}`}
             onClick={() => setMenuOpen(false)}
           >
             Privacy Policy
           </Link>
           <Link
             href="/terms"
-            className={`pub-drawer-link ${active === "terms" ? "is-active" : ""}`}
+            className={`site-drawer-link ${active === "terms" ? "is-active" : ""}`}
             onClick={() => setMenuOpen(false)}
           >
             Terms of Service
@@ -126,19 +126,19 @@ export function PublicHeader({
 
 export function PublicFooter({ user }: { user?: PublicUserSummary }) {
   return (
-    <footer className="pub-footer">
-      <div className="pub-container pub-footer-inner">
-        <div className="pub-footer-credit">
-          <span className="pub-footer-brand-row">
-            <span className="pub-footer-brand">
+    <footer className="site-footer">
+      <div className="site-container site-footer-inner">
+        <div className="site-footer-credit">
+          <span className="site-footer-brand-row">
+            <span className="site-footer-brand">
               Scholar<span>Match</span>
             </span>
-            <span className="pub-footer-dot" aria-hidden="true">·</span>
+            <span className="site-footer-dot" aria-hidden="true">·</span>
             <span>© 2026</span>
           </span>
-          <span className="pub-footer-dev">Developed by Sumaiya Fatiha Mim</span>
+          <span className="site-footer-dev">Developed by Sumaiya Fatiha Mim</span>
         </div>
-        <nav className="pub-footer-links" aria-label="Footer links">
+        <nav className="site-footer-links" aria-label="Footer links">
           <Link href="/opportunities">Opportunities</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

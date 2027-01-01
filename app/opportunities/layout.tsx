@@ -25,9 +25,9 @@ export default async function OpportunitiesLayout({ children }: { children: Reac
   }
 
   return (
-    <div className="pub-shell">
+    <div className="site-shell">
       <PublicHeader user={user} active="opportunities" />
-      <main className="pub-main">{children}</main>
+      <main className="site-main">{children}</main>
       <PublicFooter user={user} />
     </div>
   );

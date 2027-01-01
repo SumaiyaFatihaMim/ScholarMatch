@@ -14,10 +14,10 @@ export default async function TermsOfServicePage() {
   const user = await getAuthenticatedUser();
 
   return (
-    <div className="pub-shell">
+    <div className="site-shell">
       <PublicHeader user={user} active="terms" />
 
-      <main className="pub-main pub-container pub-section-narrow">
+      <main className="site-main site-container site-section-narrow">
         <article className="panel legal-card">
           <div className="eyebrow">
             <span className="eyebrow-dot" />
