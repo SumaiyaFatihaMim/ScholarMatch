@@ -51,6 +51,7 @@ ScholarMatch/
 │   └── create-demo-user.mjs              # Seeds demo@scholarmatch.local
 ├── tests/
 │   ├── countries.test.ts                 # Unit tests for lib/countries.ts
+│   ├── cv-file.test.ts                   # Unit tests for lib/cv-file.ts
 │   ├── cv-extraction.test.ts             # Unit tests for lib/cv-extraction.ts
 │   ├── matching.test.ts                  # Unit tests for lib/matching.ts
 │   ├── openalex.test.ts                  # Unit tests for API-key-first + free public OpenAlex fallback
@@ -74,6 +75,8 @@ ScholarMatch/
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
 │   ├── research-fields.ts                # Topics & fields parsing, discipline -> OpenAlex field ID map, /works query builder
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
+│   ├── cv-file.ts                        # CV type, signature, size, and filename checks
+│   ├── cv-storage.ts                     # Server-only private Supabase Storage access, keyed by user id
 │   ├── cv-extraction.ts                  # CV extraction prompt + cleanExtractedProfile (limits match isValidProfile)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
@@ -143,6 +146,8 @@ ScholarMatch/
 │       │   ├── send/route.ts             # POST Gmail send (enforces approval, rate limit, DNC, daily cap)
 │       │   ├── status/route.ts           # GET/DELETE Gmail connection status & send/reply logs
 │       │   └── sync-replies/route.ts     # POST Gmail thread reply poller, Gemini classifier & notification writer
+│       ├── cv/route.ts                   # GET/POST/DELETE the signed-in user's saved CV
+│       ├── cv/file/route.ts              # GET view or download the saved CV
 │       ├── scholar/route.ts              # POST 4-step Python Scholar pipeline runner (Vercel proxy or local .venv)
 │       └── workspace/route.ts            # GET/PUT authenticated user's Store + shared catalog
 └── components/
@@ -155,6 +160,7 @@ ScholarMatch/
     ├── public/
     │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
+        ├── saved-cv.tsx                  # Save, replace, view, download, delete, re-extract CV
         ├── account-profile.tsx           # Account name/email & password change forms
         ├── dashboard-shell.tsx           # Desktop sidebar (logo -> /) & mobile single-nav (topbar logo -> /, Bell, Avatar menu [Profile/Settings], Logout icon; 5-tab bottom nav w/ Outreach & Tracker badges)
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
@@ -164,7 +170,7 @@ ScholarMatch/
         ├── ui.tsx                        # Nav config (Opportunities under Overview, Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
             ├── overview.tsx              # Account-name greeting, real synced KPIs, profile readiness, pipeline stage bars, outreach stats, top 4 researchers
-            ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form
+            ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form (current degree and degree sought)
             ├── explore.tsx               # Authenticated opportunity search, EURAXESS refresh, stats strip, OpportunityCard list
             ├── opportunity-detail.tsx    # Authenticated opportunity eligibility & score view
             ├── public-opportunities.tsx  # Public opportunity browser with search, country/type/funded filters, refresh & CTA
@@ -270,6 +276,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/preferences` | `GET`, `PUT` | Session (`401`) | `user_preferences` | `consentAccepted`, `retentionDays` (`30\|90\|180\|365\|730`), `dailySendCap` (`1..20`, default `10`) |
 | `/api/auth/google` | `GET` | Public / Session | Supabase Google OAuth | Starts Google OAuth with `gmail.send` + `gmail.readonly` scopes (`access_type=offline`) |
 | `/auth/callback` | `GET` | OAuth callback | Supabase Auth, `users`, `user_mailboxes` | Exchanges `code`, upserts user, stores encrypted Gmail tokens, sets `scholarmatch_session` |
+| `/api/cv`, `/api/cv/file` | `GET`, `POST`, `DELETE` | Session (`401`) | Supabase Storage (`lib/cv-storage.ts`) | One private CV per user; 4 MB (`413`), type and signature checks (`415`), RL 10/10m on save; `503` if not configured |
 | `/api/ai/extract` | `POST` | Session (`401`, RL 12/10m) | `lib/ai.ts`, `lib/cv-extraction.ts` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if no AI key |
 | `/api/ai/draft` | `POST` | Session (`401`, RL 20/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Generates tailored research collaboration cold outreach or follow-up email JSON (`subject`, `body`, `modelUsed`) without emojis or em-dashes |
 | `/api/ai/review` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | SOP review & CV bullet rewrite suggestions (`summary`, `strengths`, `suggestions`, `rewrittenBullets`) |
@@ -305,6 +312,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 ### Environment Variables (`.env.example` / `.env.local`)
 - `DATABASE_URL` (required): PostgreSQL / Supabase Session pooler connection string (URL-encode `#` as `%23`).
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: Supabase project config for Google OAuth.
+- `SUPABASE_SECRET_KEY` (server only), `SUPABASE_CV_BUCKET` (default `cvs`): private CV storage.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`: Gmail OAuth token refresh & AES-256-GCM encryption.
 - `GOOGLE_SITE_VERIFICATION`: Optional Google Search Console meta tag token for OAuth homepage ownership verification.
 - `GEMINI_API_K1`: Primary Gemini API key (`gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash`).
@@ -328,6 +336,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | Email shows `null` for a matched candidate | Check Step 4 in `python/scholar_pipeline.py` (`extract_email_dual_layer`): no homepage email, non-OA paper PDF, or no `ddgs` match for name/domain. |
 | Overview greeting shows the wrong name | Greeting reads `account.name` (`users.name`, edited under Profile > Account information), not `user_workspaces.data_json.profile.name`. |
 | `/api/workspace` shows an old account name | `updateAccountDetails` in `lib/auth.ts` updates `users` and `user_workspaces.data_json.profile` together; saving the account again resyncs old data. |
+| CV save fails or says storage is not set up | Set `SUPABASE_SECRET_KEY`, restart or redeploy, and confirm a private `cvs` bucket exists. |
 | Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` and `PUT /api/workspace`. |
 | Opportunity score is `0` despite strong skills | Hard-gate failure in `lib/matching.ts` (`scoreOpportunity`): `gpa < o.gpaMin` or `ielts < o.ieltsMin` forces `score = 0`. |
 | `npm test` fails or `tsc` complains about `.ts` imports | Verify `tsconfig.json` has `"allowImportingTsExtensions": true` and Node is v24+ supporting `--experimental-strip-types`. |

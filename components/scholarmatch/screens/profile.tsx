@@ -5,6 +5,7 @@ import type {Profile} from "@/lib/data";
 import {Ring,asList,safeURL} from "../ui";
 import {useScholarMatch} from "../provider";
 import AccountProfile from "../account-profile";
+import SavedCv from "../saved-cv";
 
 type AiReviewResult={summary:string;strengths:string[];suggestions:string[];rewrittenBullets:string[]};
 
@@ -117,8 +118,9 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
           <div className="section-head"><div><h2>CV and extraction</h2><p>Upload a file for Gemini/Claude extraction, or paste CV text for local parsing.</p></div><Wand2 size={19} color="#365ee8"/></div>
           <label className="dropzone"><UploadCloud size={28}/><strong>{file?file.name:"Choose your CV"}</strong><span>PDF, DOCX, TXT or MD | Maximum 5 MB</span><input type="file" accept=".pdf,.docx,.txt,.md" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
           <textarea rows={4} className="form-control mt-14" placeholder="Or paste your CV text here for basic local extraction..." value={cvText} onChange={e=>setCvText(e.target.value)}/>
-          <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={15}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={doAIExtract}>{extracting?<RefreshCw size={15} className="spin"/>:<Wand2 size={15}/>} {extracting?"Extracting...":"Extract with AI"}</button></div>
+          <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={15}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={()=>void doAIExtract()}>{extracting?<RefreshCw size={15} className="spin"/>:<Wand2 size={15}/>} {extracting?"Extracting...":"Extract with AI"}</button></div>
           <p className="fineprint">Uses configured Gemini fallback models automatically. Always review extracted fields.</p>
+          <SavedCv/>
         </section>
 
         <section className="panel">
@@ -126,7 +128,8 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
           <div className="form-grid">
             <label className="field"><span>Current or most recent university</span><input className="form-control" value={p.university} onChange={e=>setProfile({university:e.target.value})}/></label>
             <label className="field"><span>Expected graduation year</span><input className="form-control" type="number" min="1950" max="2100" value={p.graduationYear} onChange={e=>setProfile({graduationYear:e.target.value})}/></label>
-            <label className="field"><span>Degree sought</span><select className="form-control" value={p.degree} onChange={e=>setProfile({degree:e.target.value as Profile["degree"]})}><option>Master&apos;s</option><option>PhD</option></select></label>
+            <label className="field"><span>Current / completed degree</span><select className="form-control" value={p.currentDegree||""} onChange={e=>setProfile({currentDegree:(e.target.value||undefined) as Profile["currentDegree"]})}><option value="">Select degree</option><option value="Bachelor's">Bachelor&apos;s (BSc, BA, BEng)</option><option>Master&apos;s</option><option>PhD</option></select></label>
+            <label className="field"><span>Degree sought (applying for)</span><select className="form-control" value={p.degree} onChange={e=>setProfile({degree:e.target.value as Profile["degree"]})}><option>Master&apos;s</option><option>PhD</option></select></label>
             <label className="field"><span>Main field</span><input className="form-control" value={p.field} onChange={e=>setProfile({field:e.target.value})}/></label>
             <label className="field"><span>GPA</span><input className="form-control" type="number" min="0" max={p.gpaScale} step="0.01" value={p.gpa||""} onChange={e=>setProfile({gpa:Number(e.target.value)})}/></label>
             <label className="field"><span>GPA scale</span><select className="form-control" value={p.gpaScale} onChange={e=>setProfile({gpaScale:Number(e.target.value)})}><option value={4}>4.0</option><option value={5}>5.0</option><option value={10}>10.0</option><option value={100}>100</option></select></label>

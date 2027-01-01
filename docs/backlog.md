@@ -11,6 +11,9 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Account details update and password rotation (invalidating prior sessions)
 - [x] Show/hide password toggle on sign-in, sign-up, profile, and Settings forms
 - [x] Show and edit all CV-extracted fields on the profile page
+- [x] Record current / completed degree separately from degree sought
+- [x] Private CV storage code (one CV per student)
+- [ ] Create the private `cvs` bucket and set `SUPABASE_SECRET_KEY` locally and in Vercel
 - [x] Overview greeting reads the account name
 - [x] Keep saved workspace profile name/email in sync with account updates
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap

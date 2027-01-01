@@ -1,4 +1,5 @@
 export type Degree = "Master's" | "PhD";
+export type CurrentDegree = "Bachelor's" | "Master's" | "PhD";
 export type Stage = "Interested" | "Preparing" | "Applied" | "Interview" | "Result";
 export type View = "overview" | "profile" | "explore" | "recommendations" | "outreach" | "tracker" | "settings";
 
@@ -7,6 +8,7 @@ export type Profile = {
   email: string;
   university: string;
   graduationYear: string;
+  currentDegree?: CurrentDegree;
   degree: Degree;
   field: string;
   gpa: number;

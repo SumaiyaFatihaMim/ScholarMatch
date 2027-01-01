@@ -27,7 +27,7 @@ export default async function PrivacyPolicyPage() {
           </div>
           <h1>Privacy Policy</h1>
           <p className="legal-date">
-            Effective December 29, 2026 · ScholarMatch (https://scholarmatch2.vercel.app)
+            Effective January 2, 2027 · ScholarMatch (https://scholarmatch2.vercel.app)
           </p>
 
           <div className="legal-summary">
@@ -48,8 +48,9 @@ export default async function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Workspace &amp; CV data:</strong> Optional academic details (GPA, IELTS, skills, interests,
-                projects, Scholar URL, tracked items, and drafts). Uploaded CVs are parsed in memory and are{" "}
-                <strong>not</strong> stored permanently on our servers.
+                projects, Scholar URL, tracked items, and drafts). CVs used for extraction are
+                parsed in memory. A CV file is stored only if you click <strong>Save CV</strong>, in a private Supabase
+                Storage bucket, until you replace it, delete it, or delete your account.
               </li>
               <li>
                 <strong>Outreach logs &amp; safety settings:</strong> Do-Not-Contact entries, retention preferences,
@@ -104,7 +105,7 @@ export default async function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Optional AI actions:</strong> Gemini (with optional Anthropic/OpenAI/OpenRouter fallbacks)
-                receives only the text you submit for extraction, drafting, review, or reply classification—never your
+                receives only the text or CV you submit for extraction, drafting, review, or reply classification—never your
                 OAuth tokens or mailbox.
               </li>
             </ul>
@@ -130,7 +131,7 @@ export default async function PrivacyPolicyPage() {
               </li>
               <li>
                 Use <strong>Delete Account</strong> in <strong>Settings</strong> to permanently erase your account,
-                workspace, sessions, tokens, logs, and Do-Not-Contact list.
+                workspace, saved CV, sessions, tokens, logs, and Do-Not-Contact list.
               </li>
             </ul>
           </section>

@@ -43,6 +43,9 @@ export function isValidProfile(value: unknown): value is Profile {
   if (value.scholarUrl !== undefined && (typeof value.scholarUrl !== "string" || value.scholarUrl.length > 1000)) {
     return false;
   }
+  if (value.currentDegree !== undefined && !["Bachelor's", "Master's", "PhD"].includes(value.currentDegree as string)) {
+    return false;
+  }
   if (value.affiliation !== undefined && (typeof value.affiliation !== "string" || value.affiliation.length > 500)) {
     return false;
   }

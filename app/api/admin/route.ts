@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import type {PoolClient,QueryResultRow} from "pg";
 import {getAuthenticatedUser} from "@/lib/auth";
+import {deleteStoredCvs} from "@/lib/cv-storage";
 import {getPool} from "@/lib/db";
 import type {Profile,Store} from "@/lib/data";
 import {isValidProfile} from "@/lib/workspace-validation";
@@ -188,6 +189,7 @@ export async function DELETE(request:Request){
       }
     }
     await connection.query("DELETE FROM users WHERE id=$1",[userId]);
+    await deleteStoredCvs(userId); // A failure rolls back, so no CV outlives its account.
     await connection.query("COMMIT");
     return NextResponse.json({deleted:true});
   }catch(error){

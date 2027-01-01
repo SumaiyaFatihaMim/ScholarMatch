@@ -32,6 +32,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Optional Claude API CV extraction for PDF, DOCX (`mammoth`), TXT, and MD (`app/api/ai/extract/route.ts`)
 - [x] Multi-provider AI adapter (`lib/ai.ts`) with Gemini email-writing fallback chain (`gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash` via `GEMINI_API_K1`), filtering `thought` parts, plus optional Anthropic/OpenAI/OpenRouter fallbacks
 - [x] AI CV extraction fills every academic field (adds university, graduation year, target countries, affiliation) with sync-safe cleaning (`lib/cv-extraction.ts`), and the profile form adds editable affiliation/h-index and auto-growing text boxes
+- [x] Current / completed degree field (Bachelor's, Master's, PhD) on the profile form and in AI CV extraction
+- [x] Private CV storage in Supabase Storage: save, replace, view, download, delete, and re-extract (`app/api/cv/*`, `lib/cv-storage.ts`, `components/scholarmatch/saved-cv.tsx`), removed with the account
 - [x] AI SOP review and CV bullet rewrite suggestions (`POST /api/ai/review` and panel in `components/scholarmatch/screens/profile.tsx`)
 
 ## Module 3: Live Opportunities & Matching Engine

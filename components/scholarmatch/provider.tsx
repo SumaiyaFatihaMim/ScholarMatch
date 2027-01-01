@@ -505,11 +505,13 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     else notify("No common GPA, IELTS, email or skills found; enter details manually.");
   };
 
-  const doAIExtract=async()=>{
-    if(!file){notify("Choose a PDF, DOCX, TXT, or MD CV first");return;}
+  const doAIExtract=async(useSaved=false)=>{
+    if(!useSaved&&!file){notify("Choose a PDF, DOCX, TXT, or MD CV first");return;}
     setExtracting(true);
     try{
-      const data=new FormData();data.append("file",file);
+      const data=new FormData();
+      if(useSaved)data.append("useSaved","1");
+      else if(file)data.append("file",file);
       const res=await fetch("/api/ai/extract",{method:"POST",body:data});
       const result=await safeReadJson<{error?:string;profile?:Partial<Profile>}>(res);
       if(!res.ok)throw new Error(result.error||"Extraction failed");

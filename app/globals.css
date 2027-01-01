@@ -138,6 +138,12 @@ h1{font-size:30px;letter-spacing:-1.2px;line-height:1.2;margin-bottom:11px;font-
 .form-control:focus{border-color:#8198ee;box-shadow:0 0 0 3px #dee7ff80}
 textarea.form-control{resize:vertical;line-height:1.6}
 textarea.auto-grow{field-sizing:content;min-height:72px;max-height:480px}
+.saved-cv{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.saved-cv-info{display:flex;align-items:center;gap:10px;color:#5277d9}
+.saved-cv-info>div{display:grid;gap:3px;min-width:0}
+.saved-cv-info strong{color:#3e526f;font-size:12px;overflow-wrap:anywhere}
+.saved-cv-info span{color:#6c7b91;font-size:11px}
+.saved-cv .auth-error{margin-top:10px}
 .mt-14{margin-top:14px}.inline-actions{margin-top:12px}.inline-actions .btn{font-size:11px}
 .fineprint{font-size:10px;color:#9ba6b7;line-height:1.7;margin:13px 0 0}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}

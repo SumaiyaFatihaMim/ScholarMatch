@@ -3,6 +3,7 @@ import mammoth from "mammoth";
 import { extractJsonObject, generateWithGeminiFallback, getConfiguredAIProviders } from "@/lib/ai";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { CV_EXTRACTION_INSTRUCTIONS, cleanExtractedProfile } from "@/lib/cv-extraction";
+import { isCvStorageConfigured, readStoredCv } from "@/lib/cv-storage";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -32,7 +33,17 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Invalid upload." }, { status: 400 });
   }
-  const raw = data.get("file");
+  let raw = data.get("file");
+  if (data.get("useSaved") === "1") {
+    try {
+      const saved = isCvStorageConfigured() ? await readStoredCv(user.id) : null;
+      if (!saved) return NextResponse.json({ error: "No saved CV found. Choose a file instead." }, { status: 404 });
+      raw = new File([saved.bytes], saved.name);
+    } catch (error) {
+      console.error("Could not read saved CV for extraction", error);
+      return NextResponse.json({ error: "Could not open your saved CV. Try again." }, { status: 503 });
+    }
+  }
   if (!(raw instanceof File)) {
     return NextResponse.json({ error: "Choose a PDF, DOCX or TXT file first." }, { status: 400 });
   }
@@ -70,7 +81,7 @@ export async function POST(request: NextRequest) {
       profile: cleaned,
       provider: aiRes.provider,
       modelUsed: aiRes.modelUsed,
-      note: `Extracted via ${aiRes.modelUsed}. Review every field before relying on it; uploaded files are not stored.`,
+      note: `Extracted via ${aiRes.modelUsed}. Review every field before relying on it. Extraction does not store the file.`,
     });
   } catch (e) {
     return NextResponse.json(

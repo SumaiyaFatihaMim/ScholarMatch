@@ -15,6 +15,7 @@ const TEXT_LIMITS = {
 export const CV_EXTRACTION_INSTRUCTIONS = `Extract ONLY facts explicitly present in the CV. Never fabricate an institution, qualification, grade, score, publication, or skill. Reply with a JSON object (no markdown) using these keys, and leave absent keys out:
 - university (string): current or most recent university
 - graduationYear (number): four-digit completion or expected completion year of that most recent degree
+- currentDegree: "Bachelor's" (including BSc, BA and BEng), "Master's" or "PhD": the highest degree completed or in progress
 - degree: "Master's" or "PhD", only if explicitly indicated as the degree SOUGHT
 - field (string): main field of study
 - gpa (number), gpaScale (number): from the most recent degree; if the scale is unclear, omit gpaScale
@@ -43,6 +44,10 @@ export function cleanExtractedProfile(raw: Record<string, unknown>): Partial<Pro
   }
 
   if (raw.degree === "Master's" || raw.degree === "PhD") profile.degree = raw.degree;
+
+  if (raw.currentDegree === "Bachelor's" || raw.currentDegree === "Master's" || raw.currentDegree === "PhD") {
+    profile.currentDegree = raw.currentDegree;
+  }
 
   const year = toNumber(raw.graduationYear);
   if (year !== null && Number.isInteger(year) && year >= 1950 && year <= 2100) profile.graduationYear = String(year);

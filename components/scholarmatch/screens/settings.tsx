@@ -242,7 +242,7 @@ export default function SettingsScreen(){
       <div className="section-head">
         <div>
           <h2>Delete account</h2>
-          <p>Permanently remove your account, sessions, workspace, Gmail tokens, and outreach logs.</p>
+          <p>Permanently remove your account, sessions, workspace, saved CV, Gmail tokens, and outreach logs.</p>
         </div>
         <Trash2 size={20} color="#dc2626"/>
       </div>
