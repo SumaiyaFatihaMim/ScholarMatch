@@ -51,6 +51,7 @@ ScholarMatch/
 │   └── create-demo-user.mjs              # Seeds demo@scholarmatch.local
 ├── tests/
 │   ├── countries.test.ts                 # Unit tests for lib/countries.ts
+│   ├── cv-extraction.test.ts             # Unit tests for lib/cv-extraction.ts
 │   ├── matching.test.ts                  # Unit tests for lib/matching.ts
 │   ├── openalex.test.ts                  # Unit tests for API-key-first + free public OpenAlex fallback
 │   ├── rate-limit.test.ts                # Unit tests for lib/rate-limit.ts
@@ -73,6 +74,7 @@ ScholarMatch/
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
 │   ├── research-fields.ts                # Topics & fields parsing, discipline -> OpenAlex field ID map, /works query builder
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
+│   ├── cv-extraction.ts                  # CV extraction prompt + cleanExtractedProfile (limits match isValidProfile)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
 │   ├── apple-icon.png                    # 180x180 iOS touch icon matching ScholarMatch GraduationCap logo
@@ -268,7 +270,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/preferences` | `GET`, `PUT` | Session (`401`) | `user_preferences` | `consentAccepted`, `retentionDays` (`30\|90\|180\|365\|730`), `dailySendCap` (`1..20`, default `10`) |
 | `/api/auth/google` | `GET` | Public / Session | Supabase Google OAuth | Starts Google OAuth with `gmail.send` + `gmail.readonly` scopes (`access_type=offline`) |
 | `/auth/callback` | `GET` | OAuth callback | Supabase Auth, `users`, `user_mailboxes` | Exchanges `code`, upserts user, stores encrypted Gmail tokens, sets `scholarmatch_session` |
-| `/api/ai/extract` | `POST` | Session (`401`, RL 12/10m) | `lib/ai.ts` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if no AI key |
+| `/api/ai/extract` | `POST` | Session (`401`, RL 12/10m) | `lib/ai.ts`, `lib/cv-extraction.ts` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if no AI key |
 | `/api/ai/draft` | `POST` | Session (`401`, RL 20/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Generates tailored research collaboration cold outreach or follow-up email JSON (`subject`, `body`, `modelUsed`) without emojis or em-dashes |
 | `/api/ai/review` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | SOP review & CV bullet rewrite suggestions (`summary`, `strengths`, `suggestions`, `rewrittenBullets`) |
 | `/api/ai/suggest-scholars` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Picks 1–2 best grounded scholars from up to 20 candidates (`summary`, `picks[{id, fitLabel, reason, outreachAngle}]`, `modelUsed`) |

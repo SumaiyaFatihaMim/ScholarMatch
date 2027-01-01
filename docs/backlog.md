@@ -10,6 +10,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] PostgreSQL session auth (`scrypt` + HTTP-only cookies) and role guards
 - [x] Account details update and password rotation (invalidating prior sessions)
 - [x] Show/hide password toggle on sign-in, sign-up, profile, and Settings forms
+- [x] Show and edit all CV-extracted fields on the profile page
 - [x] Overview greeting reads the account name
 - [x] Keep saved workspace profile name/email in sync with account updates
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap

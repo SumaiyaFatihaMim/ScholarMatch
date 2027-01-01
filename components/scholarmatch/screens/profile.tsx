@@ -122,7 +122,7 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
         </section>
 
         <section className="panel">
-          <div className="section-head"><div><h2>Personal &amp; academic details</h2><p>Fields used for eligibility checks, relevance scoring, and outreach drafts.</p></div></div>
+          <div className="section-head"><div><h2>Personal &amp; academic details</h2><p>Filled from your CV when you run Extract with AI. Edit anything here; changes save automatically.</p></div></div>
           <div className="form-grid">
             <label className="field"><span>Current or most recent university</span><input className="form-control" value={p.university} onChange={e=>setProfile({university:e.target.value})}/></label>
             <label className="field"><span>Expected graduation year</span><input className="form-control" type="number" min="1950" max="2100" value={p.graduationYear} onChange={e=>setProfile({graduationYear:e.target.value})}/></label>
@@ -132,6 +132,8 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
             <label className="field"><span>GPA scale</span><select className="form-control" value={p.gpaScale} onChange={e=>setProfile({gpaScale:Number(e.target.value)})}><option value={4}>4.0</option><option value={5}>5.0</option><option value={10}>10.0</option><option value={100}>100</option></select></label>
             <label className="field"><span>IELTS overall band</span><input className="form-control" type="number" min="0" max="9" step="0.5" value={p.ielts||""} onChange={e=>setProfile({ielts:Number(e.target.value)})}/></label>
             <label className="field"><span>Target countries</span><input className="form-control" placeholder="e.g. Germany, Canada, Netherlands" value={p.targetCountries} onChange={e=>setProfile({targetCountries:e.target.value})}/></label>
+            <label className="field"><span>Current lab, department or employer</span><input className="form-control" maxLength={500} value={p.affiliation||""} onChange={e=>setProfile({affiliation:e.target.value})}/></label>
+            <label className="field"><span>h-index</span><input className="form-control" type="number" min="0" max="10000" step="1" value={p.hIndex||""} onChange={e=>setProfile({hIndex:Number(e.target.value)})}/></label>
           </div>
           <label className="toggle-row"><input type="checkbox" checked={p.fundingRequired} onChange={e=>setProfile({fundingRequired:e.target.checked})}/><span>I&apos;m looking for funded opportunities</span></label>
         </section>
@@ -139,12 +141,12 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
         <section className="panel">
           <div className="section-head"><div><h2>Skills &amp; research portfolio</h2><p>Separate skills and research interests with commas for accurate tag matching.</p></div></div>
           <div className="fields-stack">
-            <label className="field"><span>Skills</span><textarea className="form-control" rows={2} value={p.skills} onChange={e=>setProfile({skills:e.target.value})}/></label>
+            <label className="field"><span>Skills</span><textarea className="form-control auto-grow" rows={2} value={p.skills} onChange={e=>setProfile({skills:e.target.value})}/></label>
             {skillTags.length>0&&<div className="topic-tags">{skillTags.map(s=><span className="chip" key={s}>{s}</span>)}</div>}
-            <label className="field"><span>Research interests</span><textarea className="form-control" rows={2} value={p.interests} onChange={e=>setProfile({interests:e.target.value})}/></label>
+            <label className="field"><span>Research interests</span><textarea className="form-control auto-grow" rows={2} value={p.interests} onChange={e=>setProfile({interests:e.target.value})}/></label>
             {interestTags.length>0&&<div className="topic-tags">{interestTags.map(t=><span className="chip" key={t}>{t}</span>)}</div>}
-            <label className="field"><span>Projects / verified research work</span><textarea className="form-control" rows={3} value={p.projects} onChange={e=>setProfile({projects:e.target.value})}/></label>
-            <label className="field"><span>Research statement / SOP draft</span><textarea className="form-control" rows={3} value={p.statement} onChange={e=>setProfile({statement:e.target.value})}/></label>
+            <label className="field"><span>Projects / verified research work</span><textarea className="form-control auto-grow" rows={3} value={p.projects} onChange={e=>setProfile({projects:e.target.value})}/></label>
+            <label className="field"><span>Research statement / SOP draft</span><textarea className="form-control auto-grow" rows={3} value={p.statement} onChange={e=>setProfile({statement:e.target.value})}/></label>
           </div>
         </section>
 

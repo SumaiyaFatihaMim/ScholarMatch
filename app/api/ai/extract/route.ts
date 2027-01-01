@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import mammoth from "mammoth";
 import { extractJsonObject, generateWithGeminiFallback, getConfiguredAIProviders } from "@/lib/ai";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { CV_EXTRACTION_INSTRUCTIONS, cleanExtractedProfile } from "@/lib/cv-extraction";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -43,39 +44,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Supported types: PDF, DOCX, TXT or MD." }, { status: 415 });
   }
 
-  const instructions =
-    `Extract ONLY facts explicitly present in the CV. Never fabricate an institution, qualification, grade, score, publication, or skill. Reply with a JSON object (no markdown) using keys: name (string), email (string), degree ("Master's" or "PhD" only if explicitly indicated as degree SOUGHT, otherwise omit), field (string), gpa (number), gpaScale (number), ielts (number), skills (comma-separated string), interests (string), projects (string), statement (string). Leave absent keys out. If GPA scale is unclear, omit gpaScale. Do not infer test results.`;
-
   try {
     let aiRes;
     if (lower.endsWith(".pdf")) {
       const bytes = Buffer.from(await raw.arrayBuffer());
-      aiRes = await generateWithGeminiFallback(instructions, {
+      aiRes = await generateWithGeminiFallback(CV_EXTRACTION_INSTRUCTIONS, {
         pdfBase64: bytes.toString("base64"),
         jsonMode: true,
-        maxTokens: 2048,
+        maxTokens: 8192,
       });
     } else {
       const text = lower.endsWith(".docx")
         ? (await mammoth.extractRawText({ buffer: Buffer.from(await raw.arrayBuffer()) })).value
         : await raw.text();
-      aiRes = await generateWithGeminiFallback(`${instructions}\n\nCV text:\n${text.slice(0, 45000)}`, {
+      aiRes = await generateWithGeminiFallback(`${CV_EXTRACTION_INSTRUCTIONS}\n\nCV text:\n${text.slice(0, 45000)}`, {
         jsonMode: true,
-        maxTokens: 2048,
+        maxTokens: 8192,
       });
     }
 
     const obj = extractJsonObject<Record<string, unknown>>(aiRes.text);
-    const fields = ["name", "email", "degree", "field", "gpa", "gpaScale", "ielts", "skills", "interests", "projects", "statement"];
-    const cleaned: Record<string, unknown> = {};
-    for (const field of fields) {
-      const v = obj[field];
-      if (field === "gpa" || field === "gpaScale" || field === "ielts") {
-        if (typeof v === "number" && Number.isFinite(v) && v >= 0) cleaned[field] = v;
-      } else if (typeof v === "string" && v.length < 6000) {
-        cleaned[field] = v;
-      }
-    }
+    const cleaned = cleanExtractedProfile(obj);
 
     return NextResponse.json({
       profile: cleaned,

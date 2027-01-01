@@ -500,6 +500,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     if(file&&/\.(txt|md)$/i.test(file.name))text=(await file.text()).slice(0,100000);
     if(!text){notify("Paste CV text or upload a TXT/MD file. PDF/DOCX uses AI extraction.");return;}
     const patch=extractBasicCV(text);
+    delete patch.email; // The account email is edited under Account information.
     if(Object.keys(patch).length){setProfile(patch);notify("Possible fields extracted. Review all values.");}
     else notify("No common GPA, IELTS, email or skills found; enter details manually.");
   };
@@ -512,8 +513,10 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       const res=await fetch("/api/ai/extract",{method:"POST",body:data});
       const result=await safeReadJson<{error?:string;profile?:Partial<Profile>}>(res);
       if(!res.ok)throw new Error(result.error||"Extraction failed");
-      setProfile(result.profile||{});
-      notify("AI fields extracted. Please verify before saving.");
+      const patch=result.profile||{};
+      const count=Object.keys(patch).length;
+      if(count){setProfile(patch);notify(`${count} fields filled from your CV. Review and edit them below.`);}
+      else notify("No profile details found in this CV. Enter them manually.");
     }catch(e){notify(e instanceof Error?e.message:"Extraction failed");}finally{setExtracting(false);}
   };
 
