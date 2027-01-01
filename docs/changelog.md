@@ -83,8 +83,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`) using the ScholarMatch blue rounded-square `GraduationCap` logo
 - [x] Final bug-fix & polish pass: `safeReadJson` across OpenAlex/Scholar/AI extraction (`provider.tsx`) and `signOut` (`dashboard-shell.tsx`), guarded `sessionStorage.setItem`, clarified Scholars cached-search vs live-directory subtitle & **Clear results** button (`recommendations.tsx`), and removed stale `"sample"` wording in `lib/matching.ts`
 - [x] Documentation suite (`docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`, `docs/diagrams.md`)
-- [x] Chapter 3 Requirement Engineering PDF (`docs/ScholarMatch-Chapter3-Requirement-Engineering.pdf`)
-- [x] Full practicum report in PDF and editable Word form (`docs/ScholarMatch-Practicum-Report.pdf`, `docs/ScholarMatch-Practicum-Report.docx`)
+- [x] Chapter 3 Requirement Engineering PDF (`docs/ScholarMatch-Chapter3-Requirement-Engineering.pdf`) (PDF local only, not in Git)
+- [x] Full practicum report in PDF and editable Word form (`docs/ScholarMatch-Practicum-Report.pdf`, `docs/ScholarMatch-Practicum-Report.docx`) (PDF local only, not in Git)
 - [x] Practicum final defense slide deck, 49 slides (`docs/ScholarMatch-Practicum-Defense-Presentation.pptx`) (local only, not in Git)
 - [x] Presentation details filled in, page numbers simplified and footer title removed
 - [x] Code explanation PDF covering every tracked source file (`docs/ScholarMatch-Code-Explanation.pdf`) (local only, not in Git)

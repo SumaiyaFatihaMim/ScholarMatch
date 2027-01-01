@@ -35,8 +35,8 @@ ScholarMatch/
 │   └── notifications-replies-migration.sql # Adds reply columns to outreach_logs & user_notifications table
 ├── docs/
 │   ├── ORIGINAL_PROJECT_PLAN.md          # Original 60-day / 7-day product specification
-│   ├── ScholarMatch-Chapter3-Requirement-Engineering.pdf # 6-page Chapter 3 Requirement Engineering report & UML diagram
-│   ├── ScholarMatch-Practicum-Report.pdf  # Full 10-chapter practicum report
+│   ├── ScholarMatch-Chapter3-Requirement-Engineering.pdf # 6-page Chapter 3 Requirement Engineering report & UML diagram (PDF local only, not in Git)
+│   ├── ScholarMatch-Practicum-Report.pdf  # Full 10-chapter practicum report (PDF local only, not in Git)
 │   ├── ScholarMatch-Practicum-Report.docx # Editable Word source of the practicum report
 │   ├── ScholarMatch-Practicum-Defense-Presentation.pptx # Practicum final defense slides (local only, not in Git)
 │   ├── ScholarMatch-Code-Explanation.pdf # File-by-file code explanation (Banglish) (local only, not in Git)
