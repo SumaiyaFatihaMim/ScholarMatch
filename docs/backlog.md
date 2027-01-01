@@ -20,10 +20,10 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`), final JSON/storage hardening, Scholars source clarity (**Clear results**), and clean `"sample"` wording removal in `lib/matching.ts`
 - [x] Report-ready UML/ERD/DFD/Use Case/Sequence/State/Architecture diagrams with short logical names (`docs/diagrams.md`)
 - [x] Full 10-chapter practicum report (`docs/ScholarMatch-Practicum-Report.pdf`, `.docx`)
-- [x] Practicum final defense presentation (`docs/ScholarMatch-Practicum-Defense-Presentation.pptx`)
+- [x] Practicum final defense presentation (`docs/ScholarMatch-Practicum-Defense-Presentation.pptx`) (local only, not in Git)
 - [x] Fill presentation fields (student ID, supervisor, organization, role, defense date)
-- [x] Code explanation PDF for defense preparation (`docs/ScholarMatch-Code-Explanation.pdf`)
-- [x] Project features PDF in simple Banglish (`docs/ScholarMatch-Project-Features.pdf`)
+- [x] Code explanation PDF for defense preparation (`docs/ScholarMatch-Code-Explanation.pdf`) (local only, not in Git)
+- [x] Project features PDF in simple Banglish (`docs/ScholarMatch-Project-Features.pdf`) (local only, not in Git)
 - [x] Public page class names changed from `pub-*` to `site-*` so ad blockers no longer hide the page (`app/globals.css`, `components/public/site-chrome.tsx`)
 - [ ] Fill highlighted practicum report fields (student ID, supervisor, organization, costs, certificate, similarity report)
 - [ ] Automatic deletion of data after the saved `retention_days` period

@@ -7,3 +7,8 @@ __pycache__/
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Keep documents local, push code only
+*.pdf
+*.pptx
+~$*
