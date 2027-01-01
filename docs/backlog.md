@@ -10,6 +10,8 @@ Legend: `[x]` done · `[ ]` undone
 - [x] PostgreSQL session auth (`scrypt` + HTTP-only cookies) and role guards
 - [x] Account details update and password rotation (invalidating prior sessions)
 - [x] Show/hide password toggle on sign-in, sign-up, profile, and Settings forms
+- [x] Overview greeting reads the account name
+- [ ] Keep saved workspace profile name/email in sync with account updates
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap
 - [x] Replace dummy seed data (`lib/data.ts`, `lib/catalog.ts`) with live EURAXESS & OpenAlex data
 - [x] Vercel deployment support with Python Serverless Function (`api/scholar_pipeline.py`), `vercel.json`, root `requirements.txt`, and authenticated `/api/scholar` proxy forwarding

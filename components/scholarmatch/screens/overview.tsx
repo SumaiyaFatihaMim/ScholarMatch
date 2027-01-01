@@ -9,12 +9,12 @@ import {useScholarMatch} from "../provider";
 
 export default function OverviewScreen(){
   const {
-    store,navigate,p,strength,ranked,liveProfessors,opportunities,strong,actions,
+    account,store,navigate,p,strength,ranked,liveProfessors,opportunities,strong,actions,
     mailbox,sentLogs,dailyCap,unreadCount,notifications,workspaceSyncReady,workspaceSyncError,
     syncMailReplies,syncingReplies,
   }=useScholarMatch();
 
-  const firstName=p.name&&p.name!=="Demo Student"?p.name.split(" ")[0]:"Researcher";
+  const firstName=account.name.trim().split(/\s+/)[0]||"Researcher";
   const sentTodayCount=sentLogs.filter(l=>Date.now()-new Date(l.sentAt).getTime()<86_400_000).length;
   const repliedCount=sentLogs.filter(l=>l.status==="replied").length;
   const activeApplied=store.tracked.filter(x=>x.stage==="Applied").length;

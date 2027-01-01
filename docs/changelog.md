@@ -20,6 +20,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Added Google Search Console HTML ownership verification file (`public/google5cfa5d2b43ceaf44.html`)
 - [x] Serverless PostgreSQL pool hardening (`max: 3` with `PG_POOL_MAX` override, `idleTimeoutMillis: 15000`, `connectionTimeoutMillis: 10000`, idle error listener in `lib/db.ts`), React `cache()` deduplication on `getAuthenticatedUser()` + `getOptionalAuthenticatedUser()` fallback for hybrid `/opportunities` routes (`lib/auth.ts`, `app/opportunities/*`), and `getAuthenticatedUser()` wrapped inside `try/catch` in `app/api/workspace/route.ts`
 - [x] Show/hide password eye button on sign-in, sign-up, profile account/password, and Settings account deletion forms (shared `components/password-field.tsx`)
+- [x] Overview greeting uses the account name instead of the saved workspace copy (`components/scholarmatch/screens/overview.tsx`)
 
 ## Module 2: Student Workspace & Profile Extraction
 - [x] Server-backed workspace sync with queued `PUT /api/workspace` saves and `localStorage` fallback (`components/scholarmatch/provider.tsx`)
