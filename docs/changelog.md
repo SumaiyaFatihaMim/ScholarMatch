@@ -85,5 +85,6 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Documentation suite (`docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`, `docs/diagrams.md`)
 - [x] Chapter 3 Requirement Engineering PDF (`docs/ScholarMatch-Chapter3-Requirement-Engineering.pdf`)
 - [x] Full practicum report in PDF and editable Word form (`docs/ScholarMatch-Practicum-Report.pdf`, `docs/ScholarMatch-Practicum-Report.docx`)
+- [x] Practicum final defense slide deck, 49 slides (`docs/ScholarMatch-Practicum-Defense-Presentation.pptx`)
 - [x] Post-task agent automation rules (`AGENTS.md`, `.agents/skills/post-task-sync/SKILL.md`)
 - [x] Automated unit test suite covering `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`)
