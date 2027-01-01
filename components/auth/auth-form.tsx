@@ -1,8 +1,24 @@
 "use client";
-import {useState,type FormEvent} from "react";
+import {useId,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {GraduationCap,LoaderCircle} from "lucide-react";
+import {Eye,EyeOff,GraduationCap,LoaderCircle} from "lucide-react";
+
+function PasswordField({label,name,autoComplete,minLength,hint}:{label:string;name:string;autoComplete:string;minLength:number;hint?:string}){
+  const id=useId();
+  const [visible,setVisible]=useState(false);
+  const Icon=visible?EyeOff:Eye;
+  return <div className="auth-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="auth-password">
+      <input id={id} name={name} type={visible?"text":"password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={minLength} maxLength={128} aria-describedby={hint?`${id}-hint`:undefined} required/>
+      <button type="button" aria-label={`${visible?"Hide":"Show"} ${label.toLowerCase()}`} aria-controls={id} onClick={()=>setVisible(value=>!value)}>
+        <Icon size={18} aria-hidden="true"/>
+      </button>
+    </div>
+    {hint&&<small id={`${id}-hint`}>{hint}</small>}
+  </div>;
+}
 
 export default function AuthForm({mode,initialError=""}:{mode:"signin"|"signup";initialError?:string}){
   const router=useRouter();
@@ -59,13 +75,8 @@ export default function AuthForm({mode,initialError=""}:{mode:"signin"|"signup";
         <label className="auth-field">Email address
           <input name="email" type="email" autoComplete="email" maxLength={254} required/>
         </label>
-        <label className="auth-field">Password
-          <input name="password" type="password" autoComplete={isSignup?"new-password":"current-password"} minLength={isSignup?8:1} maxLength={128} required/>
-          {isSignup&&<small>Use at least 8 characters.</small>}
-        </label>
-        {isSignup&&<label className="auth-field">Confirm password
-          <input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required/>
-        </label>}
+        <PasswordField label="Password" name="password" autoComplete={isSignup?"new-password":"current-password"} minLength={isSignup?8:1} hint={isSignup?"Use at least 8 characters.":undefined}/>
+        {isSignup&&<PasswordField label="Confirm password" name="confirmPassword" autoComplete="new-password" minLength={8}/>}
         {error&&<p className="auth-error" role="alert">{error}</p>}
         <button className="btn btn-primary auth-submit" type="submit" disabled={pending}>
           {pending&&<LoaderCircle size={16} className="spin"/>}
