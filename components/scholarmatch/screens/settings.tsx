@@ -3,6 +3,7 @@ import {useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {Ban,CheckCircle2,Download,Mail,Plus,RefreshCw,Save,Settings2,ShieldCheck,Trash2,X} from "lucide-react";
 import {useScholarMatch} from "../provider";
+import PasswordField from "../../password-field";
 import {first} from "../ui";
 
 type DncItem={id:string;email:string;reason:string;createdAt:string};
@@ -251,10 +252,7 @@ export default function SettingsScreen(){
             <span>Type DELETE to confirm *</span>
             <input className="form-control" required placeholder="DELETE" value={deleteConfirmText} onChange={e=>setDeleteConfirmText(e.target.value)}/>
           </label>
-          <label className="field">
-            <span>Current password (email/password accounts)</span>
-            <input className="form-control" type="password" placeholder="Leave blank for Google-only accounts" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)}/>
-          </label>
+          <PasswordField label="Current password (email/password accounts)" autoComplete="current-password" placeholder="Leave blank for Google-only accounts" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)}/>
           <label className="field">
             <span>Or confirm exact account email (Google-only accounts)</span>
             <input className="form-control" type="email" placeholder={account.email} value={deleteEmailConfirm} onChange={e=>setDeleteEmailConfirm(e.target.value)}/>

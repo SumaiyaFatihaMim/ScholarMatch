@@ -9,7 +9,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Next.js 16 App Router shell with `(protected)` and `(admin)` route groups
 - [x] PostgreSQL session auth (`scrypt` + HTTP-only cookies) and role guards
 - [x] Account details update and password rotation (invalidating prior sessions)
-- [x] Show/hide password toggle on sign-in and sign-up forms
+- [x] Show/hide password toggle on sign-in, sign-up, profile, and Settings forms
 - [x] Workspace validation (`isValidWorkspace`) and 1 MB payload cap
 - [x] Replace dummy seed data (`lib/data.ts`, `lib/catalog.ts`) with live EURAXESS & OpenAlex data
 - [x] Vercel deployment support with Python Serverless Function (`api/scholar_pipeline.py`), `vercel.json`, root `requirements.txt`, and authenticated `/api/scholar` proxy forwarding

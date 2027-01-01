@@ -2,6 +2,7 @@
 import {useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {KeyRound,Save,UserRound} from "lucide-react";
+import PasswordField from "../password-field";
 import {first} from "./ui";
 import {useScholarMatch} from "./provider";
 
@@ -86,7 +87,7 @@ export default function AccountProfile({initialError=""}:{initialError?:string})
       <form method="post" action="/api/auth/account" onSubmit={saveAccount} className="account-form">
         <label className="field"><span>Full name</span><input className="form-control" name="name" autoComplete="name" minLength={2} maxLength={100} required value={name} onChange={event=>setName(event.target.value)}/></label>
         <label className="field"><span>Sign-in email</span><input className="form-control" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={event=>setEmail(event.target.value)}/></label>
-        <label className="field"><span>Current password to save account changes</span><input className="form-control" name="currentPassword" type="password" autoComplete="current-password" required value={currentPassword} onChange={event=>setCurrentPassword(event.target.value)}/></label>
+        <PasswordField label="Current password to save account changes" name="currentPassword" autoComplete="current-password" required value={currentPassword} onChange={event=>setCurrentPassword(event.target.value)}/>
         {accountError&&<p className="auth-error" role="alert">{accountError}</p>}
         {accountMessage&&<p className="account-success" role="status">{accountMessage}</p>}
         <button className="btn btn-primary" type="submit" disabled={savingAccount}><Save size={16}/>{savingAccount?"Saving…":"Save account"}</button>
@@ -96,9 +97,9 @@ export default function AccountProfile({initialError=""}:{initialError?:string})
     <article className="panel account-profile-card">
       <div className="section-head"><div><h2>Change password</h2><p>Use your current password to set a new one.</p></div><KeyRound size={21}/></div>
       <form method="post" action="/api/auth/password" onSubmit={updatePassword} className="account-form">
-        <label className="field"><span>Current password</span><input className="form-control" name="currentPassword" type="password" autoComplete="current-password" maxLength={128} required/></label>
-        <label className="field"><span>New password</span><input className="form-control" name="newPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required/></label>
-        <label className="field"><span>Confirm new password</span><input className="form-control" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required/></label>
+        <PasswordField label="Current password" name="currentPassword" autoComplete="current-password" maxLength={128} required/>
+        <PasswordField label="New password" name="newPassword" autoComplete="new-password" minLength={8} maxLength={128} required/>
+        <PasswordField label="Confirm new password" name="confirmPassword" autoComplete="new-password" minLength={8} maxLength={128} required/>
         {passwordError&&<p className="auth-error" role="alert">{passwordError}</p>}
         {passwordMessage&&<p className="account-success" role="status">{passwordMessage}</p>}
         <button className="btn btn-primary" type="submit" disabled={changingPassword}><KeyRound size={16}/>{changingPassword?"Updating…":"Update password"}</button>

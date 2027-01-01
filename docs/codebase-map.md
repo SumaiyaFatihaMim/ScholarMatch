@@ -149,6 +149,7 @@ ScholarMatch/
     │   └── cv-profiles.tsx               # Searchable expandable list of saved user profiles
     ├── auth/
     │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form, show/hide password toggle + Continue with Google below form
+    ├── password-field.tsx                # Shared password input with show/hide eye button (auth, profile, settings)
     ├── public/
     │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
@@ -232,7 +233,7 @@ app/(protected|admin)/layout.tsx
 | --- | --- | --- |
 | `/` | Public | Public landing homepage with live EURAXESS opportunity preview, Scholars highlights, compact Limited Use note & footer |
 | `/privacy`, `/terms` | Public | Concise `PrivacyPolicyPage` (Google API Limited Use + `gmail.send` / `gmail.readonly`) & `TermsOfServicePage` with shared header/footer |
-| `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (`PasswordField` show/hide eye button; Google button below email/password form + legal links) |
+| `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (shared `PasswordField` with show/hide eye button; Google button below email/password form + legal links) |
 | `/dashboard` | `(protected)/layout.tsx` (auth required; admins -> `/admin`) | `OverviewScreen` |
 | `/profile` | `(protected)/layout.tsx` | `ProfileScreen` (Scholar import, CV extract, SOP/CV bullet review) + `AccountProfile` |
 | `/opportunities`, `/opportunities/[id]` | `app/opportunities/layout.tsx` (public or student shell) | `PublicOpportunitiesBrowser`/`PublicOpportunityDetail` for guests/admins; `OpportunitiesScreen`/`OpportunityDetail` for students |
