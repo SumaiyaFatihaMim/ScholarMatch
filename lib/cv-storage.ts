@@ -95,3 +95,41 @@ export async function deleteStoredCvs(userId: string): Promise<void> {
   }
   await removeCvs(items);
 }
+
+/** Admin-only listing: returns the newest stored CV metadata keyed by numeric user ID. */
+export async function listAllStoredCvMap(): Promise<Map<string, StoredCv>> {
+  const result = new Map<string, StoredCv>();
+  if (!isCvStorageConfigured()) return result;
+
+  let folders: string[];
+  try {
+    const { data, error } = await bucket().list("", {
+      limit: 1000,
+      sortBy: { column: "name", order: "asc" },
+    });
+    if (error) throw error;
+    folders = data
+      .map((item) => item.name)
+      .filter((name) => /^\d+$/.test(name));
+  } catch (error) {
+    if (error instanceof Error && /bucket not found/i.test(error.message)) return result;
+    console.error("Could not list CV storage folders", error);
+    return result;
+  }
+
+  const batchSize = 8;
+  for (let i = 0; i < folders.length; i += batchSize) {
+    const slice = folders.slice(i, i + batchSize);
+    await Promise.all(
+      slice.map(async (userId) => {
+        try {
+          const latest = await getStoredCv(userId);
+          if (latest) result.set(userId, latest);
+        } catch (error) {
+          console.error(`Could not inspect CV folder for user ${userId}`, error);
+        }
+      }),
+    );
+  }
+  return result;
+}

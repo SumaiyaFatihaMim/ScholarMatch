@@ -3,9 +3,15 @@ import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,t
 import {usePathname,useRouter} from "next/navigation";
 import {
   initialProfile,initialStore,opportunities,sampleProfessors,
-  type NotificationItem,type Profile,type Professor,type Recipient,type SentLog,type Store,type View,
+  type NotificationItem,type Opportunity,type Profile,type Professor,type Recipient,type SentLog,type Store,type View,
 } from "@/lib/data";
-import {buildDraft,extractBasicCV,gapActions,profileStrength,scoreOpportunity,scoreProfessor} from "@/lib/matching";
+import {
+  buildDraft,extractBasicCV,profileStrengthBreakdown,scoreProfessorBreakdown,
+} from "@/lib/matching";
+import {
+  EURAXESS_COUNTRY_IDS,
+  matchesOpportunityFilters,
+} from "@/lib/opportunity-filters";
 import {countryLabel,countryMatches,TARGET_COUNTRY_OPTIONS} from "@/lib/countries";
 import {isValidWorkspace} from "@/lib/workspace-validation";
 import {asList,professorSlug} from "./ui";
@@ -41,7 +47,11 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const [mobileMenu,setMobileMenu]=useState(false);
   const [oppQuery,setOppQuery]=useState("");
   const [country,setCountry]=useState("All countries");
-  const [fundedOnly,setFundedOnly]=useState(false);
+  const [oppDegree,setOppDegree]=useState("All degrees");
+  const [oppField,setOppField]=useState("All fields");
+  const [oppPage,setOppPage]=useState(0);
+  const [oppHasMore,setOppHasMore]=useState(true);
+  const [oppLoadingMore,setOppLoadingMore]=useState(false);
   const [profSearch,setProfSearch]=useState("");
   const [selectedCountries,setSelectedCountries]=useState<string[]>([]);
   const [selectedFields,setSelectedFields]=useState<string[]>([]);
@@ -61,7 +71,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const [file,setFile]=useState<File|null>(null);
   const [cvText,setCvText]=useState("");
   const [extracting,setExtracting]=useState(false);
-  const [activeOpportunity,setActiveOpportunity]=useState<string|null>(null);
+  const [cvExtractError,setCvExtractError]=useState("");
 
   // Real synced outreach & notification state
   const [mailbox,setMailbox]=useState<MailboxStatus>({connected:false});
@@ -241,15 +251,12 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     window.addEventListener("scholarmatch-catalog-updated",reloadCatalog);
     return ()=>window.removeEventListener("scholarmatch-catalog-updated",reloadCatalog);
   },[]);
-  const navigate=(next:View)=>{setMobileMenu(false);setActiveOpportunity(null);router.push(VIEW_PATHS[next]);window.scrollTo({top:0,behavior:"smooth"});};
+  const navigate=(next:View)=>{setMobileMenu(false);router.push(VIEW_PATHS[next]);window.scrollTo({top:0,behavior:"smooth"});};
   const setProfile=(patch:Partial<Profile>)=>setStore(s=>({...s,profile:{...s.profile,...patch}}));
   const reset=()=>{if(window.confirm("Reset your profile, tracker and outreach drafts?")){setStore({...initialStore,profile:{...initialProfile,name:userName,email:userEmail}});setLiveProfessors([]);setScholarProfile(null);notify("Workspace reset");}};
   const p=store.profile;
-  const strength=profileStrength(p);
-  const matchList=useMemo(()=>opportunityCatalog.map(o=>({...o,fit:scoreOpportunity(p,o)})).sort((a,b)=>b.fit.score-a.fit.score),[p,opportunityCatalog]);
-  const eligible=matchList.filter(o=>o.fit.eligibility!=="Not met");
-  const strong=eligible.filter(o=>o.fit.score>=60).length;
-  const actions=useMemo(()=>gapActions(p,opportunityCatalog),[p,opportunityCatalog]);
+  const strengthBreakdown=useMemo(()=>profileStrengthBreakdown(p),[p]);
+  const strength=strengthBreakdown.total;
   const professors=useMemo(()=>[...liveProfessors,...(store.customProfessors||[])],[liveProfessors,store.customProfessors]);
 
   const profCountries=useMemo(()=>{
@@ -304,7 +311,6 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   };
 
   const ranked=useMemo(()=>{
-    const extraTopics=[...selectedFields,...(profSearch.trim()?[profSearch.trim()]:[])];
     const filtered=professors
       .filter(x=>selectedCountries.length===0||countryMatches(x.country,selectedCountries,x.institution))
       .filter(x=>{
@@ -317,7 +323,14 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
           return words.length>0&&words.every(w=>hay.includes(w));
         });
       })
-      .map(x=>({...x,score:scoreProfessor(p,x,extraTopics)}));
+      .map(x=>{
+        const scoreBreakdown=scoreProfessorBreakdown(p,x,{
+          selectedCountries,
+          selectedFields,
+          keyword:profSearch.trim(),
+        });
+        return {...x,score:scoreBreakdown.total,scoreBreakdown};
+      });
 
     if(profSortBy==="hindex"){
       return filtered.sort((a,b)=>(b.hIndex??-1)-(a.hIndex??-1)||b.score-a.score);
@@ -333,11 +346,30 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     return filtered.sort((a,b)=>b.score-a.score||(b.hIndex??-1)-(a.hIndex??-1));
   },[professors,p,selectedCountries,selectedFields,profSearch,profSortBy]);
 
-  const shownOpp=matchList.filter(o=>{
-    const t=`${o.title} ${o.organization} ${o.country} ${o.area}`.toLowerCase();
-    return t.includes(oppQuery.toLowerCase())&&(country==="All countries"||o.country===country)&&(!fundedOnly||o.funded);
-  });
-  const countries=["All countries",...new Set(opportunityCatalog.map(x=>x.country))];
+  const shownOpp=useMemo(()=>{
+    const list=opportunityCatalog.filter(o=>matchesOpportunityFilters(o,{
+      q:oppQuery,
+      country,
+      degree:oppDegree,
+      field:oppField,
+    }));
+    if(oppField&&oppField!=="All fields"){
+      return [...list].sort((a,b)=>{
+        const aAll=(a.researchFields||[a.area]).every(f=>f.toLowerCase()==="all fields");
+        const bAll=(b.researchFields||[b.area]).every(f=>f.toLowerCase()==="all fields");
+        return aAll===bAll?0:aAll?1:-1;
+      });
+    }
+    return list;
+  },[opportunityCatalog,oppQuery,country,oppDegree,oppField]);
+
+  const countries=useMemo(()=>{
+    const names=new Set<string>([
+      ...Object.keys(EURAXESS_COUNTRY_IDS),
+      ...opportunityCatalog.map(x=>x.country).filter(c=>Boolean(c)&&c!=="Europe"),
+    ]);
+    return ["All countries",...[...names].sort((a,b)=>a.localeCompare(b))];
+  },[opportunityCatalog]);
 
   const addTracked=(kind:"opportunity"|"professor",id:string,title:string,subtitle:string)=>{
     if(store.tracked.some(x=>x.id===id&&x.kind===kind)){notify("Already in your tracker");return;}
@@ -478,15 +510,87 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     }
   };
 
+  const mergeCatalogOpps=(base:Opportunity[],incoming:Opportunity[],preferIncoming=true)=>{
+    const map=new Map<string,Opportunity>();
+    if(preferIncoming){
+      for(const item of incoming)map.set(item.id,item);
+      for(const item of base)if(!map.has(item.id))map.set(item.id,item);
+    }else{
+      for(const item of base)map.set(item.id,item);
+      for(const item of incoming)map.set(item.id,item);
+    }
+    return [...map.values()];
+  };
+
+  const searchLiveOpportunities=async(overrides?:{q?:string;country?:string;degree?:string;field?:string})=>{
+    setOppsLoading(true);setOppsError("");
+    try{
+      const qVal=(overrides?.q??oppQuery).trim();
+      const cVal=overrides?.country??country;
+      const dVal=overrides?.degree??oppDegree;
+      const fVal=overrides?.field??oppField;
+      const params=new URLSearchParams({page:"0"});
+      if(qVal)params.set("q",qVal);
+      if(cVal&&cVal!=="All countries")params.set("country",cVal);
+      if(dVal&&dVal!=="All degrees")params.set("degree",dVal);
+      if(fVal&&fVal!=="All fields")params.set("field",fVal);
+      const response=await fetch(`/api/opportunities/discover?${params.toString()}`,{cache:"no-store"});
+      const data=await safeReadJson<{error?:string;opportunities?:Opportunity[];hasMore?:boolean}>(response);
+      if(!response.ok)throw new Error(data.error||"Could not search live opportunities");
+      if(Array.isArray(data.opportunities)){
+        setOpportunityCatalog(prev=>mergeCatalogOpps(prev,data.opportunities!,true));
+        setOppPage(0);
+        setOppHasMore(Boolean(data.hasMore));
+        notify(`${data.opportunities.length} matching university opportunities loaded`);
+      }
+    }catch(e){
+      setOppsError(e instanceof Error?e.message:"Live opportunity search failed");
+    }finally{
+      setOppsLoading(false);
+    }
+  };
+
+  const loadMoreOpportunities=async()=>{
+    const nextPage=oppPage+1;
+    setOppLoadingMore(true);setOppsError("");
+    try{
+      const params=new URLSearchParams({page:String(nextPage)});
+      if(oppQuery.trim())params.set("q",oppQuery.trim());
+      if(country&&country!=="All countries")params.set("country",country);
+      if(oppDegree&&oppDegree!=="All degrees")params.set("degree",oppDegree);
+      if(oppField&&oppField!=="All fields")params.set("field",oppField);
+      const response=await fetch(`/api/opportunities/discover?${params.toString()}`,{cache:"no-store"});
+      const data=await safeReadJson<{error?:string;opportunities?:Opportunity[];hasMore?:boolean}>(response);
+      if(!response.ok)throw new Error(data.error||"Could not load more opportunities");
+      if(Array.isArray(data.opportunities)){
+        let addedCount=0;
+        setOpportunityCatalog(prev=>{
+          const existingIds=new Set(prev.map(x=>x.id));
+          addedCount=data.opportunities!.filter(x=>!existingIds.has(x.id)).length;
+          return mergeCatalogOpps(prev,data.opportunities!,false);
+        });
+        setOppPage(nextPage);
+        setOppHasMore(Boolean(data.hasMore));
+        notify(addedCount>0?`Loaded ${addedCount} more university opportunities`:"Checked EURAXESS for additional listings");
+      }
+    }catch(e){
+      setOppsError(e instanceof Error?e.message:"Could not load more opportunities");
+    }finally{
+      setOppLoadingMore(false);
+    }
+  };
+
   const refreshLiveOpportunities=async()=>{
     setOppsLoading(true);setOppsError("");
     try{
-      const response=await fetch("/api/opportunities/discover?sync=1");
-      const data=await safeReadJson<{error?:string;opportunities?:typeof opportunities}>(response);
+      const response=await fetch("/api/opportunities/discover?sync=1",{cache:"no-store"});
+      const data=await safeReadJson<{error?:string;opportunities?:Opportunity[];hasMore?:boolean}>(response);
       if(!response.ok)throw new Error(data.error||"Could not fetch live opportunities");
       if(Array.isArray(data.opportunities)){
         setOpportunityCatalog(data.opportunities);
-        notify(`Synced ${data.opportunities.length} live EURAXESS listings`);
+        setOppPage(0);
+        setOppHasMore(data.hasMore??true);
+        notify(`Synced ${data.opportunities.length} live EURAXESS university opportunities`);
       }
     }catch(e){
       setOppsError(e instanceof Error?e.message:"Live opportunity sync failed");
@@ -508,6 +612,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const doAIExtract=async(useSaved=false)=>{
     if(!useSaved&&!file){notify("Choose a PDF, DOCX, TXT, or MD CV first");return;}
     setExtracting(true);
+    setCvExtractError("");
     try{
       const data=new FormData();
       if(useSaved)data.append("useSaved","1");
@@ -519,7 +624,11 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       const count=Object.keys(patch).length;
       if(count){setProfile(patch);notify(`${count} fields filled from your CV. Review and edit them below.`);}
       else notify("No profile details found in this CV. Enter them manually.");
-    }catch(e){notify(e instanceof Error?e.message:"Extraction failed");}finally{setExtracting(false);}
+    }catch(e){
+      const msg=e instanceof Error?e.message:"Extraction failed";
+      setCvExtractError(msg);
+      notify(msg);
+    }finally{setExtracting(false);}
   };
 
   const exportData=()=>{
@@ -536,18 +645,18 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
 
   return {store,setStore,hydrated,workspaceSyncReady,workspaceSyncError,view,account:{name:userName,email:userEmail,isAdmin},toast,setToast,mobileMenu,setMobileMenu,
     opportunities:opportunityCatalog,sampleProfessors:professorCatalog,
-    oppQuery,setOppQuery,country,setCountry,fundedOnly,setFundedOnly,
+    oppQuery,setOppQuery,country,setCountry,oppDegree,setOppDegree,oppField,setOppField,oppPage,oppHasMore,oppLoadingMore,
     profSearch,setProfSearch,selectedCountries,setSelectedCountries,toggleCountry,profCountries,
     selectedFields,setSelectedFields,toggleField,fieldOptions,liveProfessors,setLiveProfessors,
     researchLoading,researchError,profSortBy,setProfSortBy,
     scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,scholarWarnings,scholarDiscoveryMode,scholarProfile,
     oppsLoading,oppsError,
-    file,setFile,cvText,setCvText,extracting,activeOpportunity,setActiveOpportunity,
+    file,setFile,cvText,setCvText,extracting,cvExtractError,setCvExtractError,
     mailbox,setMailbox,sentLogs,setSentLogs,dncEmails,setDncEmails,dailyCap,setDailyCap,outreachLoaded,refreshOutreachStatus,
     notifications,unreadCount,refreshNotifications,markNotificationRead,markAllNotificationsRead,syncMailReplies,syncingReplies,
-    notify,navigate,setProfile,reset,p,strength,matchList,eligible,strong,actions,
+    notify,navigate,setProfile,reset,p,strength,strengthBreakdown,
     professors,ranked,shownOpp,countries,addTracked,addRecipient,updateRecipient,updateProfessorEmail,addCustomProfessor,copy,onSearch,
-    runScholarMatch,importScholarProfile,refreshLiveOpportunities,getDraft,
+    runScholarMatch,importScholarProfile,refreshLiveOpportunities,searchLiveOpportunities,loadMoreOpportunities,getDraft,
     doBasicExtract,doAIExtract,exportData,profileFields};
 }
 type StateValue=ReturnType<typeof useStateValue>;

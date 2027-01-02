@@ -7,6 +7,8 @@ import {getPool,rollbackQuietly} from "@/lib/db";
 
 export const SESSION_COOKIE="scholarmatch_session";
 export const SESSION_TTL_SECONDS=60*60*24*7;
+export const DEFAULT_ADMIN_EMAIL=(process.env.DEFAULT_ADMIN_EMAIL||"admin@gmail.com").trim().toLowerCase();
+const DEFAULT_ADMIN_PASSWORD=process.env.DEFAULT_ADMIN_PASSWORD||"admin@gmail.com";
 const PASSWORD_KEY_LENGTH=64;
 
 interface UserRow extends QueryResultRow{
@@ -94,14 +96,59 @@ export async function registerUser(name:string,email:string,password:string):Pro
   }
 }
 
-export async function authenticateUser(email:string,password:string):Promise<{user:AuthUser;token:string}|null>{
+export async function ensureDefaultAdmin():Promise<void>{
+  const {rows}=await getPool().query<QueryResultRow>(
+    "SELECT id FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1",
+    [DEFAULT_ADMIN_EMAIL],
+  );
+  if(rows[0])return;
+  const passwordHash=await hashPassword(DEFAULT_ADMIN_PASSWORD);
+  try{
+    await getPool().query(
+      "INSERT INTO users (name,email,password_hash,is_admin) VALUES ($1,$2,$3,TRUE)",
+      ["Platform Administrator",DEFAULT_ADMIN_EMAIL,passwordHash],
+    );
+  }catch(error){
+    // Ignore duplicate insert when two requests bootstrap concurrently.
+    if(error&&typeof error==="object"&&"code" in error&&error.code==="23505")return;
+    throw error;
+  }
+}
+
+export async function findUserByEmail(email:string):Promise<AuthUser|null>{
+  const {rows}=await getPool().query<UserRow>(
+    "SELECT id,name,email,is_admin FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1",
+    [email.trim().toLowerCase()],
+  );
+  const user=rows[0];
+  return user?{id:user.id,name:user.name,email:user.email,isAdmin:Boolean(user.is_admin)}:null;
+}
+
+export type AuthAttemptResult=
+  |{ok:true;user:AuthUser;token:string}
+  |{ok:false;reason:"invalid"|"admin-required"|"student-required"};
+
+export async function authenticateUser(
+  email:string,
+  password:string,
+  expectedRole?:"student"|"admin",
+):Promise<AuthAttemptResult>{
   const {rows}=await getPool().query<UserRow>(
     "SELECT id,name,email,password_hash,is_admin FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1",
     [email],
   );
   const user=rows[0];
-  if(!user||!(await verifyPassword(password,user.password_hash)))return null;
-  return {user:{id:user.id,name:user.name,email:user.email,isAdmin:Boolean(user.is_admin)},token:await issueSession(user.id)};
+  if(!user||!(await verifyPassword(password,user.password_hash))){
+    return {ok:false,reason:"invalid"};
+  }
+  const isAdmin=Boolean(user.is_admin);
+  if(expectedRole==="admin"&&!isAdmin){
+    return {ok:false,reason:"admin-required"};
+  }
+  if(expectedRole==="student"&&isAdmin){
+    return {ok:false,reason:"student-required"};
+  }
+  return {ok:true,user:{id:user.id,name:user.name,email:user.email,isAdmin},token:await issueSession(user.id)};
 }
 
 export async function updateAccountDetails(

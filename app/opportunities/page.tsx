@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Opportunities | ScholarMatch",
   description:
-    "Browse live PhD, postdoc, and funded research positions synced from EURAXESS.",
+    "Browse live university scholarships, fellowships, and funded Master's, PhD & Postdoc positions synced from EURAXESS.",
 };
 
 export default async function OpportunitiesPage() {

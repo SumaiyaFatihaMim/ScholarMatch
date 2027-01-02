@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { Check, Crown, LoaderCircle, RefreshCw, RotateCcw, Save, Search, TriangleAlert, X } from "lucide-react";
+import { Check, LoaderCircle, RotateCcw, Save, Search, TriangleAlert } from "lucide-react";
 import { CycleToggle, PlanCard, PlanIcon } from "@/components/plans/plan-cards";
 import SelectField from "@/components/select-field";
 import {
@@ -19,7 +18,7 @@ import {
   type PlanId,
   type SubscriptionInfo,
 } from "@/lib/plans";
-import { adminSections } from "./sections";
+import { AdminHeader, readAdminJson } from "./admin-chrome";
 
 type Account = { id: string; name: string; email: string; subscription: SubscriptionInfo };
 type Term = BillingCycle | "none";
@@ -30,12 +29,6 @@ const TERM_OPTIONS = [
   { value: "yearly" as Term, label: "1 year" },
   { value: "none" as Term, label: "No end date" },
 ];
-
-async function readJson(response: Response) {
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "The request could not be completed.");
-  return data;
-}
 
 /** An empty box means 0 while typing, so the field can be cleared and retyped. */
 function NumberField({
@@ -174,7 +167,7 @@ export default function PlanManager() {
     setLoading(true);
     setError("");
     try {
-      const data = await readJson(await fetch("/api/admin/subscriptions", { cache: "no-store" }));
+      const data = await readAdminJson(await fetch("/api/admin/subscriptions", { cache: "no-store" }));
       setSaved(data.config);
       setDraft(data.config);
       setAccounts(data.accounts);
@@ -220,7 +213,7 @@ export default function PlanManager() {
     }
     setBusy(true);
     try {
-      const data = await readJson(
+      const data = await readAdminJson(
         await fetch("/api/admin/subscriptions", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -242,7 +235,7 @@ export default function PlanManager() {
     setMessage("");
     setBusy(true);
     try {
-      const data = await readJson(
+      const data = await readAdminJson(
         await fetch("/api/admin/subscriptions", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -262,38 +255,15 @@ export default function PlanManager() {
 
   return (
     <div className="admin-page">
-      <header className="admin-heading">
-        <div>
-          <div className="admin-kicker"><span /><Crown size={14} /> ADMINISTRATION</div>
-          <h1>Plans</h1>
-          <p>Edit the three subscription plans, approve requests, and change a student&apos;s plan.</p>
-        </div>
-        <button className="btn btn-light" onClick={() => void load()} disabled={loading || busy || dirty} title={dirty ? "Save or discard your changes first" : undefined}>
-          <RefreshCw size={16} /> Refresh data
-        </button>
-      </header>
-
-      <nav className="admin-tabs" aria-label="Admin sections">
-        {adminSections.map((item) => (
-          <Link key={item.id} href={item.href} className={item.id === "plans" ? "active" : ""}>
-            <item.icon size={16} />{item.label}
-          </Link>
-        ))}
-      </nav>
-      <nav className="admin-mobile-nav" aria-label="Admin navigation">
-        {adminSections.map((item) => (
-          <Link key={item.id} href={item.href} className={item.id === "plans" ? "active" : ""} aria-current={item.id === "plans" ? "page" : undefined}>
-            <item.icon size={20} /><span>{item.label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {(error || message) && (
-        <div className={`admin-feedback plan-feedback ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}>
-          {error || message}
-          <button aria-label="Dismiss message" onClick={() => { setError(""); setMessage(""); }}><X size={15} /></button>
-        </div>
-      )}
+      <AdminHeader
+        section="plans"
+        onRefresh={() => void load()}
+        loading={loading}
+        busy={busy || dirty}
+        error={error}
+        message={message}
+        onDismiss={() => { setError(""); setMessage(""); }}
+      />
 
       {loading ? (
         <div className="admin-loading"><LoaderCircle className="spin" size={24} /> Loading plans…</div>

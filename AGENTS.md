@@ -24,5 +24,3 @@ After completing any implementation, bug fix, refactor, or feature change in thi
      - Must describe the actual change meaningfully.
      - **Never** include AI/conventional-commit footprints such as `chore:`, `fix:`, `feat:`, `docs:`, `refactor:`, or any colon (`:`).
      - Examples of valid messages: `Add ScholarMatch project docs`, `Update matching score rules`, `Sync admin catalog validation`.
-
-Follow `.agents/skills/post-task-sync/SKILL.md` when executing this workflow.

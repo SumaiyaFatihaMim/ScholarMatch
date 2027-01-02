@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {
   ArrowRight,ArrowUpRight,BookOpen,Bookmark,BookmarkCheck,ChevronDown,ChevronUp,
-  Globe,GraduationCap,Mail,Plus,RefreshCw,Search,SlidersHorizontal,Sparkles,X,
+  Globe,GraduationCap,Info,Mail,Plus,RefreshCw,Search,SlidersHorizontal,Sparkles,X,
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
 import SelectField from "../../select-field";
@@ -266,6 +266,18 @@ export default function ProfessorsScreen(){
       <div className="error-banner">{researchError||scholarError}</div>
     )}
 
+    <section className="score-formula-bar" aria-label="How match score works">
+      <div className="score-formula-title">
+        <Info size={15}/>
+        <strong>How Match Score (%) works</strong>
+        <span>No arbitrary baseline — every point is earned transparently:</span>
+      </div>
+      <div className="score-formula-pills">
+        <span className="formula-pill is-core"><strong>75% Core Priority:</strong> Country match (30%) + Field &amp; topic match (45%)</span>
+        <span className="formula-pill"><strong>25% Profile Details:</strong> Skills, projects &amp; SOP (15%) + Academic &amp; scholar signals (10%)</span>
+      </div>
+    </section>
+
     {showScholarPanel&&(
       <section className="panel" style={{marginBottom:20}}>
         <div className="section-head">
@@ -460,10 +472,16 @@ export default function ProfessorsScreen(){
                   <div className={`face big face-${i%4}`}>{first(pr.name)}</div>
                   {isAiPick&&<span className="ai-pick-inline-tag"><Sparkles size={11}/> AI pick</span>}
                 </div>
-                <div className={`prof-fit ${pr.score>=75?"high":pr.score>=55?"mid":""}`}>
+                <div className={`prof-fit ${pr.score>=75?"high":pr.score>=50?"mid":""}`} title={`Country ${pr.scoreBreakdown.country}/30 · Field ${pr.scoreBreakdown.field}/45 · Profile details ${pr.scoreBreakdown.profileDetails}/15 · Signals ${pr.scoreBreakdown.academicSignals}/10`}>
                   <span>MATCH SCORE</span>
                   <strong>{pr.score}<small>%</small></strong>
                 </div>
+              </div>
+
+              <div className="prof-score-mini" aria-label="Match score breakdown">
+                <span className={pr.scoreBreakdown.country>0?"is-hit":""}>Country <b>{pr.scoreBreakdown.country}/30</b></span>
+                <span className={pr.scoreBreakdown.field>=25?"is-hit":""}>Field <b>{pr.scoreBreakdown.field}/45</b></span>
+                <span>Details <b>{pr.scoreBreakdown.detailsTotal}/25</b></span>
               </div>
 
               <div className="prof-identity">

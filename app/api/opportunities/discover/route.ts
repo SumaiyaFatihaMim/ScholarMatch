@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPlatformCatalog, savePlatformCatalog } from "@/lib/catalog";
-import { fetchLiveOpportunities } from "@/lib/euraxess";
+import { discoverLiveOpportunities } from "@/lib/euraxess";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
-  const limit = checkRateLimit(`opportunities-discover:${ip}`, 20, 60_000);
+  const limit = checkRateLimit(`opportunities-discover:${ip}`, 30, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many refresh requests. Please wait a moment and try again." },
@@ -17,32 +17,57 @@ export async function GET(request: NextRequest) {
   }
 
   const user = await getAuthenticatedUser();
-  const q = request.nextUrl.searchParams.get("q")?.trim().slice(0, 120) || "";
-  const sync = request.nextUrl.searchParams.get("sync") === "1";
+  const sp = request.nextUrl.searchParams;
+  const q = sp.get("q")?.trim().slice(0, 120) || "";
+  const country = sp.get("country")?.trim().slice(0, 80) || "";
+  const degree = sp.get("degree")?.trim().slice(0, 40) || "";
+  const field = sp.get("field")?.trim().slice(0, 80) || "";
+  const pageRaw = Number(sp.get("page") || "0");
+  const page = Number.isFinite(pageRaw) && pageRaw >= 0 ? Math.min(20, Math.floor(pageRaw)) : 0;
+  const sync = sp.get("sync") === "1";
+
+  const hasFilters = Boolean(
+    q ||
+      (country && country.toLowerCase() !== "all countries") ||
+      (degree && degree.toLowerCase() !== "all degrees") ||
+      (field && field.toLowerCase() !== "all fields"),
+  );
 
   try {
-    const live = await fetchLiveOpportunities(2, q);
-    if (!live.length && !q) {
+    const result = await discoverLiveOpportunities({
+      q,
+      country,
+      degree,
+      field,
+      page,
+      forceRefresh: sync && !hasFilters && page === 0,
+    });
+
+    if (!result.opportunities.length && !hasFilters && page === 0) {
       return NextResponse.json(
         { error: "Live EURAXESS listings are temporarily unavailable." },
         { status: 502 },
       );
     }
 
-    if (user && sync && !q && live.length) {
+    if (user && sync && !hasFilters && page === 0 && result.opportunities.length) {
       const current = await getPlatformCatalog();
       const existingNonEuraxess = current.opportunities.filter((o) => o.source !== "euraxess");
-      const merged = [...live, ...existingNonEuraxess].slice(0, 200);
+      const merged = [...result.opportunities, ...existingNonEuraxess].slice(0, 250);
       await savePlatformCatalog({ opportunities: merged, professors: current.professors });
       return NextResponse.json({
         opportunities: merged,
+        hasMore: result.hasMore,
+        page: result.page,
         fetchedAt: new Date().toISOString(),
         source: "euraxess",
       });
     }
 
     return NextResponse.json({
-      opportunities: live,
+      opportunities: result.opportunities,
+      hasMore: result.hasMore,
+      page: result.page,
       fetchedAt: new Date().toISOString(),
       source: "euraxess",
     });

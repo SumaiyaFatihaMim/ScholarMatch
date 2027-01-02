@@ -2,18 +2,23 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Award,
+  Banknote,
   Bookmark,
   BookmarkCheck,
   Building2,
   Calendar,
-  ChevronDown,
-  ChevronUp,
   ExternalLink,
   MapPin,
 } from "lucide-react";
 import type { Opportunity } from "@/lib/data";
-import type { Fit } from "@/lib/matching";
-import { ScoreBar, first, safeURL } from "./ui";
+import {
+  getOpportunityFields,
+  isFundingCallKind,
+  resolveOpportunityDegree,
+  resolveOpportunityKind,
+} from "@/lib/opportunity-filters";
+import { first, safeURL } from "./ui";
 
 function orgToneIndex(name: string): number {
   let hash = 0;
@@ -23,30 +28,15 @@ function orgToneIndex(name: string): number {
   return Math.abs(hash) % 5;
 }
 
-function scoreToneClass(score: number, eligibility: Fit["eligibility"]): string {
-  if (eligibility === "Not met" || score === 0) return "is-low";
-  if (score >= 70) return "is-high";
-  if (score >= 50) return "is-mid";
-  return "is-low";
-}
-
 function formatDeadline(deadline?: string | null): string {
   if (!deadline) return "";
-  // Strip noisy trailing time & timezone segments like "- 17:00 (Europe/Brussels)"
   const dateOnly = deadline
     .replace(/\s*[-–]\s*\d{1,2}:\d{2}.*$/, "")
     .replace(/\s*\([^)]*\)\s*$/, "")
     .trim();
-  return dateOnly || deadline.trim();
-}
-
-function resolveTypeLabel(title: string, rawType: string): string {
-  const lower = title.toLowerCase();
-  if (lower.includes("postdoc") || lower.includes("post-doc")) return "Postdoc";
-  if (lower.includes("phd") || lower.includes("doctoral")) return "PhD";
-  if (lower.includes("master") || lower.includes("msc")) return "Master's";
-  if (lower.includes("fellow")) return "Fellowship";
-  return rawType || "Research";
+  const clean = dateOnly || deadline.trim();
+  if (clean.length > 28 || !/\d/.test(clean)) return "Check official deadline";
+  return `Due ${clean}`;
 }
 
 function cleanHtmlText(input: string): string {
@@ -67,57 +57,54 @@ function cleanHtmlText(input: string): string {
     .trim();
 }
 
-function formatAreaLabel(area: string): string {
-  const clean = cleanHtmlText(area);
-  // Show concise primary field when EURAXESS returns "Field › Subfield"
-  const parts = clean.split("›").map((part) => part.trim()).filter(Boolean);
-  return parts[parts.length - 1] || parts[0] || "Research";
-}
-
 function formatOrgName(name: string): string {
   const clean = cleanHtmlText(name);
-  if (!clean) return "Research Institution";
-  // Soften shouting ALL-CAPS organization names for cleaner card typography
+  if (!clean) return "University";
   const letters = clean.replace(/[^A-Za-z]/g, "");
   if (letters.length > 8 && letters === letters.toUpperCase()) {
-    return clean
-      .toLowerCase()
-      .replace(/\b([a-z])/g, (m) => m.toUpperCase());
+    return clean.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
   }
   return clean;
 }
 
 export function OpportunityCard({
   opportunity: o,
-  fit,
   tracked = false,
-  expanded = false,
   compact = false,
-  onToggleBreakdown,
   onTrack,
 }: {
   opportunity: Opportunity;
-  fit?: Fit;
   tracked?: boolean;
-  expanded?: boolean;
   compact?: boolean;
-  onToggleBreakdown?: () => void;
   onTrack?: () => void;
 }) {
   const detailHref = `/opportunities/${encodeURIComponent(o.id)}`;
   const tone = orgToneIndex(o.organization || o.title);
   const officialUrl = o.url ? safeURL(o.url) : "";
   const isLive = o.source === "euraxess";
-  const typeLabel = resolveTypeLabel(o.title, o.type);
+  const degreeLabel = resolveOpportunityDegree(o);
+  const kindLabel = resolveOpportunityKind(o);
+  const fundingCall = isFundingCallKind(o);
   const deadlineLabel = formatDeadline(o.deadline);
   const orgLabel = formatOrgName(o.organization);
+  const deptLabel = o.department ? cleanHtmlText(o.department) : "";
   const titleLabel = cleanHtmlText(o.title);
   const descLabel = cleanHtmlText(o.description);
-  const areaLabel = formatAreaLabel(o.area);
+  const fields = getOpportunityFields(o).map(cleanHtmlText);
+  const euProgramme = o.euFundingProgramme
+    ? cleanHtmlText(o.euFundingProgramme)
+    : o.funded
+      ? "Institutional / National Funding"
+      : "";
+  const isEuGrant =
+    Boolean(euProgramme) && !/institutional \/ national/i.test(euProgramme);
+  const locationLabel = o.city && !o.country.toLowerCase().includes(o.city.toLowerCase())
+    ? `${o.country} · ${cleanHtmlText(o.city)}`
+    : o.country;
 
   return (
-    <article className={`opp-v2-card ${expanded ? "is-expanded" : ""} ${compact ? "is-compact" : ""}`}>
-      {/* Row 1: Compact top strip with monogram, source/type pills, and single status/score badge */}
+    <article className={`opp-v2-card ${compact ? "is-compact" : ""}`}>
+      {/* Row 1: Top strip with org monogram, source, degree, opportunity kind, and funding amount/status */}
       <div className="opp-v2-top">
         <div className="opp-v2-top-left">
           <div className={`opp-v2-org opp-tone-${tone}`} aria-hidden="true">
@@ -126,44 +113,58 @@ export function OpportunityCard({
           <div className="opp-v2-badges">
             <span className={`opp-source-pill ${isLive ? "is-live" : ""}`}>
               {isLive && <span className="opp-live-dot" aria-hidden="true" />}
-              {isLive ? "EURAXESS" : "Platform"}
+              {isLive ? "EURAXESS" : "Curated"}
             </span>
-            <span className="opp-type-pill">{typeLabel}</span>
+            <span className="opp-type-pill">{degreeLabel}</span>
+            <span className={`opp-kind-pill ${fundingCall ? "is-funding-call" : ""}`}>
+              {kindLabel}
+            </span>
           </div>
         </div>
 
-        {fit ? (
-          <div className={`opp-v2-score ${scoreToneClass(fit.score, fit.eligibility)}`}>
-            <strong>{fit.score}</strong>
-            <span>/100</span>
-          </div>
+        {o.fundingAmount ? (
+          <span className="opp-amount-pill" title="Mentioned funding amount">
+            <Banknote size={13} />
+            {cleanHtmlText(o.fundingAmount)}
+          </span>
         ) : (
-          <span className={`opp-status-pill ${o.funded ? "is-funded" : ""}`}>
-            {o.funded ? "Funded" : "Open"}
+          <span className={`opp-status-pill ${isEuGrant ? "is-eu" : "is-funded"}`}>
+            {isEuGrant ? "EU Funded" : "University Funded"}
           </span>
         )}
       </div>
 
-      {/* Row 2: Full-width title so long titles never get squeezed into a narrow column */}
+      {/* Row 2: Full-width title */}
       <Link href={detailHref} className="opp-v2-title-link">
         <h3>{titleLabel}</h3>
       </Link>
 
-      {/* Row 3: Organized two-tier metadata (Institution on top, Country & clean Deadline below) */}
+      {/* Row 3: University, Department, Location, Deadline, and EU Funding Programme */}
       <div className="opp-v2-meta">
         <div className="opp-meta-org">
           <Building2 size={13} />
-          <span>{orgLabel}</span>
+          <span>
+            {orgLabel}
+            {deptLabel && !orgLabel.toLowerCase().includes(deptLabel.toLowerCase())
+              ? ` · ${deptLabel}`
+              : ""}
+          </span>
         </div>
         <div className="opp-meta-sub">
           <span>
             <MapPin size={13} />
-            {o.country}
+            {locationLabel}
           </span>
           {deadlineLabel && (
             <span className="opp-meta-deadline">
               <Calendar size={13} />
-              Due {deadlineLabel}
+              {deadlineLabel}
+            </span>
+          )}
+          {euProgramme && (
+            <span className={`opp-meta-programme ${isEuGrant ? "is-eu" : ""}`}>
+              <Award size={13} />
+              {euProgramme}
             </span>
           )}
         </div>
@@ -172,58 +173,25 @@ export function OpportunityCard({
       {/* Row 4: Clean clamped summary */}
       <p className="opp-v2-desc">{descLabel}</p>
 
-      {/* Row 5: Deduplicated concise tags */}
+      {/* Row 5: All Research Fields & Subfields */}
       <div className="opp-v2-tags">
-        <span className="opp-tag">{areaLabel}</span>
-        {!compact &&
-          o.skills.slice(0, 2).map((skill) => (
-            <span className="opp-tag is-skill" key={skill}>
-              {skill}
-            </span>
-          ))}
-        {fit && (
-          <span
-            className={`opp-tag ${
-              fit.eligibility === "Pass"
-                ? "is-pass"
-                : fit.eligibility === "Not met"
-                ? "is-fail"
-                : ""
-            }`}
-          >
-            {fit.eligibility === "Pass"
-              ? "Eligible"
-              : fit.eligibility === "Not met"
-              ? "Criteria gap"
-              : "Check criteria"}
+        {(compact ? fields.slice(0, 3) : fields).map((field) => (
+          <span className="opp-tag is-field" key={field}>
+            {field}
           </span>
+        ))}
+        {!compact && o.offersCount && o.offersCount > 1 && (
+          <span className="opp-tag is-skill">{o.offersCount} positions</span>
         )}
       </div>
 
       {/* Row 6: Balanced action footer */}
       <div className="opp-v2-foot">
-        {fit && onToggleBreakdown ? (
-          <button
-            type="button"
-            className="opp-breakdown-btn"
-            onClick={onToggleBreakdown}
-            aria-expanded={expanded}
-          >
-            {expanded ? "Hide fit" : "Fit breakdown"}
-            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-        ) : (
-          <Link href={detailHref} className="opp-breakdown-btn">
-            Details <ArrowRight size={14} />
-          </Link>
-        )}
+        <Link href={detailHref} className="opp-breakdown-btn">
+          View details <ArrowRight size={14} />
+        </Link>
 
         <div className="opp-v2-actions">
-          {fit && (
-            <Link className="btn btn-small btn-light" href={detailHref}>
-              Details
-            </Link>
-          )}
           {officialUrl && (
             <a
               className="btn btn-small btn-light"
@@ -247,38 +215,6 @@ export function OpportunityCard({
           )}
         </div>
       </div>
-
-      {fit && expanded && (
-        <div className="score-detail">
-          <h4>Score breakdown</h4>
-          <ScoreBar label="Academic" value={fit.academic} max={35} />
-          <ScoreBar label="Research" value={fit.research} max={30} />
-          <ScoreBar label="Skills" value={fit.skills} max={15} />
-          <ScoreBar label="Experience" value={fit.experience} max={20} />
-          <div className="rule-grid">
-            <div>
-              <strong>GPA minimum</strong>
-              <span>{o.gpaMin ?? "Not specified"}</span>
-            </div>
-            <div>
-              <strong>IELTS minimum</strong>
-              <span>{o.ieltsMin ?? "Not specified"}</span>
-            </div>
-          </div>
-          <div className="gaps">
-            <strong>{fit.gaps.length ? "Things to review" : "No gaps detected against stated criteria"}</strong>
-            {fit.gaps.map((g) => (
-              <p key={g}>
-                <span className="red-dot" />
-                {g}
-              </p>
-            ))}
-          </div>
-          {fit.eligibility === "Not met" && (
-            <p className="fineprint">Score is 0 when a hard eligibility requirement is not met.</p>
-          )}
-        </div>
-      )}
     </article>
   );
 }
