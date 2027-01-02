@@ -83,7 +83,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Plan page with usage meters, upgrade requests, renewal, and switch to Free (`/subscription`), plus public `/pricing`
 - [x] Server-side limits for AI credits, Scholar match runs, and daily emails, with failed runs refunded (`lib/subscriptions.ts`)
 - [x] Subscription and usage tables (`database/schema.sql`, `database/subscriptions-migration.sql`)
-- [ ] Run `database/subscriptions-migration.sql` on the live database
+- [x] Run `database/subscriptions-migration.sql` on the live database
 
 ## Module 5: Polish & Documentation
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`) using the ScholarMatch blue rounded-square `GraduationCap` logo

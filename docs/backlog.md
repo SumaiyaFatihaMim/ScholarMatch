@@ -89,5 +89,5 @@ Legend: `[x]` done · `[ ]` undone
 ## Module E: Subscription Plans
 - [x] Free, Plus, and Pro plans with limits enforced on the server
 - [x] Upgrade requests, renewal, and automatic fallback to Free at the end date
-- [ ] Run the subscriptions migration on the live database
+- [x] Run the subscriptions migration on the live database
 - [ ] Online payment gateway (requests are approved by hand for now)
