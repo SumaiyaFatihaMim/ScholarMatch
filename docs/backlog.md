@@ -97,3 +97,4 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Shared catalog editor for opportunities & professors (`/admin/professors`)
 - [x] Personal & academic CSV export with formula-injection neutralization (`/admin/exports`)
 - [x] Automated unit test suite for `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`, Python `unittest`)
+- [x] Repository cleanup: removed `.agents/`, superseded SQL migrations, duplicate `python/requirements.txt`, `scripts/create-demo-user.mjs`, and `docs/ORIGINAL_PROJECT_PLAN.md`; consolidated idempotent upgrades into `database/schema.sql`

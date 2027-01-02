@@ -1,6 +1,6 @@
 # ScholarMatch — interactive Next.js MVP starter
 
-A runnable, responsive prototype based on the accompanying ScholarMatch project plan (`docs/ORIGINAL_PROJECT_PLAN.md`). This is **not** the complete 60-day production application or even the complete seven-day demo spec. It deliberately uses fictional data unless you perform a live OpenAlex search. It does **not** send emails, store uploaded CVs, or claim admission predictions.
+A runnable, responsive prototype documented in `docs/about.md` and `docs/codebase-map.md`. This is **not** the complete 60-day production application or even the complete seven-day demo spec. It deliberately uses fictional data unless you perform a live OpenAlex search. It does **not** send emails, store uploaded CVs, or claim admission predictions.
 
 ## Get it running
 
@@ -29,7 +29,7 @@ To create the requested local student and admin accounts after PostgreSQL is con
 
 ### Admin panel setup
 
-The admin panel is available at `/admin`. On a new database, apply the current `database/schema.sql`. To upgrade an existing PostgreSQL database, run `database/admin-panel-migration.sql` once. The demo-account command creates the admin account with administrator access already enabled.
+The admin panel is available at `/admin`. On a new or existing database, apply the current `database/schema.sql` (all tables use `IF NOT EXISTS`). The demo-account command creates the admin account with administrator access already enabled.
 
 Sign in with the generated admin account and open **Admin center** in the sidebar. Admins can manage accounts and roles; review saved CV/profile details; inspect users' tracker and outreach workspace data; manage curated professors and shared opportunities; review website routes; and download separate personal and academic CSV files. The last administrator cannot be removed or demoted. Original uploaded CV files are not retained, so the CV view contains saved profile fields rather than source documents.
 
@@ -129,8 +129,7 @@ lib/
   data.ts                          Fictional example data and types
   matching.ts                      Sample matching logic
 database/
-  schema.sql                       PostgreSQL accounts, sessions, workspaces, and platform catalog
-  admin-panel-migration.sql        Upgrade an existing PostgreSQL database for admin features
+  schema.sql                       PostgreSQL accounts, sessions, workspaces, outreach, notifications, preferences, and platform catalog
 ```
 
 ## Suggested next implementation milestones

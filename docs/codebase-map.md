@@ -8,15 +8,11 @@ Logical reference map of **ScholarMatch** for rapid navigation, dependency traci
 
 ```text
 ScholarMatch/
-├── .agents/
-│   └── skills/
-│       └── post-task-sync/
-│           └── SKILL.md                  # 3-step post-task doc sync, map regen, and push workflow
 ├── .env.example                          # Template env vars (DATABASE_URL, GEMINI_API_K1, Supabase, Google OAuth, optional AI providers)
 ├── AGENTS.md                             # Next.js agent rules + Post-Task Automation rules
 ├── next.config.ts                        # Legacy /dashboard/* permanent redirects + allowedDevOrigins
 ├── package.json                          # Next.js 16, React 19, pg, @supabase/ssr, mammoth, lucide-react, npm test
-├── requirements.txt                      # Root Python deps for Vercel Python runtime (mirrors python/requirements.txt)
+├── requirements.txt                      # Root Python deps for Vercel Python runtime and local dev
 ├── tsconfig.json                         # Path alias @/* -> ./*, allowImportingTsExtensions for Node TS tests
 ├── vercel.json                           # Vercel Python function config (maxDuration: 180, includeFiles: python/**)
 ├── api/
@@ -25,16 +21,10 @@ ScholarMatch/
 │   └── google5cfa5d2b43ceaf44.html       # Google Search Console ownership verification file (served at /google5cfa5d2b43ceaf44.html)
 ├── python/
 │   ├── __init__.py                       # Package marker for bundled Vercel Python imports
-│   ├── requirements.txt                  # beautifulsoup4, requests, pypdf, ddgs, lxml
 │   └── scholar_pipeline.py               # 4-step Google Scholar parser, ranker, and dual-layer email finder
 ├── database/
-│   ├── schema.sql                        # Full schema: 9 RLS-enabled tables in public schema
-│   ├── admin-panel-migration.sql         # Adds is_admin, user_workspaces, platform_catalog to older DBs
-│   ├── oauth-gmail-migration.sql         # Adds user_mailboxes & outreach_logs with RLS enabled
-│   ├── sprint-completion-migration.sql   # Adds user_preferences & user_do_not_contact with RLS enabled
-│   └── notifications-replies-migration.sql # Adds reply columns to outreach_logs & user_notifications table
+│   └── schema.sql                        # Consolidated idempotent schema: 9 RLS-enabled tables in public schema
 ├── docs/
-│   ├── ORIGINAL_PROJECT_PLAN.md          # Original 60-day / 7-day product specification
 │   ├── ScholarMatch-Chapter3-Requirement-Engineering.pdf # 6-page Chapter 3 Requirement Engineering report & UML diagram (PDF local only, not in Git)
 │   ├── ScholarMatch-Practicum-Report.pdf  # Full 10-chapter practicum report (PDF local only, not in Git)
 │   ├── ScholarMatch-Practicum-Report.docx # Editable Word source of the practicum report
@@ -47,8 +37,7 @@ ScholarMatch/
 │   ├── codebase-map.md                   # This file
 │   └── diagrams.md                       # Report-ready ERD, Class, DFD, Use Case, Sequence, State & Architecture diagrams
 ├── scripts/
-│   ├── create-demo-accounts.mjs          # Seeds student@scholarmatch.local & admin@scholarmatch.local
-│   └── create-demo-user.mjs              # Seeds demo@scholarmatch.local
+│   └── create-demo-accounts.mjs          # Seeds student@scholarmatch.local & admin@scholarmatch.local
 ├── tests/
 │   ├── countries.test.ts                 # Unit tests for lib/countries.ts
 │   ├── cv-file.test.ts                   # Unit tests for lib/cv-file.ts

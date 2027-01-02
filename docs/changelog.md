@@ -7,14 +7,14 @@ Legend: `[x]` completed · `[ ]` pending
 
 ## Module 1: Authentication & PostgreSQL Persistence
 - [x] PostgreSQL schema (`users`, `user_workspaces`, `platform_catalog`, `auth_sessions`) in `database/schema.sql`
-- [x] Admin panel upgrade SQL migration in `database/admin-panel-migration.sql`
+- [x] Consolidated SQL schema in `database/schema.sql` (includes idempotent `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` guards and RLS on all 9 tables); removed redundant migration files (`admin-panel-migration.sql`, `oauth-gmail-migration.sql`, `sprint-completion-migration.sql`, `notifications-replies-migration.sql`)
 - [x] `scrypt` password hashing, `timingSafeEqual` verification, and SHA-256 hashed session cookies (`lib/auth.ts`)
 - [x] Sign-up, sign-in, sign-out, account update, and password change API routes (`app/api/auth/*`)
-- [x] Demo account seeding scripts (`scripts/create-demo-user.mjs`, `scripts/create-demo-accounts.mjs`)
+- [x] Demo account seeding script (`scripts/create-demo-accounts.mjs`); removed superseded `scripts/create-demo-user.mjs`
 - [x] Supabase Google OAuth login without OTP or email confirmation (`app/api/auth/google/route.ts`, `app/auth/callback/route.ts`, `lib/supabase-server.ts`, `upsertOAuthUser` in `lib/auth.ts`; Google button placed below email/password form)
-- [x] AES-256-GCM encrypted Gmail mailbox token storage and outreach send logs (`database/oauth-gmail-migration.sql`, `lib/crypto.ts`, `lib/gmail.ts`)
+- [x] AES-256-GCM encrypted Gmail mailbox token storage and outreach send logs (`database/schema.sql`, `lib/crypto.ts`, `lib/gmail.ts`)
 - [x] Sliding-window rate limiting on auth, AI, and outreach send endpoints (`lib/rate-limit.ts`)
-- [x] User preferences (`consent_accepted_at`, `retention_days`, `daily_send_cap`) and Do-Not-Contact table with RLS (`database/sprint-completion-migration.sql`, `database/schema.sql`, `app/api/auth/preferences/route.ts`)
+- [x] User preferences (`consent_accepted_at`, `retention_days`, `daily_send_cap`) and Do-Not-Contact table with RLS (`database/schema.sql`, `app/api/auth/preferences/route.ts`)
 - [x] Self-service account deletion (`DELETE /api/auth/account` with `DELETE` confirmation, password or email check, and last-admin protection) and Settings UI (`components/scholarmatch/screens/settings.tsx`)
 - [x] Public Google OAuth verification pages (`/`, `/privacy` with Gmail Limited Use disclosure, `/terms`), auth-form legal links, and optional `GOOGLE_SITE_VERIFICATION` meta tag support (`app/layout.tsx`)
 - [x] Added Google Search Console HTML ownership verification file (`public/google5cfa5d2b43ceaf44.html`)
@@ -73,7 +73,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Restored two-part **Filter options** on `/professors` (**Interested countries** + **Field of interests** multi-select chips/custom input) and removed `2A.`/`2B.` heading prefixes (`components/scholarmatch/screens/recommendations.tsx`, `components/scholarmatch/provider.tsx`)
 - [x] Gemini outreach email drafting & single follow-up drafts (`POST /api/ai/draft`), tone picker, staggered schedule preview, same-department warning (`>2`), daily send cap enforcement (`1..20`, default `10`), and Do-Not-Contact list (`app/api/outreach/dnc/route.ts`)
 - [x] AI professor reply classification (`POST /api/outreach/classify-reply`: `Interested`, `More Info`, `Not Accepting`, `Referral`, `Auto-Reply`) with 1-click Do-Not-Contact, optional reply logging, and notification creation
-- [x] Gmail reply sync endpoint (`POST /api/outreach/sync-replies`), `user_notifications` API (`app/api/notifications/route.ts`), and DB migration (`database/notifications-replies-migration.sql`)
+- [x] Gmail reply sync endpoint (`POST /api/outreach/sync-replies`) and `user_notifications` API (`app/api/notifications/route.ts`, schema in `database/schema.sql`)
 - [x] Topbar Notification Center bell popover with unread count, mark-read, and reply sync controls (`components/scholarmatch/dashboard-shell.tsx`)
 - [x] Compact multi-select dropdown component (`components/scholarmatch/multi-select.tsx`) for Countries and Topics/Fields on `/professors` with relevance match scoring and sorting (15 results)
 - [x] Direct Outreach redirect (`/outreach?professor=<slug>&autoDraft=1`) from Scholars and Professor Details, master-detail mail studio, persisted drafts, inline email editing, and tracker outreach/reply status badges
@@ -99,5 +99,5 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Code explanation PDF covering every tracked source file (`docs/ScholarMatch-Code-Explanation.pdf`) (local only, not in Git)
 - [x] Project features PDF in simple Banglish (`docs/ScholarMatch-Project-Features.pdf`) (local only, not in Git)
 - [x] Public page class names changed from `pub-*` to `site-*` so ad blockers no longer hide the page (`app/globals.css`, `components/public/site-chrome.tsx`)
-- [x] Post-task agent automation rules (`AGENTS.md`, `.agents/skills/post-task-sync/SKILL.md`)
+- [x] Post-task agent automation rules (`AGENTS.md`); removed duplicate `.agents/` folder, duplicate `python/requirements.txt`, and superseded `docs/ORIGINAL_PROJECT_PLAN.md`
 - [x] Automated unit test suite covering `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`)

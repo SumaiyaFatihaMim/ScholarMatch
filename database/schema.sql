@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users (LOWER(email));
 
 CREATE TABLE IF NOT EXISTS user_workspaces (
@@ -62,6 +65,13 @@ CREATE TABLE IF NOT EXISTS outreach_logs (
   reply_snippet TEXT,
   sent_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE outreach_logs
+  ADD COLUMN IF NOT EXISTS status VARCHAR(32) NOT NULL DEFAULT 'sent',
+  ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS reply_classification VARCHAR(40),
+  ADD COLUMN IF NOT EXISTS reply_summary TEXT,
+  ADD COLUMN IF NOT EXISTS reply_snippet TEXT;
 
 CREATE INDEX IF NOT EXISTS outreach_logs_user_id_idx ON outreach_logs (user_id);
 

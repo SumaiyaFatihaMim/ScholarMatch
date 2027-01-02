@@ -130,7 +130,7 @@ export async function POST(request: Request) {
         synced: false,
         newReplies: 0,
         migrationNeeded: true,
-        message: "Apply database/notifications-replies-migration.sql to enable reply notifications.",
+        message: "Apply database/schema.sql to enable reply notifications.",
       });
     }
     const message = error instanceof Error ? error.message : "Could not sync replies from Gmail.";
