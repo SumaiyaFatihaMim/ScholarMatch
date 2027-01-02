@@ -18,8 +18,10 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
   const [reviewModel,setReviewModel]=useState("");
   const [reviewResult,setReviewResult]=useState<AiReviewResult|null>(null);
 
-  const {notify,p,strength,profileFields,exportData,reset,setProfile,file,setFile,cvText,setCvText,extracting,
+  const {notify,p,strength,strengthBreakdown,exportData,reset,setProfile,file,setFile,cvText,setCvText,extracting,cvExtractError,setCvExtractError,
     doBasicExtract,doAIExtract,scholarLoading,scholarError,scholarProfile,importScholarProfile}=useScholarMatch();
+  const coreItems=strengthBreakdown.items.filter(item=>item.group==="core");
+  const detailItems=strengthBreakdown.items.filter(item=>item.group==="details");
 
   const effectiveScholarUrl=scholarInput||p.scholarUrl||"";
   const interestTags=asList(p.interests);
@@ -116,10 +118,11 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
 
         <section className="panel">
           <div className="section-head"><div><h2>CV and extraction</h2><p>Upload a file for Gemini/Claude extraction, or paste CV text for local parsing.</p></div><Wand2 size={19} color="#365ee8"/></div>
-          <label className="dropzone"><UploadCloud size={28}/><strong>{file?file.name:"Choose your CV"}</strong><span>PDF, DOCX, TXT or MD | Maximum 5 MB</span><input type="file" accept=".pdf,.docx,.txt,.md" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+          <label className="dropzone"><UploadCloud size={28}/><strong>{file?file.name:"Choose your CV"}</strong><span>PDF, DOCX, TXT or MD | Maximum 5 MB</span><input type="file" accept=".pdf,.docx,.txt,.md" onChange={e=>{setFile(e.target.files?.[0]||null);setCvExtractError("");}}/></label>
           <textarea rows={4} className="form-control mt-14" placeholder="Or paste your CV text here for basic local extraction..." value={cvText} onChange={e=>setCvText(e.target.value)}/>
           <div className="inline-actions"><button className="btn btn-light" onClick={doBasicExtract}><FileText size={15}/> Basic local extraction</button><button className="btn btn-primary" disabled={extracting||!file} onClick={()=>void doAIExtract()}>{extracting?<RefreshCw size={15} className="spin"/>:<Wand2 size={15}/>} {extracting?"Extracting...":"Extract with AI"}</button></div>
-          <p className="fineprint">Uses configured Gemini fallback models automatically. Always review extracted fields.</p>
+          {cvExtractError&&<div className="error-banner" style={{marginTop:10}}>{cvExtractError}</div>}
+          <p className="fineprint">Files are verified as a personal CV / academic resume before extracting. Unrelated PDFs are rejected automatically.</p>
           <SavedCv/>
         </section>
 
@@ -195,15 +198,47 @@ export default function ProfileScreen({initialAccountError=""}:{initialAccountEr
 
       <div className="stack">
         <section className="panel sticky-panel">
-          <div className="section-head"><h2>Profile strength</h2></div>
-          <div className="centered"><Ring value={strength} size={152}/><p className="center-note">Completeness, not admission probability</p></div>
-          <div className="check-list">
-            {profileFields.map(([label,value])=><div key={label}><CheckCircle2 size={16} color={value?"#0b9a77":"#cbd5e1"}/>{label}<span>{value?"Added":"Missing"}</span></div>)}
-            <div><CheckCircle2 size={16} color={p.targetCountries.trim()?"#0b9a77":"#cbd5e1"}/>Target countries<span>{p.targetCountries.trim()?"Added":"Missing"}</span></div>
-            <div><CheckCircle2 size={16} color={p.scholarUrl?.trim()?"#0b9a77":"#cbd5e1"}/>Scholar URL<span>{p.scholarUrl?.trim()?"Linked":"Optional"}</span></div>
+          <div className="section-head">
+            <div>
+              <h2>Profile strength</h2>
+              <p>75% Core priority · 25% Profile details</p>
+            </div>
           </div>
+          <div className="centered">
+            <Ring value={strength} size={146}/>
+            <p className="center-note">Transparent weighted readiness (0% when empty)</p>
+          </div>
+
+          <div className="strength-group-head">
+            <strong>Core priority</strong>
+            <span>{strengthBreakdown.coreEarned} / {strengthBreakdown.coreMax}%</span>
+          </div>
+          <div className="check-list">
+            {coreItems.map(item=>(
+              <div key={item.key}>
+                <CheckCircle2 size={15} color={item.done?"#0b9a77":"#cbd5e1"}/>
+                {item.label}
+                <span className={`strength-pts ${item.done?"is-done":""}`}>{item.earned}/{item.max}%</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="strength-group-head" style={{marginTop:14}}>
+            <strong>Profile details</strong>
+            <span>{strengthBreakdown.detailsEarned} / {strengthBreakdown.detailsMax}%</span>
+          </div>
+          <div className="check-list">
+            {detailItems.map(item=>(
+              <div key={item.key}>
+                <CheckCircle2 size={15} color={item.done?"#0b9a77":item.earned>0?"#d97706":"#cbd5e1"}/>
+                {item.label}
+                <span className={`strength-pts ${item.done?"is-done":""}`}>{item.earned}/{item.max}%</span>
+              </div>
+            ))}
+          </div>
+
           <div className="section-divider"/>
-          <p className="fineprint">Your profile syncs to your account in PostgreSQL.</p>
+          <p className="fineprint">Target countries (35%) + Main field (20%) + Research interests (20%) form 75% of your score. Remaining 25% comes from skills, projects, academics, and SOP.</p>
           <button className="btn btn-light full" onClick={reset}><RefreshCw size={16}/> Reset workspace</button>
         </section>
       </div>

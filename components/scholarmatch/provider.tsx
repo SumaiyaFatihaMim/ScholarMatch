@@ -5,7 +5,9 @@ import {
   initialProfile,initialStore,opportunities,sampleProfessors,
   type NotificationItem,type Opportunity,type Profile,type Professor,type Recipient,type SentLog,type Store,type View,
 } from "@/lib/data";
-import {buildDraft,extractBasicCV,profileStrength,scoreProfessor} from "@/lib/matching";
+import {
+  buildDraft,extractBasicCV,profileStrengthBreakdown,scoreProfessorBreakdown,
+} from "@/lib/matching";
 import {
   EURAXESS_COUNTRY_IDS,
   matchesOpportunityFilters,
@@ -69,6 +71,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const [file,setFile]=useState<File|null>(null);
   const [cvText,setCvText]=useState("");
   const [extracting,setExtracting]=useState(false);
+  const [cvExtractError,setCvExtractError]=useState("");
 
   // Real synced outreach & notification state
   const [mailbox,setMailbox]=useState<MailboxStatus>({connected:false});
@@ -252,7 +255,8 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const setProfile=(patch:Partial<Profile>)=>setStore(s=>({...s,profile:{...s.profile,...patch}}));
   const reset=()=>{if(window.confirm("Reset your profile, tracker and outreach drafts?")){setStore({...initialStore,profile:{...initialProfile,name:userName,email:userEmail}});setLiveProfessors([]);setScholarProfile(null);notify("Workspace reset");}};
   const p=store.profile;
-  const strength=profileStrength(p);
+  const strengthBreakdown=useMemo(()=>profileStrengthBreakdown(p),[p]);
+  const strength=strengthBreakdown.total;
   const professors=useMemo(()=>[...liveProfessors,...(store.customProfessors||[])],[liveProfessors,store.customProfessors]);
 
   const profCountries=useMemo(()=>{
@@ -307,7 +311,6 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   };
 
   const ranked=useMemo(()=>{
-    const extraTopics=[...selectedFields,...(profSearch.trim()?[profSearch.trim()]:[])];
     const filtered=professors
       .filter(x=>selectedCountries.length===0||countryMatches(x.country,selectedCountries,x.institution))
       .filter(x=>{
@@ -320,7 +323,14 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
           return words.length>0&&words.every(w=>hay.includes(w));
         });
       })
-      .map(x=>({...x,score:scoreProfessor(p,x,extraTopics)}));
+      .map(x=>{
+        const scoreBreakdown=scoreProfessorBreakdown(p,x,{
+          selectedCountries,
+          selectedFields,
+          keyword:profSearch.trim(),
+        });
+        return {...x,score:scoreBreakdown.total,scoreBreakdown};
+      });
 
     if(profSortBy==="hindex"){
       return filtered.sort((a,b)=>(b.hIndex??-1)-(a.hIndex??-1)||b.score-a.score);
@@ -602,6 +612,7 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
   const doAIExtract=async(useSaved=false)=>{
     if(!useSaved&&!file){notify("Choose a PDF, DOCX, TXT, or MD CV first");return;}
     setExtracting(true);
+    setCvExtractError("");
     try{
       const data=new FormData();
       if(useSaved)data.append("useSaved","1");
@@ -613,7 +624,11 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
       const count=Object.keys(patch).length;
       if(count){setProfile(patch);notify(`${count} fields filled from your CV. Review and edit them below.`);}
       else notify("No profile details found in this CV. Enter them manually.");
-    }catch(e){notify(e instanceof Error?e.message:"Extraction failed");}finally{setExtracting(false);}
+    }catch(e){
+      const msg=e instanceof Error?e.message:"Extraction failed";
+      setCvExtractError(msg);
+      notify(msg);
+    }finally{setExtracting(false);}
   };
 
   const exportData=()=>{
@@ -636,10 +651,10 @@ function useStateValue(userId:string,userName:string,userEmail:string,isAdmin:bo
     researchLoading,researchError,profSortBy,setProfSortBy,
     scholarUrlInput,setScholarUrlInput,scholarSortMode,setScholarSortMode,scholarLoading,scholarError,scholarWarnings,scholarDiscoveryMode,scholarProfile,
     oppsLoading,oppsError,
-    file,setFile,cvText,setCvText,extracting,
+    file,setFile,cvText,setCvText,extracting,cvExtractError,setCvExtractError,
     mailbox,setMailbox,sentLogs,setSentLogs,dncEmails,setDncEmails,dailyCap,setDailyCap,outreachLoaded,refreshOutreachStatus,
     notifications,unreadCount,refreshNotifications,markNotificationRead,markAllNotificationsRead,syncMailReplies,syncingReplies,
-    notify,navigate,setProfile,reset,p,strength,
+    notify,navigate,setProfile,reset,p,strength,strengthBreakdown,
     professors,ranked,shownOpp,countries,addTracked,addRecipient,updateRecipient,updateProfessorEmail,addCustomProfessor,copy,onSearch,
     runScholarMatch,importScholarProfile,refreshLiveOpportunities,searchLiveOpportunities,loadMoreOpportunities,getDraft,
     doBasicExtract,doAIExtract,exportData,profileFields};

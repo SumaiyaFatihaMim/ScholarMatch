@@ -883,6 +883,30 @@ input[type=checkbox]{accent-color:#365ee8;width:15px;height:15px}
 .opp-scope-note svg{color:#2f57e5;flex:none;margin-top:2px}
 .opp-scope-note p{margin:0}
 
+/* Transparent 75/25 score breakdown styles (Overview, Profile, Scholars) */
+.overview-score-box{margin-top:14px;padding:12px 14px;border-radius:11px;background:#f8fafd;border:1px solid #e4eaf4;display:flex;flex-direction:column;gap:8px}
+.overview-score-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.overview-score-head strong{color:#0f172a;font-weight:700}
+.overview-score-head span{color:#64748b;font-weight:600}
+.overview-score-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.overview-score-bars .score-bar{margin:0}
+.strength-group-head{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;color:#475569;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #eef2f7}
+.strength-group-head span{color:#2f57e5}
+.strength-pts{font-size:11.5px;font-weight:700;color:#64748b;margin-left:auto}
+.strength-pts.is-done{color:#047857}
+.score-formula-bar{background:#f8fafd;border:1px solid #e0e7f5;border-radius:12px;padding:11px 14px;margin-bottom:18px;display:flex;flex-direction:column;gap:8px}
+.score-formula-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;color:#334155}
+.score-formula-title svg{color:#2f57e5;flex:none}
+.score-formula-title strong{color:#0f172a}
+.score-formula-title span{color:#64748b}
+.score-formula-pills{display:flex;flex-wrap:wrap;gap:8px}
+.formula-pill{font-size:11.5px;color:#334155;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:5px 10px;line-height:1.4}
+.formula-pill.is-core{background:#eef2ff;border-color:#c7d2fe;color:#1e3a8a}
+.prof-score-mini{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;border-radius:8px;background:#f8fafc;border:1px solid #edf1f7;font-size:11px;color:#64748b;flex-wrap:wrap}
+.prof-score-mini b{color:#334155;font-weight:700}
+.prof-score-mini .is-hit b{color:#047857}
+@media (max-width:760px){.overview-score-bars{grid-template-columns:1fr}}
+
 /* Reorganized Opportunity Card v2 (uniform, full-width title, deduplicated badges) */
 .opp-v2-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .16s ease,box-shadow .16s ease}
 .opp-v2-card:hover{border-color:#c3d1fa;box-shadow:0 8px 22px rgba(37,54,94,.07)}

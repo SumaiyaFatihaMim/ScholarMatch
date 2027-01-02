@@ -8,9 +8,9 @@ import {
 } from "lucide-react";
 import {countryLabel} from "@/lib/countries";
 import type {Professor} from "@/lib/data";
-import {scoreProfessor} from "@/lib/matching";
+import {scoreProfessorBreakdown} from "@/lib/matching";
 import {useScholarMatch} from "../provider";
-import {first,professorOutreachHref,professorSlug,safeURL} from "../ui";
+import {ScoreBar,first,professorOutreachHref,professorSlug,safeURL} from "../ui";
 
 type EnrichedAuthor={
   id:string;
@@ -46,7 +46,7 @@ function formatEmailSource(source:string|null|undefined){
 
 export default function ProfessorDetail({id}:{id:string}){
   const router=useRouter();
-  const {professors,p,selectedFields,addRecipient,addTracked,updateProfessorEmail,store,hydrated,copy,notify}=useScholarMatch();
+  const {professors,p,selectedCountries,selectedFields,profSearch,addRecipient,addTracked,updateProfessorEmail,store,hydrated,copy,notify}=useScholarMatch();
   const [enriched,setEnriched]=useState<EnrichedAuthor|null>(null);
   const [loadingEnrich,setLoadingEnrich]=useState(false);
   const [editingEmail,setEditingEmail]=useState(false);
@@ -112,7 +112,12 @@ export default function ProfessorDetail({id}:{id:string}){
     ?[...new Set([...(prof.matchedTags||[]),...prof.topics,...enriched.topics])]
     :prof.topics;
   const displayHIndex=prof.hIndex??enriched?.hIndex??null;
-  const fitScore=scoreProfessor(p,prof,selectedFields);
+  const fitBreakdown=scoreProfessorBreakdown(p,prof,{
+    selectedCountries,
+    selectedFields,
+    keyword:profSearch.trim(),
+  });
+  const fitScore=fitBreakdown.total;
   const saved=store.tracked.some(t=>t.kind==="professor"&&(t.id===prof.id||professorSlug(t.id)===professorSlug(prof.id)));
   const sourceLabel=prof.source==="scholar"
     ?"GOOGLE SCHOLAR MATCH"
@@ -275,6 +280,18 @@ export default function ProfessorDetail({id}:{id:string}){
             {prof.homepage&&<a href={safeURL(prof.homepage)} rel="noreferrer" target="_blank" className="btn btn-small btn-light">Homepage <ExternalLink size={12}/></a>}
             {enriched?.orcid&&<a href={safeURL(enriched.orcid)} rel="noreferrer" target="_blank" className="btn btn-small btn-light">ORCID <ExternalLink size={12}/></a>}
           </div>
+        </div>
+
+        <div className="panel detail-hero">
+          <h2>Match score breakdown ({fitScore}%)</h2>
+          <p className="detail-meta" style={{marginBottom:12}}>75% Core priority (Country + Research field) and 25% Profile details &amp; academic signals.</p>
+          <ScoreBar label="Country match (Core)" value={fitBreakdown.country} max={30}/>
+          <ScoreBar label="Field & topic alignment (Core)" value={fitBreakdown.field} max={45}/>
+          <ScoreBar label="Skills, projects & SOP" value={fitBreakdown.profileDetails} max={15}/>
+          <ScoreBar label="Academic & scholar signals" value={fitBreakdown.academicSignals} max={10}/>
+          <p className="fineprint" style={{marginTop:10}}>
+            Core priority: <strong>{fitBreakdown.coreTotal}/75%</strong> · Profile &amp; signals: <strong>{fitBreakdown.detailsTotal}/25%</strong>. No arbitrary floor is added.
+          </p>
         </div>
 
         <div className="panel detail-hero">

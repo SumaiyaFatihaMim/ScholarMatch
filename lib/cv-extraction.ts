@@ -12,7 +12,15 @@ const TEXT_LIMITS = {
   statement: 10000,
 } as const;
 
-export const CV_EXTRACTION_INSTRUCTIONS = `Extract ONLY facts explicitly present in the CV. Never fabricate an institution, qualification, grade, score, publication, or skill. Reply with a JSON object (no markdown) using these keys, and leave absent keys out:
+export const CV_EXTRACTION_INSTRUCTIONS = `First verify whether this document is genuinely a personal CV, academic Curriculum Vitae, or resume belonging to an individual applicant (describing their own education, degrees, skills, experience, projects, or research history).
+Do NOT treat random PDFs, research papers, lecture slides, syllabi, articles, textbooks, invoices, receipts, application forms, certificates without a resume, or blank/unreadable documents as a CV.
+
+Reply with a single JSON object (no markdown fences) containing:
+- isCv (boolean, REQUIRED): true ONLY if the document is clearly a personal CV or resume; false for any other document type.
+- documentType (string, REQUIRED): short 2-5 word label of what the document actually is (e.g. "Academic CV", "Student Resume", "Research Paper", "Invoice", "Course Syllabus", "Unrelated Document").
+
+If isCv is false, omit all profile keys below and return ONLY {"isCv": false, "documentType": "..."}.
+If isCv is true, extract ONLY facts explicitly present in the CV. Never fabricate an institution, qualification, grade, score, publication, or skill. Leave absent keys out:
 - university (string): current or most recent university
 - graduationYear (number): four-digit completion or expected completion year of that most recent degree
 - currentDegree: "Bachelor's" (including BSc, BA and BEng), "Master's" or "PhD": the highest degree completed or in progress
@@ -30,6 +38,41 @@ export const CV_EXTRACTION_INSTRUCTIONS = `Extract ONLY facts explicitly present
 function toNumber(value: unknown): number | null {
   const number = typeof value === "string" && value.trim() ? Number(value) : value;
   return typeof number === "number" && Number.isFinite(number) ? number : null;
+}
+
+export function validateCvExtractionPayload(raw: Record<string, unknown>): {
+  valid: boolean;
+  documentType: string;
+  reason?: string;
+} {
+  const docType =
+    typeof raw.documentType === "string" && raw.documentType.trim()
+      ? raw.documentType.trim().slice(0, 80)
+      : "non-CV document";
+
+  if (raw.isCv === false) {
+    return {
+      valid: false,
+      documentType: docType,
+      reason: `This file appears to be a ${docType}, not a personal CV or academic resume. Please upload a valid CV/resume.`,
+    };
+  }
+  return { valid: true, documentType: docType };
+}
+
+export function countMeaningfulCvSignals(profile: Partial<Profile>): number {
+  let count = 0;
+  if (profile.university?.trim()) count += 1;
+  if (profile.currentDegree) count += 1;
+  if (profile.graduationYear?.trim()) count += 1;
+  if (profile.field?.trim()) count += 1;
+  if (typeof profile.gpa === "number" && profile.gpa > 0) count += 1;
+  if (typeof profile.ielts === "number" && profile.ielts > 0) count += 1;
+  if (profile.skills?.trim()) count += 1;
+  if (profile.interests?.trim()) count += 1;
+  if (profile.projects?.trim()) count += 1;
+  if (profile.affiliation?.trim()) count += 1;
+  return count;
 }
 
 /** Keeps only usable values, so blanks never overwrite what the student already entered. */

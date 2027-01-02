@@ -556,7 +556,12 @@ def filter_and_rank_candidates(
             continue
 
         denom = max(len(user_tags), 1)
-        match_score = min(100, round((total_weight / denom) * 85 + len(matched_tags) * 7))
+        country_pts = 30 if (target_country and _candidate_matches_country(cand, target_country)) else 0
+        field_ratio = min(1.0, (total_weight / denom) * 0.75 + min(1.0, len(matched_tags) / 2.0) * 0.25)
+        field_pts = round(field_ratio * 45)
+        h_val = int(cand.get("h_index") or 0)
+        scholar_pts = 2 + (3 if h_val >= 25 else 2 if h_val >= 10 else 1 if h_val >= 3 else 0)
+        match_score = min(100, country_pts + field_pts + scholar_pts)
         priority = "High" if len(matched_tags) >= 2 else "Medium"
 
         enriched = dict(cand)

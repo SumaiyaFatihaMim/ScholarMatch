@@ -61,6 +61,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] OpenAlex live author search (`GET /api/openalex`, `/api/openalex/author`, `lib/openalex.ts`, Python `_openalex_get`) using `OPENALEX_API_KEY` first with automatic free public endpoint fallback
 - [x] Send selected topics & fields together with the keyword in OpenAlex author search (`lib/research-fields.ts`)
 - [x] Relevance-weighted Scholar match scoring (`scoreProfessor` in `lib/matching.ts`)
+- [x] Strict CV/resume document verification rejecting random/non-CV PDFs (`lib/cv-extraction.ts`, `POST /api/ai/extract`) and transparent zero-floor **75% Core Priority (Country + Field) + 25% Profile Details** scoring with visible breakdowns across Overview, My Profile, Scholars, and Professor Detail (`lib/matching.ts`, `python/scholar_pipeline.py`, `overview.tsx`, `profile.tsx`, `recommendations.tsx`, `professor-detail.tsx`)
 - [x] Live EURAXESS university opportunities feed (`GET /api/opportunities/discover`)
 - [x] Upgraded university-only EURAXESS Opportunities discovery with Funding-first priority (Scholarships, Fellowships, Studentships, Grants + funded Master's/PhD/Postdoc), Country + Degree + Research Field filters, Load More pagination, EU Funding Programme & funding amount extraction, and Fit Score removal (`lib/euraxess.ts`, `lib/opportunity-filters.ts`, `components/scholarmatch/opportunity-card.tsx`, `explore.tsx`, `public-opportunities.tsx`, `overview.tsx`)
 - [x] Multi-provider AI adapter layer (Gemini fallback chain / Anthropic / OpenAI / OpenRouter in `lib/ai.ts`) and CV extraction (`POST /api/ai/extract`)

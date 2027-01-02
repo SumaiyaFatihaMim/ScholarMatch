@@ -36,6 +36,8 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Shared accessible `SelectField` (`components/select-field.tsx`) replaces native dropdowns across guest and student screens
 - [x] In-page PDF/text viewer for the saved CV (`components/scholarmatch/cv-viewer.tsx`)
 - [x] AI SOP review and CV bullet rewrite suggestions (`POST /api/ai/review` and panel in `components/scholarmatch/screens/profile.tsx`)
+- [x] Strict CV/resume validation in `lib/cv-extraction.ts` and `POST /api/ai/extract` (verifies binary file signature, requires `isCv: true` + `documentType` classification and `>= 2` academic/experience signals, rejecting random/non-CV PDFs with HTTP `422` and inline error banner on `/profile`)
+- [x] Replaced arbitrary baseline scoring with transparent zero-floor **75% Core Priority + 25% Profile Details** formulas in `lib/matching.ts` and `python/scholar_pipeline.py`: Profile Readiness (`Target Countries 35% + Main Field 20% + Research Interests 20%` = 75%; `Skills 7% + Projects 7% + Academics 6% + SOP 5%` = 25%, starting at `0%` when empty) and Scholar Match Score (`Country 30% + Field/Topics 45%` = 75%; `Skills/Projects/SOP 15% + Academic/Scholar Signals 10%` = 25%) with visible **How this % works** breakdowns on `/dashboard`, `/profile`, `/professors`, and `/professors/[...id]`
 
 ## Module 3: Live University Opportunities (Guest & Student)
 - [x] Removed all static dummy opportunities and fictional sample researchers from `lib/data.ts`, `lib/catalog.ts`, and PostgreSQL `platform_catalog`

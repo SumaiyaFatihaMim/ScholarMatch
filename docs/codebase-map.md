@@ -42,7 +42,7 @@ ScholarMatch/
 │   ├── db.ts                             # Serverless-safe singleton pg.Pool (max: 3 / PG_POOL_MAX, idle/connection timeouts, error listener)
 │   ├── euraxess.ts                       # Live EURAXESS HTML parser (university-only, funding + PhD/Master's/Postdoc, fields/subfields, EU programme, amount) + OpenAlex seed researcher fetcher
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
-│   ├── matching.ts                       # Relevance-weighted professor scoring, regex CV parser, outreach email draft builder
+│   ├── matching.ts                       # Zero-floor 75/25 Profile Readiness & Scholar Match scoring (`profileStrengthBreakdown`, `scoreProfessorBreakdown`), regex CV parser, outreach email draft builder
 │   ├── openalex.ts                       # fetchOpenAlexWithFallback (tries OPENALEX_API_KEY first, falls back to free public endpoint)
 │   ├── opportunity-filters.ts            # Shared Country/Degree/Main Research Field filter options, EURAXESS taxonomy IDs, and opportunity filter/label helpers
 │   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
@@ -51,7 +51,7 @@ ScholarMatch/
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
 │   ├── cv-file.ts                        # CV type, signature, size, and filename checks
 │   ├── cv-storage.ts                     # Server-only private Supabase Storage access (per-user CV files)
-│   ├── cv-extraction.ts                  # CV extraction prompt + cleanExtractedProfile (limits match isValidProfile)
+│   ├── cv-extraction.ts                  # CV/resume authenticity check (`isCv`, `validateCvExtractionPayload`, `countMeaningfulCvSignals`), extraction prompt & `cleanExtractedProfile`
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
 │   ├── apple-icon.png                    # 180x180 iOS touch icon matching ScholarMatch GraduationCap logo
@@ -128,14 +128,14 @@ ScholarMatch/
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config (Opportunities under Overview, Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
-            ├── overview.tsx              # Account-name greeting, real synced KPIs (university opportunities, matched researchers, tracked, outreach), profile readiness, pipeline stage bars, next moves, top 4 researchers
-            ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form (current degree and degree sought)
+            ├── overview.tsx              # Account-name greeting, real synced KPIs, 75/25 profile readiness breakdown, pipeline stage bars, next moves, top 4 researchers
+            ├── profile.tsx               # Google Scholar import + verified CV extraction (rejects random PDFs) + SOP/CV review + weighted 75/25 profile strength checklist
             ├── explore.tsx               # Authenticated live university opportunity discovery (Search live, Country, Degree, Research Field, Load More, quick topics; no Fit Score)
             ├── opportunity-detail.tsx    # Authenticated opportunity detail view (funding & programme summary, department, all fields/subfields, tracker & Scholars links)
             ├── public-opportunities.tsx  # Public live university opportunity browser (Search live, Country, Degree, Research Field, Load More & account CTA)
             ├── public-opportunity-detail.tsx # Public opportunity detail view with funding/programme summary & sign-in CTA
-            ├── recommendations.tsx       # Scholars directory: Official profile redirect link beside name, match score, AI suggest top 2, multi-select filters, collapsible Scholar pipeline
-            ├── professor-detail.tsx      # Single professor metadata, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
+            ├── recommendations.tsx       # Scholars directory: How Match Score (75/25) works bar, per-card Country/Field/Details breakdown, Official profile redirect, AI suggest top 2, multi-select filters, collapsible Scholar pipeline
+            ├── professor-detail.tsx      # Single professor metadata, 75/25 Match score breakdown card, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
             ├── outreach.tsx              # Structured 2-column Outreach studio (Queue + Sent log left; Composer + Reply classifier right), Connect Gmail CTA
             ├── tracker.tsx               # 5-column Kanban with drag-and-drop, sent/reply badges, search, type filter, manual items
             └── settings.tsx              # Gmail connect/disconnect, consent/retention/daily cap, DNC manager, self-service account deletion
@@ -177,8 +177,10 @@ app/(protected)/layout.tsx
 3. **Live EURAXESS University Opportunity Discovery (`lib/euraxess.ts`, `lib/opportunity-filters.ts`, `lib/catalog.ts`)**
    - Fetches batched live listings from `euraxess.ec.europa.eu/jobs/search` across Funding calls (`offer_type:funding` pages 0–10), Horizon Europe MSCA/ERC, and PhD/Master's/Postdoc feeds; filters internally to Universities/Higher Education Institutions; parses Department, City, all Research Fields & subfields, Opportunity Kind (`Scholarship`/`Fellowship`/`Studentship`/`Grant`/`Funded PhD`/`Funded Master's`/`Funded Postdoc`), EU Funding Programme, and mentioned Funding Amount; supports live filtered search (`q`, `country`, `degree`, `field`) and `Load more` pagination; auto-upgrades stale pre-metadata `platform_catalog` rows.
 
-4. **Professor Relevance Scoring & AI Suggestions (`lib/matching.ts`, `app/api/ai/suggest-scholars/route.ts`)**
-   - `scoreProfessor`: Uses `prof.matchScore` directly when populated by Scholar pipeline; otherwise computes overlap with student profile plus active topic filters and h-index bonus (`35..90`).
+4. **Transparent 75% / 25% Scoring & CV Verification (`lib/matching.ts`, `lib/cv-extraction.ts`, `app/api/ai/suggest-scholars/route.ts`)**
+   - `profileStrengthBreakdown`: Starts at `0%` when empty (no free signup points). **75% Core Priority** = Target Countries (`35%`) + Main Field (`20%`) + Research Interests (`20%`); **25% Profile Details** = Skills (`7%`) + Projects (`7%`) + Academics (`6%`) + Research Statement (`5%`).
+   - `scoreProfessorBreakdown`: Deterministic zero-floor `0–100%`. **75% Core Priority** = Country match (`30%`) + Field & research alignment (`45%`); **25% Profile Details & Signals** = Skills/Projects/SOP (`15%`) + Academic & scholar verification signals (`10%`).
+   - `POST /api/ai/extract`: Verifies file signature (`hasCvSignature`), requires `isCv: true` classification and `>= 2` meaningful academic/experience signals (`countMeaningfulCvSignals`), rejecting unrelated/random PDFs with HTTP `422`.
    - `POST /api/ai/suggest-scholars`: Evaluates up to 20 filtered candidates against the student profile and returns 1–2 grounded top picks with fit reasons and outreach angles.
 
 5. **Outreach Safety, Reply Sync & Notifications (`lib/gmail.ts`, `/api/outreach/*`, `/api/notifications`)**
@@ -234,7 +236,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/google` | `GET` | Public / Session | Supabase Google OAuth | Starts Google OAuth with `gmail.send` + `gmail.readonly` scopes (`access_type=offline`) |
 | `/auth/callback` | `GET` | OAuth callback | Supabase Auth, `users`, `user_mailboxes` | Exchanges `code`, upserts student account, stores encrypted Gmail tokens, sets `scholarmatch_session` |
 | `/api/cv`, `/api/cv/file` | `GET`, `POST`, `DELETE` | Session (`401`) | Supabase Storage (`lib/cv-storage.ts`) | One private CV per student; 4 MB (`413`), type and signature checks (`415`), RL 10/10m on save; `503` if not configured |
-| `/api/ai/extract` | `POST` | Session (`401`, RL 12/10m) | `lib/ai.ts`, `lib/cv-extraction.ts` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` (`415`); `503` if no AI key |
+| `/api/ai/extract` | `POST` | Session (`401`, RL 12/10m) | `lib/ai.ts`, `lib/cv-extraction.ts`, `lib/cv-file.ts` | Multipart `file` <= 5 MB (`413`), `.pdf/.docx/.txt/.md` + signature check (`415`), strict CV/resume check (`422` for random/non-CV PDFs); `503` if no AI key |
 | `/api/ai/draft` | `POST` | Session (`401`, RL 20/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Generates tailored research collaboration cold outreach or follow-up email JSON (`subject`, `body`, `modelUsed`) without emojis or em-dashes |
 | `/api/ai/review` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | SOP review & CV bullet rewrite suggestions (`summary`, `strengths`, `suggestions`, `rewrittenBullets`) |
 | `/api/ai/suggest-scholars` | `POST` | Session (`401`, RL 15/10m) | `lib/ai.ts` (`GEMINI_EMAIL_MODELS`) | Picks 1–2 best grounded scholars from up to 20 candidates (`summary`, `picks[{id, fitLabel, reason, outreachAngle}]`, `modelUsed`) |

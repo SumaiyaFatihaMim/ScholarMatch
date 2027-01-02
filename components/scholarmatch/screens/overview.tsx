@@ -5,15 +5,18 @@ import {
   ChevronRight,Compass,GraduationCap,Mail,RefreshCw,
 } from "lucide-react";
 import {isFundingCallKind} from "@/lib/opportunity-filters";
-import {Ring,first,asList,fmt,professorHref,stages,stageLabel} from "../ui";
+import {Ring,ScoreBar,first,asList,fmt,professorHref,stages,stageLabel} from "../ui";
 import {useScholarMatch} from "../provider";
 
 export default function OverviewScreen(){
   const {
-    account,store,navigate,p,strength,ranked,liveProfessors,opportunities,
+    account,store,navigate,p,strength,strengthBreakdown,ranked,liveProfessors,opportunities,
     mailbox,sentLogs,dailyCap,unreadCount,notifications,workspaceSyncReady,workspaceSyncError,
     syncMailReplies,syncingReplies,
   }=useScholarMatch();
+
+  const countriesPts=strengthBreakdown.items.find(i=>i.key==="targetCountries")?.earned??0;
+  const fieldInterestsPts=(strengthBreakdown.items.find(i=>i.key==="field")?.earned??0)+(strengthBreakdown.items.find(i=>i.key==="interests")?.earned??0);
 
   const firstName=account.name.trim().split(/\s+/)[0]||"Researcher";
   const fundingCalls=opportunities.filter(isFundingCallKind).length;
@@ -98,12 +101,23 @@ export default function OverviewScreen(){
           <div className="profile-summary">
             <Ring value={strength}/>
             <div className="profile-summary-info">
-              <h3>{strength>=80?"Profile ready for outreach":"Complete your academic profile"}</h3>
+              <h3>{strength>=75?"Core priority ready for matching":"Add country & research field first"}</h3>
               <p>{p.degree} in {p.field||"your field"} | GPA {p.gpa?`${fmt(p.gpa)} / ${p.gpaScale}`:"not added"}{p.ielts?` | IELTS ${p.ielts}`:""}</p>
               <div className="summary-tags">
                 {asList(p.skills).slice(0,4).map(x=><span className="chip" key={x}>{x}</span>)}
                 {!asList(p.skills).length&&<span className="chip">Add skills in My Profile</span>}
               </div>
+            </div>
+          </div>
+          <div className="overview-score-box">
+            <div className="overview-score-head">
+              <strong>How this % works</strong>
+              <span>75% Core priority · 25% Profile details</span>
+            </div>
+            <div className="overview-score-bars">
+              <ScoreBar label="Target countries (35%)" value={countriesPts} max={35}/>
+              <ScoreBar label="Field & interests (40%)" value={fieldInterestsPts} max={40}/>
+              <ScoreBar label="Skills, projects, academics & SOP (25%)" value={strengthBreakdown.detailsEarned} max={25}/>
             </div>
           </div>
           <div className="panel-bottom">
