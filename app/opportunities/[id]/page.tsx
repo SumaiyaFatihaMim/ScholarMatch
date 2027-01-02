@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Opportunity Detail | ScholarMatch",
-  description: "View full research opportunity details, funding status, and eligibility criteria.",
+  description: "View full university opportunity details, research fields, EU funding programme, and application links.",
 };
 
 export default async function OpportunityDetailPage({

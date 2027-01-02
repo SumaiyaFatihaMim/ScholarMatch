@@ -2,6 +2,8 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
+  Banknote,
   Building2,
   Calendar,
   ExternalLink,
@@ -9,6 +11,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { Opportunity } from "@/lib/data";
+import {
+  getOpportunityFields,
+  isFundingCallKind,
+  resolveOpportunityDegree,
+  resolveOpportunityKind,
+} from "@/lib/opportunity-filters";
 
 function safeHref(url?: string): string {
   if (!url) return "";
@@ -54,6 +62,16 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
   const officialUrl = safeHref(item.url);
   const deadlineLabel = formatDeadline(item.deadline);
   const orgLabel = formatOrgName(item.organization);
+  const degree = resolveOpportunityDegree(item);
+  const kind = resolveOpportunityKind(item);
+  const fundingCall = isFundingCallKind(item);
+  const fields = getOpportunityFields(item);
+  const euProgramme =
+    item.euFundingProgramme || (item.funded ? "Institutional / National Funding" : "Not specified");
+  const locationLabel =
+    item.city && !item.country.toLowerCase().includes(item.city.toLowerCase())
+      ? `${item.country} · ${item.city}`
+      : item.country;
 
   return (
     <div className="site-container site-section">
@@ -64,46 +82,94 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
       <div className="page-heading">
         <div>
           <div className="eyebrow">
-            {item.source === "euraxess" ? "EURAXESS LIVE LISTING" : "OPPORTUNITY DETAIL"}
+            {item.source === "euraxess" ? "EURAXESS UNIVERSITY OPPORTUNITY" : "OPPORTUNITY DETAIL"}
           </div>
           <h1>{item.title}</h1>
           <div className="opp-v2-meta" style={{ marginTop: 10 }}>
             <div className="opp-meta-org">
-              <Building2 size={14} /> <span>{orgLabel}</span>
+              <Building2 size={14} />
+              <span>
+                {orgLabel}
+                {item.department && !orgLabel.toLowerCase().includes(item.department.toLowerCase())
+                  ? ` · ${item.department}`
+                  : ""}
+              </span>
             </div>
             <div className="opp-meta-sub">
               <span>
-                <MapPin size={14} /> {item.country}
+                <MapPin size={14} /> {locationLabel}
               </span>
               {deadlineLabel && (
                 <span className="opp-meta-deadline">
                   <Calendar size={14} /> Due {deadlineLabel}
                 </span>
               )}
+              <span className="opp-meta-programme">
+                <Award size={14} /> {euProgramme}
+              </span>
             </div>
           </div>
         </div>
-        <span className={`opp-status-pill ${item.funded ? "is-funded" : ""}`}>
-          {item.funded ? "Funded position" : "Funding unspecified"}
-        </span>
+
+        <div className="header-actions">
+          <span className={`opp-kind-pill ${fundingCall ? "is-funding-call" : ""}`}>{kind}</span>
+          {item.fundingAmount && (
+            <span className="opp-amount-pill">
+              <Banknote size={14} /> {item.fundingAmount}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="detail-layout">
         <section className="panel detail-hero">
           <div className="opp-v2-tags" style={{ marginBottom: 16 }}>
-            <span className="opp-type-pill">{item.type}</span>
-            <span className="opp-tag">{item.area}</span>
-            {item.funded && <span className="opp-tag is-funded">Funded</span>}
+            <span className="opp-type-pill">{degree}</span>
+            <span className={`opp-kind-pill ${fundingCall ? "is-funding-call" : ""}`}>{kind}</span>
+            {fields.map((field) => (
+              <span className="opp-tag is-field" key={field}>
+                {field}
+              </span>
+            ))}
           </div>
+
           <h2>About this opportunity</h2>
           <p className="detail-meta">{item.description}</p>
-          <h3>Criteria summary</h3>
+
+          <h3>Funding &amp; program summary</h3>
           <ul className="detail-list">
-            <li>GPA minimum: {item.gpaMin ?? "Not specified"}</li>
-            <li>IELTS minimum: {item.ieltsMin ?? "Not specified"}</li>
-            <li>Skills: {item.skills.join(", ") || "Not specified"}</li>
-            <li>Funding: {item.funded ? "Funded / paid research role" : "Not specified"}</li>
+            <li>
+              <strong>University:</strong> {orgLabel}
+            </li>
+            {item.department && (
+              <li>
+                <strong>Department:</strong> {item.department}
+              </li>
+            )}
+            <li>
+              <strong>Degree level:</strong> {degree}
+            </li>
+            <li>
+              <strong>Category:</strong> {kind}
+            </li>
+            <li>
+              <strong>EU Funding Programme:</strong> {euProgramme}
+            </li>
+            {item.fundingAmount && (
+              <li>
+                <strong>Mentioned funding:</strong> {item.fundingAmount}
+              </li>
+            )}
+            <li>
+              <strong>Research fields:</strong> {fields.join(", ")}
+            </li>
+            {item.careerStage && (
+              <li>
+                <strong>Career stage:</strong> {item.careerStage}
+              </li>
+            )}
           </ul>
+
           <div className="detail-actions">
             {officialUrl && (
               <a
@@ -125,17 +191,17 @@ export default function PublicOpportunityDetail({ item }: { item: Opportunity | 
           <div className="site-cta-icon">
             <Sparkles size={20} />
           </div>
-          <h3>Check your personal fit</h3>
+          <h3>Track &amp; reach supervisors</h3>
           <p>
-            Sign in to compare this position with your GPA, IELTS score, projects, and research skills—and save it to
-            your 5-stage application tracker.
+            Sign in to save this opportunity into your 5-stage application tracker, discover matching university
+            professors in Scholars, and draft tailored outreach emails.
           </p>
           <div className="site-cta-actions">
             <Link href="/sign-up" className="btn btn-primary" style={{ width: "100%" }}>
               Create free account <ArrowRight size={15} />
             </Link>
             <Link href="/sign-in" className="btn btn-light" style={{ width: "100%" }}>
-              Sign in to score
+              Sign in
             </Link>
           </div>
         </aside>

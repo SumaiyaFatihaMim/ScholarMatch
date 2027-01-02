@@ -48,10 +48,11 @@ ScholarMatch/
 │   ├── data.ts                           # Domain types (Profile, Opportunity, Professor, Recipient, SentLog, NotificationItem, Store)
 │   ├── db-url.ts                         # Sends Supabase session pooler URLs (5432) to the transaction pooler (6543)
 │   ├── db.ts                             # Serverless-safe singleton pg.Pool (max: 3 / PG_POOL_MAX, idle/connection timeouts, error listener)
-│   ├── euraxess.ts                       # Live EURAXESS HTML parser + OpenAlex seed researcher fetcher
+│   ├── euraxess.ts                       # Live EURAXESS HTML parser (university-only, funding + PhD/Master's/Postdoc, fields/subfields, EU programme, amount) + OpenAlex seed researcher fetcher
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
-│   ├── matching.ts                       # Scoring (opportunity + relevance-weighted professor), tiering, gaps, regex CV parser, email drafter
+│   ├── matching.ts                       # Relevance-weighted professor scoring, regex CV parser, outreach email draft builder
 │   ├── openalex.ts                       # fetchOpenAlexWithFallback (tries OPENALEX_API_KEY first, falls back to free public endpoint)
+│   ├── opportunity-filters.ts            # Shared Country/Degree/Main Research Field filter options, EURAXESS taxonomy IDs, and opportunity filter/label helpers
 │   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
 │   ├── research-fields.ts                # Topics & fields parsing, discipline -> OpenAlex field ID map, /works query builder
@@ -157,17 +158,17 @@ ScholarMatch/
         ├── account-profile.tsx           # Account name/email & password change forms
         ├── dashboard-shell.tsx           # Desktop sidebar (logo -> /) & mobile single-nav (topbar logo -> /, Bell, Avatar menu [Profile/Settings], Logout icon; 5-tab bottom nav w/ Outreach & Tracker badges)
         ├── multi-select.tsx              # Reusable multi-select dropdown with search, profile presets, and custom entry
-        ├── opportunity-card.tsx          # Reorganized OpportunityCard (full-width 2-line title, clean deadlines, softened orgs, single status/score badge)
+        ├── opportunity-card.tsx          # Score-free OpportunityCard (degree, Scholarship/Fellowship/Funded kind badge, department, EU funding programme, funding amount, all research fields & subfields)
         ├── provider.tsx                  # Central client state, debounced workspace sync, safeReadJson, search-only Scholars state (clears stale sessionStorage), outreach & notifications
         ├── routes.ts                     # VIEW_PATHS & pathToView(pathname)
         ├── ui.tsx                        # Nav config (Opportunities under Overview, Scholars), stageLabel (Interested -> Saved), professorOutreachHref, Ring, ScoreBar, Empty
         └── screens/
-            ├── overview.tsx              # Account-name greeting, real synced KPIs, profile readiness, pipeline stage bars, outreach stats, top 4 researchers
+            ├── overview.tsx              # Account-name greeting, real synced KPIs (university opportunities, matched researchers, tracked, outreach), profile readiness, pipeline stage bars, next moves, top 4 researchers
             ├── profile.tsx               # Google Scholar import + CV extraction + SOP/CV review panel + profile form (current degree and degree sought)
-            ├── explore.tsx               # Authenticated opportunity search, EURAXESS refresh, stats strip, OpportunityCard list
-            ├── opportunity-detail.tsx    # Authenticated opportunity eligibility & score view
-            ├── public-opportunities.tsx  # Public opportunity browser with search, country/type/funded filters, refresh & CTA
-            ├── public-opportunity-detail.tsx # Public opportunity detail view with criteria summary & sign-in CTA
+            ├── explore.tsx               # Authenticated live university opportunity discovery (Search live, Country, Degree, Research Field, Load More, quick topics; no Fit Score)
+            ├── opportunity-detail.tsx    # Authenticated opportunity detail view (funding & programme summary, department, all fields/subfields, tracker & Scholars links)
+            ├── public-opportunities.tsx  # Public live university opportunity browser (Search live, Country, Degree, Research Field, Load More & account CTA)
+            ├── public-opportunity-detail.tsx # Public opportunity detail view with funding/programme summary & sign-in CTA
             ├── recommendations.tsx       # Scholars directory: Official profile redirect link beside name, equal-height actions, multi-select filters, collapsible Scholar pipeline
             ├── professor-detail.tsx      # Single professor metadata, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
             ├── outreach.tsx              # Structured 2-column Outreach studio (Queue + Sent log left; Composer + Reply classifier right), Connect Gmail CTA
@@ -207,13 +208,11 @@ app/(protected|admin)/layout.tsx
    - **Step 3 (`filter_and_rank_candidates`)**: Hard-filters verified domain and optional target countries; scores exact + `SYNONYM_GROUPS` overlap (`High` for `>= 2` matches); sorts by `highest` or `peer` (`abs(cand.h_index - user.h_index)`).
    - **Step 4 (`extract_email_dual_layer`)**: Homepage regex -> page 1 of recent paper PDF (`pdf_url` / arXiv / Semantic Scholar via `pypdf`) -> DuckDuckGo (`ddgs`) dork queries prioritizing researcher name + verified domain.
 
-3. **Live EURAXESS Opportunity Ingestion (`lib/euraxess.ts` & `lib/catalog.ts`)**
-   - Fetches live listings from `euraxess.ec.europa.eu/jobs/search` and auto-populates `platform_catalog` when empty.
+3. **Live EURAXESS University Opportunity Discovery (`lib/euraxess.ts`, `lib/opportunity-filters.ts`, `lib/catalog.ts`)**
+   - Fetches batched live listings from `euraxess.ec.europa.eu/jobs/search` across Funding calls (`offer_type:funding` pages 0–10), Horizon Europe MSCA/ERC, and PhD/Master's/Postdoc feeds; filters internally to Universities/Higher Education Institutions; parses Department, City, all Research Fields & subfields, Opportunity Kind (`Scholarship`/`Fellowship`/`Studentship`/`Grant`/`Funded PhD`/`Funded Master's`/`Funded Postdoc`), EU Funding Programme, and mentioned Funding Amount; supports live filtered search (`q`, `country`, `degree`, `field`) and `Load more` pagination; auto-upgrades stale pre-metadata `platform_catalog` rows.
 
-4. **Opportunity & Professor Scoring (`lib/matching.ts`)**
-   - `scoreOpportunity`: Normalizes GPA to 4.0 scale; `"Not met"` hard gate sets `score = 0`; weighted sum `35` Academic + `30` Research + `15` Skills + `20` Experience.
-   - `scoreProfessor`: Uses `prof.matchScore` directly when populated by Scholar pipeline; otherwise computes overlap with student profile plus active topic filters and h-index bonus (`35..90`).
-   - `gapActions`: Simulates IELTS `7.0`, GPA `3.5 / 4.0`, and project evidence boosts.
+4. **Professor Relevance Scoring (`lib/matching.ts`)**
+   - `scoreProfessor`: Uses `prof.matchScore` directly when populated by Scholar pipeline; otherwise computes overlap with student profile plus active topic filters and h-index bonus (`35..90`). Opportunity Fit Score was removed from discovery surfaces because EURAXESS listings do not carry structured GPA/IELTS gates.
 
 5. **Outreach Safety, Reply Sync & Notifications (`lib/gmail.ts`, `/api/outreach/*`, `/api/notifications`)**
    - `checkRateLimit(key, max, windowMs)` provides per-IP / per-user sliding-window throttling on auth, AI, sync, and send endpoints.
@@ -283,7 +282,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
 | `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` or local `python/scholar_pipeline.py` | 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`) |
 | `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` | Vercel Python serverless handler (`maxDuration: 180`, `includeFiles: python/**`) |
-| `/api/opportunities/discover` | `GET` | Public (RL 20/m/IP) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` persists to catalog only when signed in |
+| `/api/opportunities/discover` | `GET` | Public (RL 30/m/IP) | `euraxess.ec.europa.eu`, `platform_catalog` | Live university EURAXESS discovery (`?q=&country=&degree=&field=&page=`); `?sync=1` persists up to 250 items to catalog when signed in |
 | `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Requires `countries` plus `q` (3..100) or repeated `fields` (max 8) (`400`); one 30-work request per field, interleaved into up to 15 unique authors tagged with the matching field in `matchedTags`; 1h cache |
 | `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, 5 recent works |
 | `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces`, `outreach_logs`, `user_mailboxes`, `auth_sessions`, `user_preferences`, `user_do_not_contact`, CV storage | Returns users + `stats`; `DELETE` supports `scope: account\|profile\|cv`; protects self & last admin (`409`) |
@@ -333,4 +332,4 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/workspace` shows an old account name | `updateAccountDetails` in `lib/auth.ts` updates `users` and `user_workspaces.data_json.profile` together; saving the account again resyncs old data. |
 | CV save fails or says storage is not set up | Set `SUPABASE_SECRET_KEY`, restart or redeploy, and confirm a private `cvs` bucket exists. |
 | Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` and `PUT /api/workspace`. |
-| Opportunity score is `0` despite strong skills | Hard-gate failure in `lib/matching.ts` (`scoreOpportunity`): `gpa < o.gpaMin` or `ielts < o.ieltsMin` forces `score = 0`. |
+| Opportunities list shows stale 20-item pre-upgrade catalog | Click **Refresh live** (`GET /api/opportunities/discover?sync=1`) or reload once so `needsMetadataUpgrade` in `lib/catalog.ts` refreshes `platform_catalog` with university funding + degree listings. |

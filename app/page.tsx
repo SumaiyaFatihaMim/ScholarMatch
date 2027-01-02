@@ -58,10 +58,10 @@ export default async function HomePage() {
 
               <div className="landing-highlights">
                 <span>
-                  <CheckCircle2 size={14} /> Free public opportunity board
+                  <CheckCircle2 size={14} /> Free university opportunity board
                 </span>
                 <span>
-                  <CheckCircle2 size={14} /> Transparent 0–100 fit scoring
+                  <CheckCircle2 size={14} /> Scholarships, fellowships &amp; funded degrees
                 </span>
                 <span>
                   <CheckCircle2 size={14} /> Consent-first Gmail sending
@@ -97,8 +97,8 @@ export default async function HomePage() {
           <div className="landing-section-head">
             <div>
               <div className="eyebrow">LIVE FROM EURAXESS</div>
-              <h2>Latest research &amp; funding opportunities</h2>
-              <p>Open to browse without signing in. Log in anytime to see your personalized match score.</p>
+              <h2>Latest university funding &amp; degree opportunities</h2>
+              <p>Open to browse without signing in. Filter by country, degree level, and research field.</p>
             </div>
             <Link href="/opportunities" className="btn btn-light">
               View all{allOpportunities.length > 0 ? ` (${allOpportunities.length})` : ""} <ArrowRight size={15} />
@@ -139,10 +139,10 @@ export default async function HomePage() {
               <div className="metric-icon violet">
                 <Compass size={19} />
               </div>
-              <h3>Live Opportunity Scoring</h3>
+              <h3>Live University Opportunities</h3>
               <p>
-                Evaluates EURAXESS openings against your GPA, IELTS, skills, and research interests with transparent
-                eligibility checks.
+                Discover EURAXESS university scholarships, fellowships, and funded Master&apos;s, PhD &amp; Postdoc
+                openings by country, degree, and research field.
               </p>
             </div>
 

@@ -2,19 +2,21 @@
 import Link from "next/link";
 import {
   AlertCircle,ArrowRight,ArrowUpRight,BriefcaseBusiness,CheckCircle2,
-  ChevronRight,GraduationCap,Mail,RefreshCw,Target,
+  ChevronRight,Compass,GraduationCap,Mail,RefreshCw,
 } from "lucide-react";
+import {isFundingCallKind} from "@/lib/opportunity-filters";
 import {Ring,first,asList,fmt,professorHref,stages,stageLabel} from "../ui";
 import {useScholarMatch} from "../provider";
 
 export default function OverviewScreen(){
   const {
-    account,store,navigate,p,strength,ranked,liveProfessors,opportunities,strong,actions,
+    account,store,navigate,p,strength,ranked,liveProfessors,opportunities,
     mailbox,sentLogs,dailyCap,unreadCount,notifications,workspaceSyncReady,workspaceSyncError,
     syncMailReplies,syncingReplies,
   }=useScholarMatch();
 
   const firstName=account.name.trim().split(/\s+/)[0]||"Researcher";
+  const fundingCalls=opportunities.filter(isFundingCallKind).length;
   const sentTodayCount=sentLogs.filter(l=>Date.now()-new Date(l.sentAt).getTime()<86_400_000).length;
   const repliedCount=sentLogs.filter(l=>l.status==="replied").length;
   const activeApplied=store.tracked.filter(x=>x.stage==="Applied").length;
@@ -22,21 +24,46 @@ export default function OverviewScreen(){
   const stageCounts=stages.map(stage=>({stage,count:store.tracked.filter(x=>x.stage===stage).length}));
   const maxStage=Math.max(1,...stageCounts.map(s=>s.count));
 
+  const nextMoves=[
+    {
+      title:strength>=80?"Keep your academic profile updated":"Complete your academic profile",
+      detail:strength>=80
+        ?"Your profile is ready for Scholars matching and tailored professor outreach drafts."
+        :`Profile readiness is ${strength}%. Add your research interests, skills, and projects for better scholar discovery.`,
+      meta:strength>=80?"Profile ready":`${strength}% complete`,
+      href:"/profile",
+    },
+    {
+      title:"Explore live university opportunities",
+      detail:`Filter ${opportunities.length} EURAXESS university listings by country, degree level, and research field.`,
+      meta:`${fundingCalls} scholarships & fellowships`,
+      href:"/opportunities",
+    },
+    {
+      title:mailbox.connected?"Discover & contact research supervisors":"Connect Gmail & reach supervisors",
+      detail:mailbox.connected
+        ?"Search faculty in Scholars and draft personalized research outreach emails directly from your workspace."
+        :"Connect Gmail in Outreach or Settings to send approved collaboration emails and detect replies automatically.",
+      meta:mailbox.connected?`${sentLogs.length} emails sent`:"Gmail optional",
+      href:mailbox.connected?"/professors":"/outreach",
+    },
+  ];
+
   return <>
     <div className="page-heading">
       <div>
         <div className="eyebrow">OVERVIEW</div>
         <h1>Welcome back, {firstName}</h1>
-        <p>Live summary of your profile, matched researchers, applications, and outreach activity.</p>
+        <p>Live summary of your profile, university opportunities, matched researchers, and outreach activity.</p>
       </div>
     </div>
 
     <div className="metrics-grid">
       <div className="metric-card">
-        <div className="metric-icon violet"><Target size={18}/></div>
-        <div className="metric-number">{strong}<small> / {opportunities.length}</small></div>
-        <p>Strong opportunity matches</p>
-        <span className="metric-hint">Eligible listings scoring 60 or above</span>
+        <div className="metric-icon violet"><Compass size={18}/></div>
+        <div className="metric-number">{opportunities.length}</div>
+        <p>University opportunities</p>
+        <span className="metric-hint">{fundingCalls} scholarships &amp; fellowships live</span>
       </div>
       <div className="metric-card">
         <div className="metric-icon teal"><GraduationCap size={18}/></div>
@@ -64,7 +91,7 @@ export default function OverviewScreen(){
           <div className="section-head">
             <div>
               <h2>Profile readiness</h2>
-              <p>Complete your details to improve relevance scores and email drafts.</p>
+              <p>Complete your details to improve scholar discovery and email drafts.</p>
             </div>
             <button className="text-link" onClick={()=>navigate("profile")}>Edit profile <ArrowUpRight size={15}/></button>
           </div>
@@ -181,17 +208,17 @@ export default function OverviewScreen(){
           <div className="section-head">
             <div>
               <h2>Next best moves</h2>
-              <p>Calculated from live opportunity requirements.</p>
+              <p>Recommended workflow steps across your research workspace.</p>
             </div>
           </div>
           <div className="actions-list">
-            {actions.map((a,i)=>(
-              <Link className="action-item action-link" key={a.title} href={i===2?"/opportunities":"/profile"}>
+            {nextMoves.map((a,i)=>(
+              <Link className="action-item action-link" key={a.title} href={a.href}>
                 <div className="action-index">0{i+1}</div>
                 <div>
                   <h4>{a.title}</h4>
                   <p>{a.detail}</p>
-                  <small>{a.label} | {a.impact>0?`could unlock ${a.impact} additional match${a.impact>1?"es":""}`:"no additional matches calculated"}</small>
+                  <small>{a.meta}</small>
                 </div>
                 <ArrowUpRight size={16}/>
               </Link>

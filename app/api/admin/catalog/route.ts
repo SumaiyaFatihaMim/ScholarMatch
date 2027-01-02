@@ -18,21 +18,34 @@ function isSafeOptionalUrl(value:unknown):boolean{
   }
 }
 
+function isOptionalString(value:unknown,max:number):boolean{
+  return value===undefined||value===null||(typeof value==="string"&&value.length<=max);
+}
+
 function validOpportunity(value:unknown):value is Opportunity{
   if(!isRecord(value))return false;
   return typeof value.id==="string"&&value.id.length>0&&value.id.length<=120
-    &&typeof value.title==="string"&&value.title.trim().length>0&&value.title.length<=200
-    &&typeof value.organization==="string"&&value.organization.length<=200
+    &&typeof value.title==="string"&&value.title.trim().length>0&&value.title.length<=250
+    &&typeof value.organization==="string"&&value.organization.length<=250
     &&typeof value.country==="string"&&value.country.length<=100
+    &&isOptionalString(value.city,120)
+    &&isOptionalString(value.department,300)
     &&typeof value.type==="string"&&value.type.length<=100
+    &&isOptionalString(value.opportunityKind,100)
     &&typeof value.area==="string"&&value.area.length<=200
+    &&(value.researchFields===undefined||isStringList(value.researchFields))
+    &&isOptionalString(value.euFundingProgramme,200)
+    &&isOptionalString(value.fundingAmount,120)
+    &&isOptionalString(value.careerStage,120)
+    &&(value.offersCount===undefined||value.offersCount===null||(typeof value.offersCount==="number"&&Number.isFinite(value.offersCount)&&value.offersCount>=0&&value.offersCount<=1000))
+    &&isOptionalString(value.postedAt,100)
     &&(value.gpaMin===null||(typeof value.gpaMin==="number"&&Number.isFinite(value.gpaMin)&&value.gpaMin>=0&&value.gpaMin<=100))
     &&(value.ieltsMin===null||(typeof value.ieltsMin==="number"&&Number.isFinite(value.ieltsMin)&&value.ieltsMin>=0&&value.ieltsMin<=9))
     &&isStringList(value.skills)
     &&typeof value.funded==="boolean"
     &&typeof value.description==="string"&&value.description.length<=5000
     &&isSafeOptionalUrl(value.url)
-    &&(value.deadline===undefined||value.deadline===null||(typeof value.deadline==="string"&&value.deadline.length<=100))
+    &&isOptionalString(value.deadline,100)
     &&(value.source===undefined||value.source==="euraxess"||value.source==="curated"||value.source==="sample");
 }
 

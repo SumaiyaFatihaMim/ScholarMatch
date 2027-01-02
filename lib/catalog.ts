@@ -18,6 +18,12 @@ function isDummyOpportunities(list: Opportunity[]): boolean {
   return list.length > 0 && list.every((o) => /^o\d+$/.test(o.id) && o.organization.startsWith("Demo "));
 }
 
+function needsMetadataUpgrade(list: Opportunity[]): boolean {
+  const euraxess = list.filter((o) => o.source === "euraxess");
+  if (!euraxess.length) return false;
+  return euraxess.every((o) => !o.opportunityKind && !o.euFundingProgramme && !o.researchFields?.length);
+}
+
 function isDummyProfessors(list: Professor[]): boolean {
   return list.length > 0 && list.every((p) => p.source === "sample" || p.name.startsWith("Sample Researcher "));
 }
@@ -45,7 +51,11 @@ export async function getPlatformCatalog(): Promise<Catalog> {
     throw new Error("The platform catalog contains invalid data.");
   }
 
-  const needsOppsRefresh = !hasOppsRow || catalog.opportunities.length === 0 || isDummyOpportunities(catalog.opportunities);
+  const needsOppsRefresh =
+    !hasOppsRow ||
+    catalog.opportunities.length === 0 ||
+    isDummyOpportunities(catalog.opportunities) ||
+    needsMetadataUpgrade(catalog.opportunities);
   const needsProfsRefresh = !hasProfsRow || catalog.professors.length === 0 || isDummyProfessors(catalog.professors);
 
   if (needsOppsRefresh || needsProfsRefresh) {
@@ -53,7 +63,10 @@ export async function getPlatformCatalog(): Promise<Catalog> {
       needsOppsRefresh ? fetchLiveOpportunities(2) : Promise.resolve(catalog.opportunities),
       needsProfsRefresh ? fetchLiveSeedProfessors("machine learning") : Promise.resolve(catalog.professors),
     ]);
-    if (needsOppsRefresh) catalog.opportunities = liveOpps;
+    if (needsOppsRefresh && liveOpps.length > 0) {
+      const preservedCurated = catalog.opportunities.filter((o) => o.source !== "euraxess" && !/^o\d+$/.test(o.id));
+      catalog.opportunities = [...liveOpps, ...preservedCurated].slice(0, 250);
+    }
     if (needsProfsRefresh) catalog.professors = liveProfs;
     await savePlatformCatalog(catalog);
   }

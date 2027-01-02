@@ -69,6 +69,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] OpenAlex live author search (`GET /api/openalex`, `/api/openalex/author`, `lib/openalex.ts`, Python `_openalex_get`) using `OPENALEX_API_KEY` first with automatic free public endpoint fallback
 - [x] Send selected topics & fields together with the keyword in OpenAlex author search (`lib/research-fields.ts`)
 - [x] Live EURAXESS opportunities feed (`GET /api/opportunities/discover`)
+- [x] Upgraded university-only EURAXESS Opportunities discovery with Funding-first priority (Scholarships, Fellowships, Studentships, Grants + funded Master's/PhD/Postdoc), Country + Degree + Research Field filters, Load More pagination, EU Funding Programme & funding amount extraction, and Fit Score removal (`lib/euraxess.ts`, `lib/opportunity-filters.ts`, `components/scholarmatch/opportunity-card.tsx`, `explore.tsx`, `public-opportunities.tsx`, `overview.tsx`)
 - [x] Claude CV extraction (`POST /api/ai/extract`)
 - [x] Multi-provider AI adapter layer (Gemini `gemini-4-hydrogen` -> `gemini-4-helium` -> `gemini-3.8-flash` / Anthropic / OpenAI / OpenRouter in `lib/ai.ts`)
 - [ ] Vector embeddings (`pgvector`) for semantic research-fit scoring

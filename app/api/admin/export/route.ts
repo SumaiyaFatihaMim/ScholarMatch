@@ -81,10 +81,10 @@ export async function GET(request:Request){
         return csvResponse(
           "scholarmatch-opportunities.csv",
           makeCsv(
-            ["ID","Title","Organization","Country","Type","Area","Min GPA","Min IELTS","Skills","Funded","Source","Deadline","URL","Description"],
+            ["ID","Title","Organization","Department","Country","City","Degree","Opportunity Kind","Main Field","All Research Fields","EU Funding Programme","Funding Amount","Funded","Source","Deadline","URL","Description"],
             snapshot.opportunities.map(opp=>[
-              opp.id,opp.title,opp.organization,opp.country,opp.type,opp.area,
-              opp.gpaMin??"",opp.ieltsMin??"",opp.skills.join("; "),
+              opp.id,opp.title,opp.organization,opp.department||"",opp.country,opp.city||"",opp.type,opp.opportunityKind||"",opp.area,
+              (opp.researchFields||[opp.area]).join("; "),opp.euFundingProgramme||"",opp.fundingAmount||"",
               opp.funded?"Yes":"No",opp.source||"curated",opp.deadline||"",opp.url||"",opp.description,
             ]),
           ),

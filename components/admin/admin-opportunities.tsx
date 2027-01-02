@@ -10,9 +10,15 @@ type OpportunityDraft = {
   id: string;
   title: string;
   organization: string;
+  department: string;
   country: string;
+  city: string;
   type: string;
+  opportunityKind: string;
   area: string;
+  researchFields: string;
+  euFundingProgramme: string;
+  fundingAmount: string;
   gpaMin: number | null;
   ieltsMin: number | null;
   skills: string;
@@ -27,9 +33,15 @@ const emptyOpportunity: OpportunityDraft = {
   id: "",
   title: "",
   organization: "",
+  department: "",
   country: "",
+  city: "",
   type: "PhD",
+  opportunityKind: "Scholarship",
   area: "",
+  researchFields: "",
+  euFundingProgramme: "",
+  fundingAmount: "",
   gpaMin: null,
   ieltsMin: null,
   skills: "",
@@ -108,9 +120,15 @@ export default function AdminOpportunities({
       id: item.id,
       title: item.title,
       organization: item.organization,
+      department: item.department || "",
       country: item.country,
+      city: item.city || "",
       type: item.type,
+      opportunityKind: item.opportunityKind || "",
       area: item.area,
+      researchFields: (item.researchFields || []).join(", "),
+      euFundingProgramme: item.euFundingProgramme || "",
+      fundingAmount: item.fundingAmount || "",
       gpaMin: item.gpaMin,
       ieltsMin: item.ieltsMin,
       skills: item.skills.join(", "),
@@ -155,13 +173,22 @@ export default function AdminOpportunities({
       setError("That opportunity ID is already in use. Adjust the title.");
       return;
     }
+    const existing = editingId ? opportunities.find((entry) => entry.id === editingId) : undefined;
+    const parsedFields = listValue(draft.researchFields);
     const item: Opportunity = {
+      ...(existing || {}),
       id,
       title: draft.title.trim(),
       organization: draft.organization.trim(),
+      ...(draft.department.trim() ? { department: draft.department.trim() } : { department: undefined }),
       country: draft.country.trim(),
+      ...(draft.city.trim() ? { city: draft.city.trim() } : { city: undefined }),
       type: draft.type.trim() || "PhD",
+      ...(draft.opportunityKind.trim() ? { opportunityKind: draft.opportunityKind.trim() } : { opportunityKind: undefined }),
       area: draft.area.trim(),
+      ...(parsedFields.length ? { researchFields: parsedFields } : {}),
+      ...(draft.euFundingProgramme.trim() ? { euFundingProgramme: draft.euFundingProgramme.trim() } : { euFundingProgramme: undefined }),
+      fundingAmount: draft.fundingAmount.trim() || null,
       gpaMin: draft.gpaMin,
       ieltsMin: draft.ieltsMin,
       skills: listValue(draft.skills),
@@ -337,13 +364,53 @@ export default function AdminOpportunities({
               onChange={(type) => setDraft({ ...draft, type })}
             />
             <label className="field">
-              <span>Area / Field</span>
+              <span>Area / Main Field</span>
               <input
                 className="form-control"
                 required
                 maxLength={200}
                 value={draft.area}
                 onChange={(event) => setDraft({ ...draft, area: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Opportunity Kind</span>
+              <input
+                className="form-control"
+                maxLength={100}
+                placeholder="Scholarship, Fellowship, Studentship..."
+                value={draft.opportunityKind}
+                onChange={(event) => setDraft({ ...draft, opportunityKind: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>EU / Funding Programme</span>
+              <input
+                className="form-control"
+                maxLength={200}
+                placeholder="Horizon Europe - MSCA, Erasmus+..."
+                value={draft.euFundingProgramme}
+                onChange={(event) => setDraft({ ...draft, euFundingProgramme: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Funding Amount</span>
+              <input
+                className="form-control"
+                maxLength={120}
+                placeholder="Optional (e.g. €1,800/month)"
+                value={draft.fundingAmount}
+                onChange={(event) => setDraft({ ...draft, fundingAmount: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Department</span>
+              <input
+                className="form-control"
+                maxLength={300}
+                placeholder="Optional department or faculty"
+                value={draft.department}
+                onChange={(event) => setDraft({ ...draft, department: event.target.value })}
               />
             </label>
             <label className="field">

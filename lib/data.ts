@@ -30,8 +30,17 @@ export type Opportunity = {
   title: string;
   organization: string;
   country: string;
+  city?: string;
+  department?: string;
   type: string;
+  opportunityKind?: string;
   area: string;
+  researchFields?: string[];
+  euFundingProgramme?: string;
+  fundingAmount?: string | null;
+  careerStage?: string;
+  offersCount?: number | null;
+  postedAt?: string | null;
   gpaMin: number | null;
   ieltsMin: number | null;
   skills: string[];
