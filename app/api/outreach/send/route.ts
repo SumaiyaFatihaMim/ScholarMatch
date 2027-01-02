@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getValidGmailCredentials, sendGmailMessage } from "@/lib/gmail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getDailySendLimit } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -66,19 +67,20 @@ export async function POST(request: Request) {
       );
     }
 
-    // Enforce daily send cap (default 10, max 20)
+    // Enforce the daily send cap: the student's own setting, within what their plan allows
+    const planLimit = await getDailySendLimit(user.id);
     const prefRes = await pool.query<{ daily_send_cap: number }>(
       "SELECT daily_send_cap FROM public.user_preferences WHERE user_id=$1 LIMIT 1",
       [user.id],
     );
-    const dailyCap = Math.max(1, Math.min(20, prefRes.rows[0]?.daily_send_cap ?? 10));
+    const dailyCap = Math.max(1, Math.min(planLimit, prefRes.rows[0]?.daily_send_cap ?? 10));
     const sent24h = await pool.query<{ cnt: number }>(
       "SELECT COUNT(*)::int AS cnt FROM public.outreach_logs WHERE user_id=$1 AND sent_at >= NOW() - INTERVAL '24 hours'",
       [user.id],
     );
     if ((sent24h.rows[0]?.cnt ?? 0) >= dailyCap) {
       return NextResponse.json(
-        { error: `Daily send cap reached (${dailyCap} emails / 24h). Adjust your cap in Settings (max 20) or try tomorrow.` },
+        { error: `Daily send cap reached (${dailyCap} emails / 24h). Your plan allows up to ${planLimit}. Change your cap in Settings, see Plans, or try tomorrow.` },
         { status: 429 },
       );
     }

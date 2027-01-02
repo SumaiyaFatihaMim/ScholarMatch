@@ -28,10 +28,11 @@ ScholarMatch/
 │   ├── requirements.txt                  # beautifulsoup4, requests, pypdf, ddgs, lxml
 │   └── scholar_pipeline.py               # 4-step Google Scholar parser, ranker, and dual-layer email finder
 ├── database/
-│   ├── schema.sql                        # Full schema: 9 RLS-enabled tables in public schema
+│   ├── schema.sql                        # Full schema: 11 RLS-enabled tables in public schema
 │   ├── admin-panel-migration.sql         # Adds is_admin, user_workspaces, platform_catalog to older DBs
 │   ├── oauth-gmail-migration.sql         # Adds user_mailboxes & outreach_logs with RLS enabled
 │   ├── sprint-completion-migration.sql   # Adds user_preferences & user_do_not_contact with RLS enabled
+│   ├── subscriptions-migration.sql       # Adds user_subscriptions & user_usage with RLS enabled
 │   └── notifications-replies-migration.sql # Adds reply columns to outreach_logs & user_notifications table
 ├── docs/
 │   ├── ORIGINAL_PROJECT_PLAN.md          # Original 60-day / 7-day product specification
@@ -55,6 +56,7 @@ ScholarMatch/
 │   ├── cv-extraction.test.ts             # Unit tests for lib/cv-extraction.ts
 │   ├── matching.test.ts                  # Unit tests for lib/matching.ts
 │   ├── openalex.test.ts                  # Unit tests for API-key-first + free public OpenAlex fallback
+│   ├── plans.test.ts                     # Unit tests for lib/plans.ts
 │   ├── rate-limit.test.ts                # Unit tests for lib/rate-limit.ts
 │   ├── research-fields.test.ts           # Unit tests for lib/research-fields.ts
 │   └── test_scholar_pipeline.py          # Python unittest suite for python/scholar_pipeline.py
@@ -72,10 +74,12 @@ ScholarMatch/
 │   ├── gmail.ts                          # Encrypted Gmail mailbox CRUD, token refresh, send, and thread reply checker
 │   ├── matching.ts                       # Scoring (opportunity + relevance-weighted professor), tiering, gaps, regex CV parser, email drafter
 │   ├── openalex.ts                       # fetchOpenAlexWithFallback (tries OPENALEX_API_KEY first, falls back to free public endpoint)
+│   ├── plans.ts                          # Plan types, defaults, validation, price and limit text (client and server)
 │   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
 │   ├── research-fields.ts                # Topics & fields parsing, discipline -> OpenAlex field ID map, /works query builder
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
+│   ├── subscriptions.ts                  # Plan config storage, current plan, usage, spendQuota, getDailySendLimit
 │   ├── cv-file.ts                        # CV type, signature, size, and filename checks
 │   ├── cv-storage.ts                     # Server-only private Supabase Storage access, keyed by user id
 │   ├── cv-extraction.ts                  # CV extraction prompt + cleanExtractedProfile (limits match isValidProfile)
@@ -88,6 +92,7 @@ ScholarMatch/
 │   ├── layout.tsx                        # RootLayout HTML shell + optional GOOGLE_SITE_VERIFICATION meta tag
 │   ├── page.tsx                          # Public landing homepage with live EURAXESS opportunity preview, Scholars highlights, and footer links
 │   ├── privacy/page.tsx                  # Concise public Privacy Policy (Google API Limited Use, gmail.send & gmail.readonly)
+│   ├── pricing/page.tsx                  # Public pricing page -> PublicPricing
 │   ├── terms/page.tsx                    # Concise public Terms of Service page
 │   ├── sign-in/page.tsx                  # Renders AuthForm (signin) + query param sanitization
 │   ├── sign-up/page.tsx                  # Renders AuthForm (signup) + query param sanitization
@@ -103,6 +108,7 @@ ScholarMatch/
 │   │       ├── users/page.tsx            # /admin/users -> AdminPanel (users)
 │   │       ├── cvs/page.tsx              # /admin/cvs -> CvProfiles
 │   │       ├── professors/page.tsx       # /admin/professors -> AdminPanel (professors)
+│   │       ├── plans/page.tsx            # /admin/plans -> PlanManager
 │   │       ├── website/page.tsx          # /admin/website -> AdminPanel (website)
 │   │       └── exports/page.tsx          # /admin/exports -> AdminPanel (exports)
 │   ├── (protected)/
@@ -114,12 +120,14 @@ ScholarMatch/
 │   │   │   └── [...id]/page.tsx          # /professors/[...id] -> ProfessorDetail (decodes OpenAlex & Scholar IDs)
 │   │   ├── outreach/page.tsx             # /outreach -> Suspense -> OutreachScreen
 │   │   ├── applications/page.tsx         # /applications -> ApplicationsScreen
+│   │   ├── subscription/page.tsx         # /subscription -> SubscriptionScreen
 │   │   └── settings/page.tsx             # /settings -> SettingsScreen
 │   └── api/
 │       ├── admin/
 │       │   ├── route.ts                  # GET/PATCH/DELETE users & workspaces (admin only)
 │       │   ├── catalog/route.ts          # GET/PUT shared opportunities & professors catalog (admin only)
 │       │   ├── cvs/route.ts              # GET all users + saved profile fields (admin only)
+│       │   ├── subscriptions/route.ts    # GET plans + accounts, PUT plans, PATCH approve/decline/assign (admin only)
 │       │   └── export/route.ts           # GET CSV export (?type=personal|academic, formula-safe)
 │       ├── ai/
 │       │   ├── draft/route.ts            # POST Gemini outreach & follow-up email writer (no AI footprints)
@@ -150,15 +158,21 @@ ScholarMatch/
 │       ├── cv/route.ts                   # GET/POST/DELETE the signed-in user's saved CV
 │       ├── cv/file/route.ts              # GET saved CV bytes for the viewer, or ?download=1
 │       ├── scholar/route.ts              # POST 4-step Python Scholar pipeline runner (Vercel proxy or local .venv)
+│       ├── subscription/route.ts         # GET own plan + usage, POST request/cancel_request/switch_free
 │       └── workspace/route.ts            # GET/PUT authenticated user's Store + shared catalog
 └── components/
     ├── admin/
     │   ├── admin-panel.tsx               # User management, role control, catalog CRUD, routes, exports
+    │   ├── plan-manager.tsx              # Plan editor with live preview, request approval, student plan changes
+    │   ├── sections.ts                   # Shared admin section list
     │   └── cv-profiles.tsx               # Searchable expandable list of saved user profiles
     ├── auth/
     │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form, show/hide password toggle + Continue with Google below form
     ├── select-field.tsx                  # Shared single-select (keyboard, typeahead, top-layer menu)
     ├── password-field.tsx                # Shared password input with show/hide eye button (auth, profile, settings)
+    ├── plans/
+    │   ├── plan-cards.tsx                # PlanCard, PlanIcon, CycleToggle (pricing, student, admin preview)
+    │   └── public-pricing.tsx            # Pricing cards for guests
     ├── public/
     │   └── site-chrome.tsx               # Responsive single-row PublicHeader (with mobile drawer) and PublicFooter (developer credit + legal links)
     └── scholarmatch/
@@ -182,6 +196,7 @@ ScholarMatch/
             ├── professor-detail.tsx      # Single professor metadata, enriched OpenAlex metrics, inline email editor & direct Outreach redirect
             ├── outreach.tsx              # Structured 2-column Outreach studio (Queue + Sent log left; Composer + Reply classifier right), Connect Gmail CTA
             ├── tracker.tsx               # 5-column Kanban with drag-and-drop, sent/reply badges, search, type filter, manual items
+            ├── subscription.tsx          # Current plan, usage meters, plan cards, request dialog
             └── settings.tsx              # Gmail connect/disconnect, consent/retention/daily cap, DNC manager, self-service account deletion
 ```
 
@@ -234,6 +249,12 @@ app/(protected|admin)/layout.tsx
    - `isValidWorkspace` enforces bounds (including optional persisted `draftSubject`/`draftBody`/`modelUsed` on recipients), URL safety, and `<= 1,000,000` JSON bytes.
    - `scrypt` (16-byte salt, 64-byte key) + `timingSafeEqual`; `scholarmatch_session` HTTP-only cookie (`7 days` TTL) stored as SHA-256 hash; Gmail OAuth tokens encrypted with AES-256-GCM.
 
+7. **Subscription Plans (`lib/plans.ts`, `lib/subscriptions.ts`)**
+   - Three fixed plan IDs (`free`, `plus`, `pro`). Names, prices, limits, and features are edited in `/admin/plans` and stored in `platform_catalog` under `subscription_plans`; defaults live in `DEFAULT_PLAN_CONFIG`.
+   - Upgrades are requests that an admin approves. There is no payment gateway. A paid plan past `current_period_end` counts as Free; approving a renewal extends the current end date.
+   - `spendQuota(user, metric)` checks and counts usage in one SQL statement (`402` at the limit) and returns `refund` for failed work. AI routes use `ai_credits`; Scholar match runs use `scholar_runs`; profile import is free. Counters reset on the 1st (UTC).
+   - Until the migration runs, `42P01` errors are caught and no plan limits apply.
+
 ---
 
 ## 3. Frontend Knowledgebase
@@ -252,6 +273,9 @@ app/(protected|admin)/layout.tsx
 | `/outreach` | `(protected)/layout.tsx` | `Suspense` -> `OutreachScreen` (Master-detail Gemini mail studio, reply sync & classifier) |
 | `/applications` | `(protected)/layout.tsx` | `ApplicationsScreen` (5-stage drag-and-drop Kanban with live sent/reply badges) |
 | `/settings` | `(protected)/layout.tsx` | `SettingsScreen` (Gmail, consent/retention/cap, DNC, Delete Account) |
+| `/subscription` | `(protected)/layout.tsx` | `SubscriptionScreen` (plan, usage, upgrade requests) |
+| `/pricing` | Public | `PublicPricing` |
+| `/admin/plans` | `(admin)/layout.tsx` (`user.isAdmin` required) | `PlanManager` |
 | `/admin`, `/admin/users`, `/admin/professors`, `/admin/website`, `/admin/exports` | `(admin)/layout.tsx` (`user.isAdmin` required) | `AdminPanel` |
 | `/admin/cvs` | `(admin)/layout.tsx` (`user.isAdmin` required) | `CvProfiles` |
 
@@ -276,7 +300,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/auth/signout` | `POST` | Cookie | `auth_sessions` | Revokes token hash & clears cookie |
 | `/api/auth/account` | `POST`, `DELETE` | Session (`401`) | `users`, `auth_sessions` | `POST` RL 20/15m + password check; `DELETE` requires `confirmText: "DELETE"` + password or exact email, protects last admin (`409`) |
 | `/api/auth/password` | `POST` | Session (`401`, RL 10/15m) | `users`, `auth_sessions` | Rotates password & revokes old sessions |
-| `/api/auth/preferences` | `GET`, `PUT` | Session (`401`) | `user_preferences` | `consentAccepted`, `retentionDays` (`30\|90\|180\|365\|730`), `dailySendCap` (`1..20`, default `10`) |
+| `/api/auth/preferences` | `GET`, `PUT` | Session (`401`) | `user_preferences` | `consentAccepted`, `retentionDays` (`30\|90\|180\|365\|730`), `dailySendCap` (`1..` plan limit, default `10`), returns `maxDailySends` |
 | `/api/auth/google` | `GET` | Public / Session | Supabase Google OAuth | Starts Google OAuth with `gmail.send` + `gmail.readonly` scopes (`access_type=offline`) |
 | `/auth/callback` | `GET` | OAuth callback | Supabase Auth, `users`, `user_mailboxes` | Exchanges `code`, upserts user, stores encrypted Gmail tokens, sets `scholarmatch_session` |
 | `/api/cv`, `/api/cv/file` | `GET`, `POST`, `DELETE` | Session (`401`) | Supabase Storage (`lib/cv-storage.ts`) | One private CV per user; 4 MB (`413`), type and signature checks (`415`), RL 10/10m on save; `503` if not configured |
@@ -289,7 +313,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/outreach/sync-replies` | `POST` | Session (`401`, RL 15/10m) | Gmail API, `outreach_logs`, `user_notifications`, `lib/ai.ts` | Polls sent threads for replies, classifies intent, saves reply metadata & emits notification |
 | `/api/outreach/dnc` | `GET`, `POST`, `DELETE` | Session (`401`) | `user_do_not_contact` | Manages per-user Do-Not-Contact email list |
 | `/api/outreach/classify-reply` | `POST` | Session (`401`, RL 20/10m) | `lib/ai.ts`, `outreach_logs`, `user_notifications` | Classifies reply into 5 labels; optionally records reply status & emits notification |
-| `/api/outreach/send` | `POST` | Session (`401`, RL 20/10m) | Gmail API, `user_mailboxes`, `outreach_logs`, `user_do_not_contact`, `user_preferences` | Enforces `approved: true`, DNC (`403`), rolling 24h daily cap (`429`), sends via Gmail API |
+| `/api/outreach/send` | `POST` | Session (`401`, RL 20/10m) | Gmail API, `user_mailboxes`, `outreach_logs`, `user_do_not_contact`, `user_preferences` | Enforces `approved: true`, DNC (`403`), rolling 24h daily cap within the plan limit (`429`), sends via Gmail API |
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
 | `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` or local `python/scholar_pipeline.py` | 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`) |
 | `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` | Vercel Python serverless handler (`maxDuration: 180`, `includeFiles: python/**`) |
@@ -298,19 +322,23 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, 5 recent works |
 | `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |
 | `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs (`400`) |
+| `/api/subscription` | `GET`, `POST` | Session (`401`, RL 15/10m) | `user_subscriptions`, `user_usage`, `platform_catalog` | `request`, `cancel_request`, `switch_free`; `403` for admins; `ready: false` before the migration |
+| `/api/admin/subscriptions` | `GET`, `PUT`, `PATCH` | Admin (`403`) | `user_subscriptions`, `platform_catalog`, `user_notifications` | `PUT` validates plans (`400`); `PATCH` `approve`, `decline`, `assign`; `409` if the request changed |
 | `/api/admin/cvs` | `GET` | Admin (`403`) | `users`, `user_workspaces` | Saved profile summaries (`Cache-Control: no-store`) |
 | `/api/admin/export` | `GET` | Admin (`403`) | `users`, `user_workspaces` | `?type=personal\|academic`; UTF-8 BOM CSV with formula neutralization |
 
-### PostgreSQL Schema (`database/schema.sql`, all 9 tables RLS-enabled)
+### PostgreSQL Schema (`database/schema.sql`, all 11 tables RLS-enabled)
 - `users (id, name, email, password_hash, is_admin, created_at)`
 - `user_workspaces (user_id PK/FK -> users.id ON DELETE CASCADE, data_json JSONB, updated_at)`
-- `platform_catalog (catalog_key PK, data_json JSONB, updated_at)` (`"opportunities"`, `"professors"`)
+- `platform_catalog (catalog_key PK, data_json JSONB, updated_at)` (`"opportunities"`, `"professors"`, `"subscription_plans"`)
 - `auth_sessions (token_hash PK CHAR(64), user_id FK -> users.id ON DELETE CASCADE, expires_at, created_at)`
 - `user_mailboxes (user_id PK/FK, provider, email, encrypted_access_token, encrypted_refresh_token, expires_at, updated_at)`
 - `outreach_logs (id, user_id FK, recipient_id, recipient_email, recipient_name, subject, body, provider_message_id, provider_thread_id, status, replied_at, reply_classification, reply_summary, reply_snippet, sent_at)`
 - `user_notifications (id, user_id FK, kind, title, message, link, meta_json, is_read, created_at)`
 - `user_preferences (user_id PK/FK, consent_accepted_at, retention_days, daily_send_cap, updated_at)`
 - `user_do_not_contact (id, user_id FK, email, reason, created_at)` (unique on `(user_id, LOWER(email))`)
+- `user_subscriptions (user_id PK/FK, plan_id, billing_cycle, current_period_end, requested_plan_id, requested_cycle, requested_note, requested_at, updated_at)`
+- `user_usage (user_id FK, metric, period_start, used)` (PK on `(user_id, metric, period_start)`)
 
 ### Environment Variables (`.env.example` / `.env.local`)
 - `DATABASE_URL` (required): PostgreSQL / Supabase pooler connection string; port 5432 on the Supabase pooler is switched to 6543 in code (URL-encode `#` as `%23`).
@@ -334,6 +362,8 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `EMAXCONNSESSION` / max clients reached | The app must use the transaction pooler (`lib/db-url.ts`). Restart the dev server or redeploy so old pools close. |
 | `DATABASE_URL` fails with `Invalid URL` | Ensure special characters like `#` in the Supabase database password are URL-encoded (`%23`). |
 | Outreach send returns `403` or `429` | `403` = email is in `user_do_not_contact` or Gmail disconnected; `429` = rolling 24h `daily_send_cap` (`1..20`) or rate limit reached. |
+| AI or Scholar request returns `402` | The plan's monthly limit is used up. Check `user_usage`, or change the plan or limits in `/admin/plans`. |
+| Plans page says plans are not open yet | Run `database/subscriptions-migration.sql`. |
 | Google Scholar pipeline fails or cannot spawn Python | Locally: check `resolvePythonBin()` in `app/api/scholar/route.ts` and test `python/scholar_pipeline.py --json`. On Vercel: verify `INTERNAL_API_SECRET` and `vercel.json` `includeFiles`. |
 | Scholar `label:` search shows fallback warning | Google Scholar `view_op=search_authors` redirects unauthenticated requests to `accounts.google.com`; `scholar_pipeline.py` automatically falls back to OpenAlex `/works`. |
 | Scholars search returns results but shows `0 profiles` | Check the `ranked` field filter in `provider.tsx` and that `/api/openalex` returns the selected field in `matchedTags`; broad disciplines are mapped in `lib/research-fields.ts`. |

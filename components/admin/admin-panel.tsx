@@ -2,9 +2,10 @@
 
 import {useEffect,useMemo,useState,type FormEvent} from "react";
 import Link from "next/link";
-import {Activity,ArrowLeft,BookOpen,BriefcaseBusiness,Check,ChevronRight,Download,FileText,Globe,GraduationCap,LoaderCircle,Plus,RefreshCw,Search,Shield,ShieldCheck,Trash2,Users,X} from "lucide-react";
+import {ArrowLeft,BookOpen,BriefcaseBusiness,Check,ChevronRight,Download,FileText,Globe,GraduationCap,LoaderCircle,Plus,RefreshCw,Search,Shield,ShieldCheck,Trash2,Users,X} from "lucide-react";
 import type {Opportunity,Professor,Profile,Store} from "@/lib/data";
 import SelectField from "../select-field";
+import {adminSections} from "./sections";
 import {degreeOptions,gpaScaleOptions} from "../scholarmatch/ui";
 
 type UserSummary={
@@ -19,14 +20,6 @@ type Section="overview"|"users"|"cvs"|"professors"|"website"|"exports";
 
 const emptyOpportunity:OpportunityDraft={id:"",title:"",organization:"",country:"",type:"PhD",area:"",gpaMin:null,ieltsMin:null,skills:"",funded:false,description:""};
 const emptyProfessor:ProfessorDraft={id:"",name:"",institution:"",country:"",topics:"",paper:"",url:"",source:"curated",accepting:"Unknown"};
-const adminSections=[
-  {id:"overview" as const,label:"Overview",icon:Activity,href:"/admin"},
-  {id:"users" as const,label:"Users",icon:Users,href:"/admin/users"},
-  {id:"cvs" as const,label:"CVs",icon:FileText,href:"/admin/cvs"},
-  {id:"professors" as const,label:"Professors",icon:GraduationCap,href:"/admin/professors"},
-  {id:"website" as const,label:"Website",icon:Globe,href:"/admin/website"},
-  {id:"exports" as const,label:"Exports",icon:Download,href:"/admin/exports"},
-];
 
 function emptyProfile(name:string,email:string):Profile{
   return {name,email,university:"",graduationYear:"",degree:"Master's",field:"",gpa:0,gpaScale:4,ielts:0,skills:"",interests:"",projects:"",targetCountries:"",fundingRequired:false,statement:""};
@@ -184,6 +177,8 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
     {path:"/professors/[id]",name:"Researcher details",access:"Signed-in users"},
     {path:"/outreach",name:"Outreach drafts",access:"Signed-in users"},
     {path:"/applications",name:"Application tracker",access:"Signed-in users"},
+    {path:"/pricing",name:"Public pricing",access:"Public"},
+    {path:"/subscription",name:"Plan and usage",access:"Signed-in users"},
     {path:"/settings",name:"Account settings",access:"Signed-in users"},
     {path:"/api/auth/signin",name:"Sign-in API",access:"Public"},
     {path:"/api/auth/signup",name:"Sign-up API",access:"Public"},
@@ -199,8 +194,11 @@ export default function AdminPanel({currentUserId,section="overview"}:{currentUs
     {path:"/admin/users",name:"User management",access:"Administrators"},
     {path:"/admin/cvs",name:"Saved CV profiles",access:"Administrators"},
     {path:"/admin/professors",name:"Professor management",access:"Administrators"},
+    {path:"/admin/plans",name:"Subscription plans",access:"Administrators"},
     {path:"/admin/website",name:"Website and catalog",access:"Administrators"},
     {path:"/admin/exports",name:"CSV exports",access:"Administrators"},
+    {path:"/api/subscription",name:"Plan and usage API",access:"Signed-in users"},
+    {path:"/api/admin/subscriptions",name:"Subscription plans API",access:"Administrators"},
     {path:"/api/admin",name:"Admin users API",access:"Administrators"},
     {path:"/api/admin/cvs",name:"Saved CV profiles API",access:"Administrators"},
     {path:"/api/admin/catalog",name:"Website catalog API",access:"Administrators"},

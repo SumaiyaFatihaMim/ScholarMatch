@@ -91,6 +91,13 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Simplified mobile navigation: removed duplicate left sidebar, added topbar **ScholarMatch** home logo & 1-tap Logout icon, avatar **My Profile / Settings** menu, **Opportunities** under **Home**, and 5-tab bottom nav (`Home`, `Opportunities`, `Scholars`, `Outreach`, `Tracker`) with top-right count badges
 - [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
+## Module F: Subscription Plans
+- [x] Free, Plus, and Pro plans that an admin can edit
+- [x] Upgrade requests with admin approval, renewal, and automatic fallback to Free at the end date
+- [x] Plan limits enforced on the server
+- [ ] Run the subscriptions migration on the live database
+- [ ] Online payment gateway (upgrades are approved by hand for now)
+
 ## Module E: Admin & Operations
 - [x] User directory, role toggles, and workspace inspection (`/admin/users`)
 - [x] CV profile directory (`/admin/cvs`)

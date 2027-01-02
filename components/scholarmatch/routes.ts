@@ -6,6 +6,7 @@ export const VIEW_PATHS:Record<View,string>={
  recommendations:"/professors",
  outreach:"/outreach",
  tracker:"/applications",
+ subscription:"/subscription",
  settings:"/settings",
 };
 export function pathToView(pathname:string):View{
@@ -14,6 +15,7 @@ export function pathToView(pathname:string):View{
  if(pathname.startsWith("/professors"))return "recommendations";
  if(pathname==="/outreach")return "outreach";
  if(pathname==="/applications")return "tracker";
+ if(pathname==="/subscription")return "subscription";
  if(pathname==="/settings")return "settings";
  return "overview";
 }

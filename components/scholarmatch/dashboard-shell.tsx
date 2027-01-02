@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {
-  Bell,BellOff,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Compass,Download,FileText,
+  Bell,BellOff,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Compass,Crown,Download,FileText,
   Globe,GraduationCap,LayoutDashboard,LogOut,Mail,RefreshCw,
   Settings2,Shield,ShieldCheck,User,Users,X,
 } from "lucide-react";
@@ -37,6 +37,7 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
     {href:"/admin/users",label:"Users",icon:Users},
     {href:"/admin/cvs",label:"CVs",icon:FileText},
     {href:"/admin/professors",label:"Professors",icon:GraduationCap},
+    {href:"/admin/plans",label:"Plans",icon:Crown},
     {href:"/admin/website",label:"Website",icon:Globe},
     {href:"/admin/exports",label:"Exports",icon:Download},
   ];
@@ -293,6 +294,9 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
                   </div>
                   <Link href="/profile" role="menuitem" className="profile-menu-item" onClick={()=>setProfileMenuOpen(false)}>
                     <User size={15}/> My Profile
+                  </Link>
+                  <Link href="/subscription" role="menuitem" className="profile-menu-item" onClick={()=>setProfileMenuOpen(false)}>
+                    <Crown size={15}/> Plans
                   </Link>
                   <Link href="/settings" role="menuitem" className="profile-menu-item" onClick={()=>setProfileMenuOpen(false)}>
                     <Settings2 size={15}/> Settings

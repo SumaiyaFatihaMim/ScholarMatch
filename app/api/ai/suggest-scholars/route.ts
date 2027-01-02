@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { extractJsonObject, GEMINI_EMAIL_MODELS, generateWithGeminiFallback } from "@/lib/ai";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { spendQuota } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -163,6 +164,9 @@ Active Search Filters:
 Candidates (${candidates.length}):
 ${candidateBlock}`;
 
+  const quota = await spendQuota(user, "ai_credits");
+  if (quota.denied) return quota.denied;
+
   try {
     const result = await generateWithGeminiFallback(prompt, {
       models: GEMINI_EMAIL_MODELS,
@@ -213,6 +217,7 @@ ${candidateBlock}`;
       modelUsed: result.modelUsed,
     });
   } catch (error) {
+    await quota.refund();
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not generate scholar suggestions." },
       { status: 502 },

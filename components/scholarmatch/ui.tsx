@@ -1,6 +1,6 @@
 "use client";
 import type React from "react";
-import {LayoutDashboard,User,Compass,GraduationCap,Mail,ClipboardCheck,Settings2} from "lucide-react";
+import {LayoutDashboard,User,Compass,GraduationCap,Mail,ClipboardCheck,Crown,Settings2} from "lucide-react";
 import type {View,Stage} from "@/lib/data";
 export type Nav = {id:View;label:string;icon:typeof LayoutDashboard;group?:string};
 export const nav:Nav[]=[
@@ -10,6 +10,7 @@ export const nav:Nav[]=[
   {id:"outreach",label:"Outreach",icon:Mail},
   {id:"tracker",label:"Tracker",icon:ClipboardCheck},
   {id:"profile",label:"My Profile",icon:User},
+  {id:"subscription",label:"Plans",icon:Crown},
   {id:"settings",label:"Settings",icon:Settings2},
 ];
 export const stages:Stage[]=["Interested","Preparing","Applied","Interview","Result"];

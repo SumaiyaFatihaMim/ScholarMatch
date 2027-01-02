@@ -85,6 +85,15 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Removed duplicate Discover Professor button on Home dashboard, renamed topbar CTA to **Explore**, fixed swapped icons (`User` for Profile, `GraduationCap` for Explore), removed AI footprints (orange star, em-dashes, unnecessary Sparkles), and refreshed dashboard with real synced database metrics
 - [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
+## Module 6: Subscription Plans
+- [x] Three plans (Free, Plus, Pro) with shared rules and validation (`lib/plans.ts`, `tests/plans.test.ts`)
+- [x] Admin plan editor with live preview, request approval, and per-student plan changes (`/admin/plans`, `components/admin/plan-manager.tsx`)
+- [x] Student plan page with usage meters, upgrade requests, renewal, and switch to Free (`/subscription`)
+- [x] Public pricing page (`/pricing`) linked from the header, mobile drawer, and footer
+- [x] Server-side limits for AI credits, Scholar match runs, and daily emails, with failed runs refunded (`lib/subscriptions.ts`)
+- [x] Subscription and usage tables (`database/subscriptions-migration.sql`)
+- [ ] Run `database/subscriptions-migration.sql` on the live database
+
 ## Module 5: Admin Center & Documentation
 - [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/professors`, `/admin/website`, `/admin/exports`)
 - [x] User management, role promotion/demotion with last-admin protection, and catalog editor (`app/api/admin/*`)

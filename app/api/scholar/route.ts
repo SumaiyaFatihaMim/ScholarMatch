@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { parseCountryList } from "@/lib/countries";
 import type { EmailSource, Professor } from "@/lib/data";
+import { spendQuota } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
@@ -111,16 +112,15 @@ function formatScholarResponse(payload: PipelinePayload) {
   });
 }
 
-async function runRemotePipeline(
-  remoteUrl: string,
-  params: {
-    scholarUrl: string;
-    mode: "profile" | "match";
-    sortMode: "highest" | "peer";
-    limit: number;
-    country: string;
-  },
-) {
+type PipelineParams = {
+  scholarUrl: string;
+  mode: "profile" | "match";
+  sortMode: "highest" | "peer";
+  limit: number;
+  country: string;
+};
+
+async function runRemotePipeline(remoteUrl: string, params: PipelineParams) {
   const internalSecret = process.env.INTERNAL_API_SECRET?.trim() || "";
   if (!internalSecret && process.env.VERCEL === "1") {
     return NextResponse.json(
@@ -224,11 +224,20 @@ export async function POST(request: Request) {
   const limit = Math.max(1, Math.min(15, limitRaw));
   const country = countryCodes.join(",");
 
+  const params: PipelineParams = { scholarUrl, mode, sortMode, limit, country };
   const remoteUrl = resolveRemotePipelineUrl();
-  if (remoteUrl) {
-    return runRemotePipeline(remoteUrl, { scholarUrl, mode, sortMode, limit, country });
-  }
+  const run = () => (remoteUrl ? runRemotePipeline(remoteUrl, params) : runLocalPipeline(params));
 
+  // Importing your own profile is free; only match runs use the plan allowance.
+  if (mode === "profile") return run();
+  const quota = await spendQuota(user, "scholar_runs");
+  if (quota.denied) return quota.denied;
+  const response = await run();
+  if (!response.ok) await quota.refund();
+  return response;
+}
+
+async function runLocalPipeline({ scholarUrl, mode, sortMode, limit, country }: PipelineParams) {
   const pythonBin = resolvePythonBin();
   const scriptPath = path.join(process.cwd(), "python", "scholar_pipeline.py");
   const args = [

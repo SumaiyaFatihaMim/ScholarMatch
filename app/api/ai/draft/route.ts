@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { extractJsonObject, GEMINI_EMAIL_MODELS, generateWithGeminiFallback } from "@/lib/ai";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { spendQuota } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -96,6 +97,9 @@ Professor & University Profile:
 - Research Topics: ${profTopics || "not provided"}
 - Representative / Recent Paper: ${profPaper || "not provided"}`;
 
+  const quota = await spendQuota(user, "ai_credits");
+  if (quota.denied) return quota.denied;
+
   try {
     const result = await generateWithGeminiFallback(prompt, {
       models: GEMINI_EMAIL_MODELS,
@@ -121,6 +125,7 @@ Professor & University Profile:
       modelUsed: result.modelUsed,
     });
   } catch (error) {
+    await quota.refund();
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not generate email draft." },
       { status: 502 },

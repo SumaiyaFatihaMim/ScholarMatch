@@ -18,6 +18,7 @@ export default function SettingsScreen(){
   const [consentAccepted,setConsentAccepted]=useState(false);
   const [retentionDays,setRetentionDays]=useState(365);
   const [dailySendCap,setDailySendCap]=useState(10);
+  const [maxDailySends,setMaxDailySends]=useState(20);
   const [savingPrefs,setSavingPrefs]=useState(false);
 
   const [dncItems,setDncItems]=useState<DncItem[]>([]);
@@ -43,6 +44,7 @@ export default function SettingsScreen(){
           setConsentAccepted(Boolean(d.consentAccepted));
           setRetentionDays(Number(d.retentionDays||365));
           setDailySendCap(Number(d.dailySendCap||10));
+          setMaxDailySends(Number(d.maxDailySends||20));
         }
       })
       .catch(()=>{});
@@ -198,8 +200,8 @@ export default function SettingsScreen(){
               onChange={setRetentionDays}
             />
             <label className="field">
-              <span>Daily outreach send cap (max 20)</span>
-              <input className="form-control" type="number" min={1} max={20} value={dailySendCap} onChange={e=>setDailySendCap(Number(e.target.value))}/>
+              <span>Daily outreach send cap (your plan allows {maxDailySends})</span>
+              <input className="form-control" type="number" min={1} max={maxDailySends} value={dailySendCap} onChange={e=>setDailySendCap(Number(e.target.value))}/>
             </label>
           </div>
           <div className="inline-actions" style={{marginTop:4}}>

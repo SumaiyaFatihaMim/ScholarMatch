@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import type {QueryResultRow} from "pg";
 import {getAuthenticatedUser} from "@/lib/auth";
 import {getPool} from "@/lib/db";
+import {getDailySendLimit} from "@/lib/subscriptions";
 
 export const runtime="nodejs";
 
@@ -18,16 +19,20 @@ export async function GET(){
   if(!user)return NextResponse.json({error:"Please sign in again."},{status:401});
 
   try{
-    const {rows}=await getPool().query<PrefRow>(
-      "SELECT consent_accepted_at,retention_days,daily_send_cap FROM public.user_preferences WHERE user_id=$1 LIMIT 1",
-      [user.id],
-    );
+    const [{rows},maxDailySends]=await Promise.all([
+      getPool().query<PrefRow>(
+        "SELECT consent_accepted_at,retention_days,daily_send_cap FROM public.user_preferences WHERE user_id=$1 LIMIT 1",
+        [user.id],
+      ),
+      getDailySendLimit(user.id),
+    ]);
     const row=rows[0];
     return NextResponse.json({
       consentAccepted:Boolean(row?.consent_accepted_at),
       consentAcceptedAt:row?.consent_accepted_at?new Date(row.consent_accepted_at).toISOString():null,
       retentionDays:row?.retention_days??365,
-      dailySendCap:row?.daily_send_cap??10,
+      dailySendCap:Math.min(maxDailySends,row?.daily_send_cap??10),
+      maxDailySends,
     });
   }catch(error){
     console.error("Failed to load user preferences:",error);
@@ -54,9 +59,9 @@ export async function PUT(request:Request){
   const retentionRaw=typeof body.retentionDays==="number"?Math.round(body.retentionDays):365;
   const retentionDays=ALLOWED_RETENTION.includes(retentionRaw)?retentionRaw:365;
   const capRaw=typeof body.dailySendCap==="number"?Math.round(body.dailySendCap):10;
-  const dailySendCap=Math.max(1,Math.min(20,capRaw));
 
   try{
+    const dailySendCap=Math.max(1,Math.min(await getDailySendLimit(user.id),capRaw));
     await getPool().query(
       `INSERT INTO public.user_preferences (user_id,consent_accepted_at,retention_days,daily_send_cap)
        VALUES ($1,$2,$3,$4)

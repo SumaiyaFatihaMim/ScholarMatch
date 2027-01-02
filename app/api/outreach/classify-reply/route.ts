@@ -3,6 +3,7 @@ import { extractJsonObject, GEMINI_EMAIL_MODELS, generateWithGeminiFallback } fr
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { spendQuota } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -42,6 +43,9 @@ Return valid JSON ONLY: {"label": "...", "summary": "...", "nextAction": "...", 
 
 Reply text:
 ${replyText}`;
+
+  const quota = await spendQuota(user, "ai_credits");
+  if (quota.denied) return quota.denied;
 
   try {
     const result = await generateWithGeminiFallback(prompt, {
@@ -107,6 +111,7 @@ ${replyText}`;
       notified,
     });
   } catch (error) {
+    await quota.refund();
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not classify reply." },
       { status: 502 },

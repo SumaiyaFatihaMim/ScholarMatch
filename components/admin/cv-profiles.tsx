@@ -2,8 +2,9 @@
 
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {Activity,ChevronRight,Download,FileText,Globe,GraduationCap,LoaderCircle,Search,ShieldCheck,Users} from "lucide-react";
+import {ChevronRight,Download,FileText,LoaderCircle,Search,ShieldCheck} from "lucide-react";
 import type {Profile} from "@/lib/data";
+import {adminSections} from "./sections";
 
 type CvRecord={
   id:string;
@@ -91,14 +92,7 @@ export default function CvProfiles(){
     </header>
 
     <nav className="admin-mobile-nav" aria-label="Admin navigation">
-      {[
-        {href:"/admin",label:"Overview",icon:Activity},
-        {href:"/admin/users",label:"Users",icon:Users},
-        {href:"/admin/cvs",label:"CVs",icon:FileText},
-        {href:"/admin/professors",label:"Professors",icon:GraduationCap},
-        {href:"/admin/website",label:"Website",icon:Globe},
-        {href:"/admin/exports",label:"Exports",icon:Download},
-      ].map(item=>{const Icon=item.icon;return <Link key={item.href} href={item.href} className={item.href==="/admin/cvs"?"active":""} aria-current={item.href==="/admin/cvs"?"page":undefined}><Icon size={20}/><span>{item.label}</span></Link>;})}
+      {adminSections.map(item=>{const Icon=item.icon;return <Link key={item.href} href={item.href} className={item.href==="/admin/cvs"?"active":""} aria-current={item.href==="/admin/cvs"?"page":undefined}><Icon size={20}/><span>{item.label}</span></Link>;})}
     </nav>
 
     <div className="admin-safety"><ShieldCheck size={18}/><span>Administrators can view profile details users saved manually or after optional extraction. Uploaded CV files are not retained by this app.</span></div>

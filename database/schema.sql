@@ -103,6 +103,30 @@ CREATE TABLE IF NOT EXISTS user_do_not_contact (
 CREATE UNIQUE INDEX IF NOT EXISTS user_dnc_user_email_unique
   ON user_do_not_contact (user_id, LOWER(email));
 
+CREATE TABLE IF NOT EXISTS user_subscriptions (
+  user_id BIGINT NOT NULL PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  plan_id VARCHAR(20) NOT NULL DEFAULT 'free' CHECK (plan_id IN ('free', 'plus', 'pro')),
+  billing_cycle VARCHAR(10) CHECK (billing_cycle IN ('monthly', 'yearly')),
+  current_period_end TIMESTAMPTZ,
+  requested_plan_id VARCHAR(20) CHECK (requested_plan_id IN ('plus', 'pro')),
+  requested_cycle VARCHAR(10) CHECK (requested_cycle IN ('monthly', 'yearly')),
+  requested_note VARCHAR(200),
+  requested_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS user_subscriptions_requested_idx
+  ON user_subscriptions (requested_at)
+  WHERE requested_plan_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS user_usage (
+  user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  metric VARCHAR(20) NOT NULL,
+  period_start DATE NOT NULL,
+  used INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, metric, period_start)
+);
+
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_catalog ENABLE ROW LEVEL SECURITY;
@@ -112,3 +136,5 @@ ALTER TABLE outreach_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_do_not_contact ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_usage ENABLE ROW LEVEL SECURITY;

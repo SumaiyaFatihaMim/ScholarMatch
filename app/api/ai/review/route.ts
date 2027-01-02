@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { extractJsonObject, GEMINI_EMAIL_MODELS, generateWithGeminiFallback } from "@/lib/ai";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { spendQuota } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -41,6 +42,9 @@ export async function POST(request: Request) {
       ? `Rewrite and tighten the student's project/experience bullets below for a graduate research application in "${targetField || "their target field"}". Do NOT invent metrics or experience. Return JSON ONLY: {"summary": "...", "strengths": ["..."], "suggestions": ["..."], "rewrittenBullets": ["..."]}.\n\nText:\n${text}`
       : `Review the student's Statement of Purpose (SOP) draft below for a graduate research application in "${targetField || "their target field"}". Check clarity, research motivation, specificity, and structure. Never fabricate credentials. Return JSON ONLY: {"summary": "...", "strengths": ["..."], "suggestions": ["..."]}.\n\nDraft:\n${text}`;
 
+  const quota = await spendQuota(user, "ai_credits");
+  if (quota.denied) return quota.denied;
+
   try {
     const result = await generateWithGeminiFallback(prompt, {
       models: GEMINI_EMAIL_MODELS,
@@ -64,6 +68,7 @@ export async function POST(request: Request) {
       modelUsed: result.modelUsed,
     });
   } catch (error) {
+    await quota.refund();
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not complete AI review." },
       { status: 502 },

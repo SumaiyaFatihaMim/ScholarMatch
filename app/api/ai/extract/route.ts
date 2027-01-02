@@ -5,6 +5,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { CV_EXTRACTION_INSTRUCTIONS, cleanExtractedProfile } from "@/lib/cv-extraction";
 import { isCvStorageConfigured, readStoredCv } from "@/lib/cv-storage";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { spendQuota } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Supported types: PDF, DOCX, TXT or MD." }, { status: 415 });
   }
 
+  const quota = await spendQuota(user, "ai_credits");
+  if (quota.denied) return quota.denied;
+
   try {
     let aiRes;
     if (lower.endsWith(".pdf")) {
@@ -84,6 +88,7 @@ export async function POST(request: NextRequest) {
       note: `Extracted via ${aiRes.modelUsed}. Review every field before relying on it. Extraction does not store the file.`,
     });
   } catch (e) {
+    await quota.refund();
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Could not extract profile." },
       { status: 502 },

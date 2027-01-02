@@ -12,7 +12,7 @@ export function PublicHeader({
   active,
 }: {
   user?: PublicUserSummary;
-  active?: "home" | "opportunities" | "privacy" | "terms";
+  active?: "home" | "opportunities" | "pricing" | "privacy" | "terms";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const dashboardHref = user?.isAdmin ? "/admin" : "/dashboard";
@@ -36,6 +36,9 @@ export function PublicHeader({
             className={`site-nav-link ${active === "opportunities" ? "is-active" : ""}`}
           >
             Opportunities
+          </Link>
+          <Link href="/pricing" className={`site-nav-link ${active === "pricing" ? "is-active" : ""}`}>
+            Pricing
           </Link>
           {user ? (
             <Link href={dashboardHref} className="btn btn-primary btn-small">
@@ -84,6 +87,13 @@ export function PublicHeader({
             onClick={() => setMenuOpen(false)}
           >
             Opportunities
+          </Link>
+          <Link
+            href="/pricing"
+            className={`site-drawer-link ${active === "pricing" ? "is-active" : ""}`}
+            onClick={() => setMenuOpen(false)}
+          >
+            Pricing
           </Link>
           <Link
             href="/privacy"
@@ -140,6 +150,7 @@ export function PublicFooter({ user }: { user?: PublicUserSummary }) {
         </div>
         <nav className="site-footer-links" aria-label="Footer links">
           <Link href="/opportunities">Opportunities</Link>
+          <Link href="/pricing">Pricing</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href={user ? (user.isAdmin ? "/admin" : "/dashboard") : "/sign-in"}>
