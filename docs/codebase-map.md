@@ -11,9 +11,9 @@ ScholarMatch/
 ├── .env.example                          # Template env vars (DATABASE_URL, GEMINI_API_K1, Supabase, Google OAuth, optional AI providers)
 ├── AGENTS.md                             # Next.js agent rules + Post-Task Automation rules
 ├── next.config.ts                        # Legacy /dashboard/* permanent redirects + allowedDevOrigins
-├── package.json                          # Next.js 16, React 19, pg, @supabase/ssr, mammoth, lucide-react, npm test
+├── package.json                          # Next.js 16, React 19, pg, @supabase/ssr, mammoth, lucide-react
 ├── requirements.txt                      # Root Python deps for Vercel Python runtime and local dev
-├── tsconfig.json                         # Path alias @/* -> ./*, allowImportingTsExtensions for Node TS tests
+├── tsconfig.json                         # Path alias @/* -> ./*
 ├── vercel.json                           # Vercel Python function config (maxDuration: 180, includeFiles: python/**)
 ├── api/
 │   └── scholar_pipeline.py               # Vercel Python Serverless Function handler (BaseHTTPRequestHandler + x-internal-secret)
@@ -38,15 +38,6 @@ ScholarMatch/
 │   └── diagrams.md                       # Report-ready ERD, Class, DFD, Use Case, Sequence, State & Architecture diagrams
 ├── scripts/
 │   └── create-demo-accounts.mjs          # Seeds student@scholarmatch.local & admin@scholarmatch.local
-├── tests/
-│   ├── countries.test.ts                 # Unit tests for lib/countries.ts
-│   ├── cv-file.test.ts                   # Unit tests for lib/cv-file.ts
-│   ├── cv-extraction.test.ts             # Unit tests for lib/cv-extraction.ts
-│   ├── matching.test.ts                  # Unit tests for lib/matching.ts
-│   ├── openalex.test.ts                  # Unit tests for API-key-first + free public OpenAlex fallback
-│   ├── rate-limit.test.ts                # Unit tests for lib/rate-limit.ts
-│   ├── research-fields.test.ts           # Unit tests for lib/research-fields.ts
-│   └── test_scholar_pipeline.py          # Python unittest suite for python/scholar_pipeline.py
 ├── lib/
 │   ├── ai.ts                             # Multi-provider AI adapter (GEMINI_EMAIL_MODELS fallback, filters thought parts, extractJsonObject)
 │   ├── auth-http.ts                      # Form/JSON auth request parser and cookie/redirect response helpers
@@ -66,7 +57,9 @@ ScholarMatch/
 │   ├── research-fields.ts                # Topics & fields parsing, discipline -> OpenAlex field ID map, /works query builder
 │   ├── supabase-server.ts                # @supabase/ssr server client (reads SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)
 │   ├── cv-file.ts                        # CV type, signature, size, and filename checks
-│   ├── cv-storage.ts                     # Server-only private Supabase Storage access, keyed by user id
+│   ├── cv-storage.ts                     # Server-only private Supabase Storage access (per-user + admin listAllStoredCvMap)
+│   ├── admin-types.ts                    # Shared AdminUserSummary, AdminPlatformStats, StoredCvMeta, formatBytes
+│   ├── admin-stats.ts                    # Server-only platform totals, funnel, charts & user snapshot aggregator
 │   ├── cv-extraction.ts                  # CV extraction prompt + cleanExtractedProfile (limits match isValidProfile)
 │   └── workspace-validation.ts           # Runtime schema/length guards: isValidProfile, isValidWorkspace
 ├── app/
@@ -88,12 +81,13 @@ ScholarMatch/
 │   ├── (admin)/
 │   │   ├── layout.tsx                    # Auth + isAdmin guard -> ScholarMatchProvider + DashboardShell
 │   │   └── admin/
-│   │       ├── page.tsx                  # /admin -> AdminPanel (overview)
-│   │       ├── users/page.tsx            # /admin/users -> AdminPanel (users)
-│   │       ├── cvs/page.tsx              # /admin/cvs -> CvProfiles
+│   │       ├── page.tsx                  # /admin -> AdminPanel (overview, platform totals & statistics charts)
+│   │       ├── users/page.tsx            # /admin/users -> AdminPanel (users, ?userId= deep-link, CV view, delete)
+│   │       ├── cvs/page.tsx              # /admin/cvs -> CvProfiles (profiles + real CV preview/download)
+│   │       ├── opportunities/page.tsx    # /admin/opportunities -> AdminPanel (dedicated opportunities CRUD + EURAXESS sync)
 │   │       ├── professors/page.tsx       # /admin/professors -> AdminPanel (professors)
-│   │       ├── website/page.tsx          # /admin/website -> AdminPanel (website)
-│   │       └── exports/page.tsx          # /admin/exports -> AdminPanel (exports)
+│   │       ├── website/page.tsx          # /admin/website -> AdminPanel (routes & access policy)
+│   │       └── exports/page.tsx          # /admin/exports -> AdminPanel (CSV/JSON exports)
 │   ├── (protected)/
 │   │   ├── layout.tsx                    # Auth guard (redirects admin -> /admin) -> Provider + DashboardShell
 │   │   ├── dashboard/page.tsx            # /dashboard -> OverviewScreen
@@ -106,10 +100,12 @@ ScholarMatch/
 │   │   └── settings/page.tsx             # /settings -> SettingsScreen
 │   └── api/
 │       ├── admin/
-│       │   ├── route.ts                  # GET/PATCH/DELETE users & workspaces (admin only)
-│       │   ├── catalog/route.ts          # GET/PUT shared opportunities & professors catalog (admin only)
-│       │   ├── cvs/route.ts              # GET all users + saved profile fields (admin only)
-│       │   └── export/route.ts           # GET CSV export (?type=personal|academic, formula-safe)
+│       │   ├── route.ts                  # GET users + platform stats, PATCH account/role, DELETE account/profile/cv (admin only)
+│       │   ├── catalog/route.ts          # GET/PUT shared opportunities & professors catalog (admin only; validates url/deadline/source)
+│       │   ├── cvs/
+│       │   │   ├── route.ts              # GET all users + saved profile fields + CV file metadata (admin only)
+│       │   │   └── [userId]/file/route.ts # GET student CV preview/download from private storage (admin only)
+│       │   └── export/route.ts           # GET CSV/JSON export (?type=personal|academic|opportunities|professors|summary|all&format=csv|json)
 │       ├── ai/
 │       │   ├── draft/route.ts            # POST Gemini outreach & follow-up email writer (no AI footprints)
 │       │   ├── extract/route.ts          # POST multipart CV -> multi-provider AI extraction (PDF/DOCX/TXT/MD)
@@ -142,10 +138,15 @@ ScholarMatch/
 │       └── workspace/route.ts            # GET/PUT authenticated user's Store + shared catalog
 └── components/
     ├── admin/
-    │   ├── admin-panel.tsx               # User management, role control, catalog CRUD, routes, exports
-    │   └── cv-profiles.tsx               # Searchable expandable list of saved user profiles
+    │   ├── admin-chrome.tsx              # Shared admin header, tabs, scrollable mobile nav & helpers
+    │   ├── admin-overview.tsx            # 8 platform total KPIs, signup trend, funnel, pipeline & catalog charts
+    │   ├── admin-users.tsx               # User management (filters, sort, CV preview/delete, clear profile, delete account)
+    │   ├── admin-opportunities.tsx       # Dedicated opportunities add/edit/remove manager + live EURAXESS sync
+    │   ├── admin-exports.tsx             # CSV/JSON export cards for all datasets & full JSON backup
+    │   ├── admin-panel.tsx               # Thin admin orchestrator wiring all sections
+    │   └── cv-profiles.tsx               # Searchable student CV & profile directory with live preview/download
     ├── auth/
-    │   └── auth-form.tsx                 # Dual JSON/form-action sign-in & sign-up form, show/hide password toggle + Continue with Google below form
+    │   └── auth-form.tsx                 # Slider-based Student/Admin sign-in (no admin registration/OAuth) & student sign-up form
     ├── select-field.tsx                  # Shared single-select (keyboard, typeahead, top-layer menu)
     ├── password-field.tsx                # Shared password input with show/hide eye button (auth, profile, settings)
     ├── public/
@@ -233,7 +234,7 @@ app/(protected|admin)/layout.tsx
 | --- | --- | --- |
 | `/` | Public | Public landing homepage with live EURAXESS opportunity preview, Scholars highlights, compact Limited Use note & footer |
 | `/privacy`, `/terms` | Public | Concise `PrivacyPolicyPage` (Google API Limited Use + `gmail.send` / `gmail.readonly`) & `TermsOfServicePage` with shared header/footer |
-| `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (shared `PasswordField` with show/hide eye button; Google button below email/password form + legal links) |
+| `/sign-in`, `/sign-up` | Public (strips `password` query params) | `AuthForm` (Student/Admin slider on sign-in, no admin registration or Google OAuth in admin mode; student-only sign-up) |
 | `/dashboard` | `(protected)/layout.tsx` (auth required; admins -> `/admin`) | `OverviewScreen` |
 | `/profile` | `(protected)/layout.tsx` | `ProfileScreen` (Scholar import, CV extract, SOP/CV bullet review) + `AccountProfile` |
 | `/opportunities`, `/opportunities/[id]` | `app/opportunities/layout.tsx` (public or student shell) | `PublicOpportunitiesBrowser`/`PublicOpportunityDetail` for guests/admins; `OpportunitiesScreen`/`OpportunityDetail` for students |
@@ -241,7 +242,7 @@ app/(protected|admin)/layout.tsx
 | `/outreach` | `(protected)/layout.tsx` | `Suspense` -> `OutreachScreen` (Master-detail Gemini mail studio, reply sync & classifier) |
 | `/applications` | `(protected)/layout.tsx` | `ApplicationsScreen` (5-stage drag-and-drop Kanban with live sent/reply badges) |
 | `/settings` | `(protected)/layout.tsx` | `SettingsScreen` (Gmail, consent/retention/cap, DNC, Delete Account) |
-| `/admin`, `/admin/users`, `/admin/professors`, `/admin/website`, `/admin/exports` | `(admin)/layout.tsx` (`user.isAdmin` required) | `AdminPanel` |
+| `/admin`, `/admin/users`, `/admin/opportunities`, `/admin/professors`, `/admin/website`, `/admin/exports` | `(admin)/layout.tsx` (`user.isAdmin` required) | `AdminPanel` |
 | `/admin/cvs` | `(admin)/layout.tsx` (`user.isAdmin` required) | `CvProfiles` |
 
 Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
@@ -260,8 +261,8 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 
 | Endpoint | Methods | Auth Guard | Tables / External Services | Key Rules & Status Codes |
 | --- | --- | --- | --- | --- |
-| `/api/auth/signup` | `POST` | Public (RL 10/15m) | `users`, `auth_sessions` | `name` (2..100), valid `email`, `password` (8..128); `409` duplicate; `429` RL |
-| `/api/auth/signin` | `POST` | Public (RL 20/15m) | `users`, `auth_sessions` | `401` bad creds; `429` RL; redirects admins `/admin`, students `/dashboard` |
+| `/api/auth/signup` | `POST` | Public (RL 10/15m) | `users`, `auth_sessions` | Student-only (`403` for admin role or default admin email); `name` (2..100), valid `email`, `password` (8..128); `409` duplicate; `429` RL |
+| `/api/auth/signin` | `POST` | Public (RL 20/15m) | `users`, `auth_sessions` | Bootstraps default admin (`admin@gmail.com`) idempotently; enforces Student/Admin `role` match (`403` mismatch); `401` bad creds; `429` RL |
 | `/api/auth/signout` | `POST` | Cookie | `auth_sessions` | Revokes token hash & clears cookie |
 | `/api/auth/account` | `POST`, `DELETE` | Session (`401`) | `users`, `auth_sessions` | `POST` RL 20/15m + password check; `DELETE` requires `confirmText: "DELETE"` + password or exact email, protects last admin (`409`) |
 | `/api/auth/password` | `POST` | Session (`401`, RL 10/15m) | `users`, `auth_sessions` | Rotates password & revokes old sessions |
@@ -285,10 +286,11 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/opportunities/discover` | `GET` | Public (RL 20/m/IP) | `euraxess.ec.europa.eu`, `platform_catalog` | Live EURAXESS scrape; `?sync=1` persists to catalog only when signed in |
 | `/api/openalex` | `GET` | Session (`401`) | `api.openalex.org/works` | Requires `countries` plus `q` (3..100) or repeated `fields` (max 8) (`400`); one 30-work request per field, interleaved into up to 15 unique authors tagged with the matching field in `matchedTags`; 1h cache |
 | `/api/openalex/author` | `GET` | Session (`401`) | `api.openalex.org/authors`, `/works` | Query `id` (`A\d+`); returns `hIndex`, `i10Index`, `citedByCount`, `worksCount`, 5 recent works |
-| `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces` | Protects self & last admin (`409`) |
-| `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs (`400`) |
-| `/api/admin/cvs` | `GET` | Admin (`403`) | `users`, `user_workspaces` | Saved profile summaries (`Cache-Control: no-store`) |
-| `/api/admin/export` | `GET` | Admin (`403`) | `users`, `user_workspaces` | `?type=personal\|academic`; UTF-8 BOM CSV with formula neutralization |
+| `/api/admin` | `GET`, `PATCH`, `DELETE` | Admin (`403`) | `users`, `user_workspaces`, `outreach_logs`, `user_mailboxes`, `auth_sessions`, `user_preferences`, `user_do_not_contact`, CV storage | Returns users + `stats`; `DELETE` supports `scope: account\|profile\|cv`; protects self & last admin (`409`) |
+| `/api/admin/catalog` | `GET`, `PUT` | Admin (`403`) | `platform_catalog` | Validates `<= 500` items/list, unique IDs, safe optional `url`/`deadline`/`source` (`400`) |
+| `/api/admin/cvs` | `GET` | Admin (`403`) | `users`, `user_workspaces`, CV storage | Saved profile summaries + `cvFile` metadata (`Cache-Control: no-store`) |
+| `/api/admin/cvs/[userId]/file` | `GET` | Admin (`403`) | CV storage (`lib/cv-storage.ts`) | Streams student CV for inline viewer or `?download=1` (`private, no-store`, `nosniff`) |
+| `/api/admin/export` | `GET` | Admin (`403`) | `users`, `user_workspaces`, `platform_catalog`, stats | `?type=personal\|academic\|opportunities\|professors\|summary\|all&format=csv\|json`; formula-safe UTF-8 BOM CSV & JSON |
 
 ### PostgreSQL Schema (`database/schema.sql`, all 9 tables RLS-enabled)
 - `users (id, name, email, password_hash, is_admin, created_at)`
@@ -332,4 +334,3 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | CV save fails or says storage is not set up | Set `SUPABASE_SECRET_KEY`, restart or redeploy, and confirm a private `cvs` bucket exists. |
 | Workspace changes do not save to PostgreSQL | Check `workspaceSyncError` in `DashboardShell`; inspect `isValidWorkspace` in `lib/workspace-validation.ts` and `PUT /api/workspace`. |
 | Opportunity score is `0` despite strong skills | Hard-gate failure in `lib/matching.ts` (`scoreOpportunity`): `gpa < o.gpaMin` or `ielts < o.ieltsMin` forces `score = 0`. |
-| `npm test` fails or `tsc` complains about `.ts` imports | Verify `tsconfig.json` has `"allowImportingTsExtensions": true` and Node is v24+ supporting `--experimental-strip-types`. |

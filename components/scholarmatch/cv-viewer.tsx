@@ -2,7 +2,17 @@
 import {useEffect,useRef} from "react";
 import {Download,X} from "lucide-react";
 
-export default function CvViewer({name,url,onClose}:{name:string;url:string;onClose:()=>void}){
+export default function CvViewer({
+  name,
+  url,
+  downloadUrl="/api/cv/file?download=1",
+  onClose,
+}:{
+  name:string;
+  url:string;
+  downloadUrl?:string;
+  onClose:()=>void;
+}){
   const dialog=useRef<HTMLDialogElement>(null);
   const canShow=!/\.pdf$/i.test(name)||navigator.pdfViewerEnabled!==false;
 
@@ -13,7 +23,7 @@ export default function CvViewer({name,url,onClose}:{name:string;url:string;onCl
   return <dialog ref={dialog} className="cv-viewer" aria-label={`Preview of ${name}`} onClose={onClose}>
     <div className="cv-viewer-head">
       <strong>{name}</strong>
-      <a className="btn btn-small btn-light" href="/api/cv/file?download=1"><Download size={14}/> Download</a>
+      <a className="btn btn-small btn-light" href={downloadUrl}><Download size={14}/> Download</a>
       <button type="button" className="btn btn-small btn-light" onClick={()=>dialog.current?.close()}><X size={14}/> Close</button>
     </div>
     {canShow

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, SESSION_COOKIE, SESSION_TTL_SECONDS, upsertOAuthUser } from "@/lib/auth";
+import { findUserByEmail, getAuthenticatedUser, SESSION_COOKIE, SESSION_TTL_SECONDS, upsertOAuthUser } from "@/lib/auth";
 import { saveGmailMailbox } from "@/lib/gmail";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -40,6 +40,13 @@ export async function GET(request: NextRequest) {
     let newSessionToken: string | null = null;
 
     if (!targetUser) {
+      const existingAccount = await findUserByEmail(email);
+      if (existingAccount?.isAdmin) {
+        const dest = new URL("/sign-in", origin);
+        dest.searchParams.set("role", "admin");
+        dest.searchParams.set("error", "admin-oauth");
+        return NextResponse.redirect(dest);
+      }
       const upserted = await upsertOAuthUser(displayName, email);
       targetUser = upserted.user;
       newSessionToken = upserted.token;

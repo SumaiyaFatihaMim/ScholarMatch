@@ -7,13 +7,33 @@ export const runtime="nodejs";
 const isRecord=(value:unknown):value is Record<string,unknown>=>Boolean(value)&&typeof value==="object"&&!Array.isArray(value);
 const isStringList=(value:unknown):value is string[]=>Array.isArray(value)&&value.length<=50&&value.every(item=>typeof item==="string"&&item.length<=200);
 
+function isSafeOptionalUrl(value:unknown):boolean{
+  if(value===undefined||value===null||value==="")return true;
+  if(typeof value!=="string"||value.length>1000)return false;
+  try{
+    const parsed=new URL(value);
+    return parsed.protocol==="https:"||parsed.protocol==="http:";
+  }catch{
+    return false;
+  }
+}
+
 function validOpportunity(value:unknown):value is Opportunity{
   if(!isRecord(value))return false;
-  return typeof value.id==="string"&&value.id.length<=120&&typeof value.title==="string"&&value.title.length<=200
-    &&typeof value.organization==="string"&&value.organization.length<=200&&typeof value.country==="string"&&value.country.length<=100
-    &&typeof value.type==="string"&&value.type.length<=100&&typeof value.area==="string"&&value.area.length<=200
-    &&(value.gpaMin===null||typeof value.gpaMin==="number")&&(value.ieltsMin===null||typeof value.ieltsMin==="number")
-    &&isStringList(value.skills)&&typeof value.funded==="boolean"&&typeof value.description==="string"&&value.description.length<=5000;
+  return typeof value.id==="string"&&value.id.length>0&&value.id.length<=120
+    &&typeof value.title==="string"&&value.title.trim().length>0&&value.title.length<=200
+    &&typeof value.organization==="string"&&value.organization.length<=200
+    &&typeof value.country==="string"&&value.country.length<=100
+    &&typeof value.type==="string"&&value.type.length<=100
+    &&typeof value.area==="string"&&value.area.length<=200
+    &&(value.gpaMin===null||(typeof value.gpaMin==="number"&&Number.isFinite(value.gpaMin)&&value.gpaMin>=0&&value.gpaMin<=100))
+    &&(value.ieltsMin===null||(typeof value.ieltsMin==="number"&&Number.isFinite(value.ieltsMin)&&value.ieltsMin>=0&&value.ieltsMin<=9))
+    &&isStringList(value.skills)
+    &&typeof value.funded==="boolean"
+    &&typeof value.description==="string"&&value.description.length<=5000
+    &&isSafeOptionalUrl(value.url)
+    &&(value.deadline===undefined||value.deadline===null||(typeof value.deadline==="string"&&value.deadline.length<=100))
+    &&(value.source===undefined||value.source==="euraxess"||value.source==="curated"||value.source==="sample");
 }
 
 function validProfessor(value:unknown):value is Professor{

@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {
-  Bell,BellOff,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Compass,Download,FileText,
+  Bell,BellOff,BriefcaseBusiness,CheckCheck,CheckCircle2,ChevronRight,ClipboardCheck,Compass,Download,FileText,
   Globe,GraduationCap,LayoutDashboard,LogOut,Mail,RefreshCw,
   Settings2,Shield,ShieldCheck,User,Users,X,
 } from "lucide-react";
@@ -36,6 +36,7 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
     {href:"/admin",label:"Overview",icon:Shield},
     {href:"/admin/users",label:"Users",icon:Users},
     {href:"/admin/cvs",label:"CVs",icon:FileText},
+    {href:"/admin/opportunities",label:"Opportunities",icon:BriefcaseBusiness},
     {href:"/admin/professors",label:"Professors",icon:GraduationCap},
     {href:"/admin/website",label:"Website",icon:Globe},
     {href:"/admin/exports",label:"Exports",icon:Download},

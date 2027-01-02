@@ -92,9 +92,14 @@ Legend: `[x]` done · `[ ]` undone
 - [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
 ## Module E: Admin & Operations
-- [x] User directory, role toggles, and workspace inspection (`/admin/users`)
+- [x] Slider-based Student vs Admin login toggle with disabled admin registration, blocked OAuth admin bypass, and default admin bootstrap (`admin@gmail.com`)
+- [x] Platform totals & statistics dashboard with signup trend, activation funnel, pipeline stages, and opportunity breakdowns (`/admin`)
+- [x] Dedicated opportunities add/edit/remove manager with live EURAXESS sync (`/admin/opportunities`)
+- [x] Admin preview & download of actual uploaded student CV files from private Supabase Storage (`/admin/cvs`, `/api/admin/cvs/[userId]/file`)
+- [x] User directory, role toggles, CV preview/delete, clear profile data, delete account, filtering, sorting, and workspace inspection (`/admin/users`)
 - [x] CV profile directory (`/admin/cvs`)
-- [x] Shared catalog editor for opportunities & professors (`/admin/professors`)
-- [x] Personal & academic CSV export with formula-injection neutralization (`/admin/exports`)
+- [x] Shared catalog editor for opportunities & professors (`/admin/opportunities`, `/admin/professors`)
+- [x] CSV and JSON data exports (personal, academic, opportunities, professors, platform summary, full JSON backup) with formula-injection neutralization (`/admin/exports`)
+- [ ] Change default `admin@gmail.com` password via Profile or `DEFAULT_ADMIN_PASSWORD` before production deployment
 - [x] Automated unit test suite for `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`, Python `unittest`)
-- [x] Repository cleanup: removed `.agents/`, superseded SQL migrations, duplicate `python/requirements.txt`, `scripts/create-demo-user.mjs`, and `docs/ORIGINAL_PROJECT_PLAN.md`; consolidated idempotent upgrades into `database/schema.sql`
+- [x] Repository cleanup: removed `.agents/`, superseded SQL migrations, duplicate `python/requirements.txt`, `scripts/create-demo-user.mjs`, `docs/ORIGINAL_PROJECT_PLAN.md`, and optional `tests/` folder; consolidated idempotent upgrades into `database/schema.sql` and simplified `package.json` / `tsconfig.json`

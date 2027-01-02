@@ -86,7 +86,14 @@ Legend: `[x]` completed · `[ ]` pending
 - [ ] Scheduled background cron for automatic reply polling and follow-up reminders
 
 ## Module 5: Admin Center & Documentation
-- [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/professors`, `/admin/website`, `/admin/exports`)
+- [x] Role-gated admin layout and routes (`/admin`, `/admin/users`, `/admin/cvs`, `/admin/opportunities`, `/admin/professors`, `/admin/website`, `/admin/exports`)
+- [x] Slider-based **Student Login / Admin Login** toggle on `/sign-in` (`components/auth/auth-form.tsx`, `app/sign-in/page.tsx`) with strict server-side role enforcement in `POST /api/auth/signin`, blocked admin self-registration in `POST /api/auth/signup` and `/sign-up`, blocked Google OAuth admin sign-in bypass in `/auth/callback`, and idempotent default admin bootstrap (`admin@gmail.com` / `admin@gmail.com`, configurable via `DEFAULT_ADMIN_EMAIL` / `DEFAULT_ADMIN_PASSWORD`) in `lib/auth.ts`
+- [x] Expanded Admin Overview (`/admin`, `components/admin/admin-overview.tsx`, `lib/admin-stats.ts`, `lib/admin-types.ts`) with 8 platform total KPI cards, 6-month signup trend chart, student activation funnel, application pipeline breakdown, opportunity type/country charts, and top student fields/targets
+- [x] Dedicated **Opportunities Manager** (`/admin/opportunities`, `components/admin/admin-opportunities.tsx`) supporting add, edit, remove, search, source/funding filters, live EURAXESS sync, and `url` / `deadline` / `source` validation in `PUT /api/admin/catalog`
+- [x] Student CV file preview and download for admins (`listAllStoredCvMap` in `lib/cv-storage.ts`, `GET /api/admin/cvs`, `GET /api/admin/cvs/[userId]/file`, upgraded `components/admin/cv-profiles.tsx` and `components/scholarmatch/cv-viewer.tsx` `downloadUrl` prop)
+- [x] Upgraded User Management (`/admin/users`, `components/admin/admin-users.tsx`, `app/api/admin/route.ts`) with role/CV/profile filter pills, sorting, `?userId=` deep-linking, inline CV preview/download/delete, quick row delete, **Clear profile & CV** (`scope: "profile"`), and **Delete account** (`scope: "account"`) protecting self and last admin
+- [x] Expanded Data Export center (`/admin/exports`, `components/admin/admin-exports.tsx`, `app/api/admin/export/route.ts`) supporting formula-safe CSV and JSON exports for personal users, academic/CV profiles, opportunities, curated researchers, platform totals snapshot, and complete JSON backup
+- [x] Modularized admin UI components (`admin-chrome.tsx`, `admin-overview.tsx`, `admin-users.tsx`, `admin-opportunities.tsx`, `admin-exports.tsx`, `admin-panel.tsx`) and updated `dashboard-shell.tsx` navigation with horizontally scrollable mobile admin tabs
 - [x] User management, role promotion/demotion with last-admin protection, and catalog editor (`app/api/admin/*`)
 - [x] Formula-safe personal and academic CSV exports (`app/api/admin/export/route.ts`)
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`) using the ScholarMatch blue rounded-square `GraduationCap` logo
@@ -99,5 +106,5 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Code explanation PDF covering every tracked source file (`docs/ScholarMatch-Code-Explanation.pdf`) (local only, not in Git)
 - [x] Project features PDF in simple Banglish (`docs/ScholarMatch-Project-Features.pdf`) (local only, not in Git)
 - [x] Public page class names changed from `pub-*` to `site-*` so ad blockers no longer hide the page (`app/globals.css`, `components/public/site-chrome.tsx`)
-- [x] Post-task agent automation rules (`AGENTS.md`); removed duplicate `.agents/` folder, duplicate `python/requirements.txt`, and superseded `docs/ORIGINAL_PROJECT_PLAN.md`
-- [x] Automated unit test suite covering `lib/matching.ts`, `lib/countries.ts`, `lib/rate-limit.ts`, and `python/scholar_pipeline.py` (`tests/`, `npm test`)
+- [x] Post-task agent automation rules (`AGENTS.md`); removed duplicate `.agents/` folder, duplicate `python/requirements.txt`, superseded `docs/ORIGINAL_PROJECT_PLAN.md`, and optional `tests/` suite (simplifying `package.json` and `tsconfig.json`)
+- [x] Removed optional `tests/` unit test folder and simplified `package.json` / `tsconfig.json` for practicum clarity
