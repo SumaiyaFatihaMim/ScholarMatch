@@ -88,6 +88,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Run `database/payments-migration.sql` on the live database
 - [x] Warning before leaving a paid plan, with the option to keep it until its end date (`components/scholarmatch/screens/subscription.tsx`)
 - [x] Notifications when a plan is cancelled or ends, a payment is cancelled or fails, and a request is withdrawn
+- [x] Plans button in the mobile bottom bar
 
 ## Module 5: Polish & Documentation
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`) using the ScholarMatch blue rounded-square `GraduationCap` logo

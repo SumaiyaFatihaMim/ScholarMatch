@@ -343,7 +343,7 @@ input[type=checkbox]{accent-color:#365ee8;width:15px;height:15px}
   .panel,.metric-card,.opportunity-card{border-radius:16px;box-shadow:0 3px 14px #25365e08}
   .panel{border-color:#edf0f5}
   .footer{display:none}
-  .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:26;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#ffffffed;border-top:1px solid #e9edf4;box-shadow:0 -8px 26px #25365e0b;backdrop-filter:blur(18px)}
+  .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:26;display:grid;grid-template-columns:repeat(6,minmax(max-content,1fr));gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#ffffffed;border-top:1px solid #e9edf4;box-shadow:0 -8px 26px #25365e0b;backdrop-filter:blur(18px)}
   .mobile-bottom-nav a,.mobile-bottom-nav button{min-width:0;min-height:52px;border:0;border-radius:13px;background:transparent;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#8b97aa;font-size:9px;font-weight:700;letter-spacing:.05px;padding:5px 2px;transition:background .16s,color .16s}
   .mobile-bottom-nav a.active,.mobile-bottom-nav button.active{background:#edf1ff;color:#365de8}
   .mobile-bottom-nav a svg,.mobile-bottom-nav button svg{width:20px;height:20px}

@@ -348,6 +348,7 @@ export default function DashboardShell({children,userName,isAdmin}:{children:Rea
         {id:"recommendations" as const,label:"Scholars",icon:GraduationCap,count:0},
         {id:"outreach" as const,label:"Outreach",icon:Mail,count:store.recipients.length},
         {id:"tracker" as const,label:"Tracker",icon:ClipboardCheck,count:store.tracked.length},
+        {id:"subscription" as const,label:"Plans",icon:Crown,count:0},
       ].map(item=>{
         const Icon=item.icon;
         const selected=view===item.id;
