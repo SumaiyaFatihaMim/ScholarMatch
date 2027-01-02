@@ -86,6 +86,7 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Run `database/subscriptions-migration.sql` on the live database
 - [x] SSLCommerz checkout for Plus and Pro, confirmed with SSLCommerz before a plan starts (`lib/sslcommerz.ts`, `lib/payments.ts`); uses the public demo store until store keys are set
 - [x] Run `database/payments-migration.sql` on the live database
+- [x] Warning before leaving a paid plan, with the option to keep it until its end date (`components/scholarmatch/screens/subscription.tsx`)
 
 ## Module 5: Polish & Documentation
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`) using the ScholarMatch blue rounded-square `GraduationCap` logo

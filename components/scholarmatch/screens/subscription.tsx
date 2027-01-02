@@ -178,9 +178,19 @@ export default function SubscriptionScreen() {
 
   const { config, subscription, usage, gateway } = data;
   const result = PAYMENT_RESULTS[paymentResult];
+  const endDate = subscription?.periodEnd ? formatDate(subscription.periodEnd) : "";
+  const daysLeft = subscription?.periodEnd
+    ? Math.ceil((new Date(subscription.periodEnd).getTime() - Date.now()) / 86_400_000)
+    : 0;
   const current = subscription && getPlan(config, subscription.planId);
   const request = subscription?.request;
   const renewalDue = Boolean(subscription && isRenewalDue(subscription.periodEnd));
+
+  // Plans never renew by themselves, so keeping one until its end date needs no change on the server.
+  function keepPlan() {
+    dialog.current?.close();
+    notify(endDate ? `You keep ${current?.name} until ${endDate}` : `You are still on ${current?.name}`);
+  }
 
   function cardAction(plan: Plan) {
     if (!subscription || !current) return null;
@@ -261,7 +271,7 @@ export default function SubscriptionScreen() {
               <h2>{current.name} plan</h2>
               <p>
                 {subscription.periodEnd
-                  ? `${subscription.cycle === "yearly" ? "Yearly" : "Monthly"}, ends ${formatDate(subscription.periodEnd)}`
+                  ? `${subscription.cycle === "yearly" ? "Yearly" : "Monthly"}, ends ${endDate}. Then you move to ${config.plans[0].name} automatically.`
                   : "No end date"}
               </p>
             </div>
@@ -294,11 +304,22 @@ export default function SubscriptionScreen() {
             <PlanIcon id={selected.id} size={22} />
             {selected.id === "free" ? (
               <>
-                <h2 id="plan-dialog-title">Switch to {selected.name}?</h2>
-                <p>
-                  Your {current?.name} limits end now, including any time left in this period. Your profile, drafts and
-                  tracker stay as they are.
+                <h2 id="plan-dialog-title">{endDate ? `Keep ${current?.name} until it ends?` : `Switch to ${selected.name}?`}</h2>
+                {endDate && (
+                  <p>
+                    You can use {current?.name} until <strong>{endDate}</strong>. After that you move to {selected.name}{" "}
+                    automatically, and nothing more is charged.
+                  </p>
+                )}
+                <p className="plan-loss-note" role="alert">
+                  <TriangleAlert size={16} />
+                  <span>
+                    <strong>If you switch now, {current?.name} ends immediately.</strong>{" "}
+                    {daysLeft > 0 && `You lose the ${daysLeft} ${daysLeft === 1 ? "day" : "days"} you have left. `}
+                    To get it back you would have to pay or ask again.
+                  </span>
                 </p>
+                <p>Your profile, drafts and tracker stay as they are either way.</p>
               </>
             ) : (
               <>
@@ -356,13 +377,19 @@ export default function SubscriptionScreen() {
               </>
             )}
             {dialogError && <p className="auth-error" role="alert">{dialogError}</p>}
-            <div className="plan-dialog-actions">
-              <button type="button" className="btn btn-light" onClick={() => dialog.current?.close()}>
-                Keep current plan
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={busy}>
+            <div className={`plan-dialog-actions ${selected.id === "free" ? "is-switching" : ""}`}>
+              {selected.id === "free" ? (
+                <button type="button" className="btn btn-primary" autoFocus onClick={keepPlan}>
+                  {endDate ? `Keep ${current?.name} until it ends` : `Keep ${current?.name}`}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-light" onClick={() => dialog.current?.close()}>
+                  Keep current plan
+                </button>
+              )}
+              <button type="submit" className={`btn ${selected.id === "free" ? "btn-light plan-switch-now" : "btn-primary"}`} disabled={busy}>
                 {selected.id === "free" ? (
-                  `Switch to ${selected.name}`
+                  `Switch to ${selected.name} now`
                 ) : !online ? (
                   "Send request"
                 ) : busy ? (
