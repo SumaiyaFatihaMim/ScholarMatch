@@ -3,21 +3,25 @@
 Report-ready UML, ERD, DFD, and architecture diagrams for **ScholarMatch**.
 Entity, class, and attribute names are kept **short, clear, and self-explanatory** so readers understand each role immediately, while mapping 1:1 to the real PostgreSQL schema (`database/schema.sql`) and TypeScript domain types (`lib/data.ts`).
 
+ScholarMatch supports **two actors**:
+- **Guest (No Login)**: Browses, searches, and filters live university opportunities (EURAXESS scholarships, fellowships, studentships, and funded Master's/PhD/Postdoc openings).
+- **Student (Signed In)**: Uses the full workspace — CV/Profile & SOP review, Scholars discovery with match scoring & AI suggestions, tailored Gmail outreach with reply sync/classification, notifications, and 5-stage application tracking.
+
 ---
 
 ## 1. Quick Naming Reference (DB vs Diagram)
 
 | Database Table / Type | Short Diagram Name | Why It Maps Cleanly |
 | --- | --- | --- |
-| `users` | `User` | Student or admin account |
+| `users` | `Student` | Registered student account |
 | `auth_sessions` | `Session` | Login session token |
 | `user_workspaces` (`data_json`) | `Workspace` | Stores `Profile`, `SavedItem[]`, `Draft[]`, custom `Scholar[]` |
-| `platform_catalog` | `Catalog` | Shared live `opportunities` & `professors` cache |
+| `platform_catalog` | `Catalog` | Shared live university `opportunities` & `professors` cache |
 | `user_mailboxes` | `Mailbox` | Connected Gmail OAuth account & encrypted tokens |
 | `outreach_logs` | `OutreachLog` | Sent emails & synced/classified replies |
 | `user_notifications` | `Notification` | In-app reply alerts shown in the bell menu |
 | `user_preferences` | `Preference` | Consent, retention days & daily send cap |
-| `user_do_not_contact` | `DNC` | Per-user blocked recipient email list |
+| `user_do_not_contact` | `DNC` | Per-student blocked recipient email list |
 | `Tracked` (`lib/data.ts`) | `SavedItem` | Tracker Kanban card (`Saved` -> `Result`) |
 | `Recipient` (`lib/data.ts`) | `Draft` | Outreach draft queued before sending |
 | `Professor` (`lib/data.ts`) | `Scholar` | Researcher/faculty profile from OpenAlex/Scholar |
@@ -32,20 +36,19 @@ Covers all 9 RLS-enabled PostgreSQL tables in `public`:
 
 ```mermaid
 erDiagram
-    User ||--o{ Session : "has"
-    User ||--o| Workspace : "owns"
-    User ||--o| Mailbox : "connects"
-    User ||--o| Preference : "sets"
-    User ||--o{ OutreachLog : "sends"
-    User ||--o{ Notification : "receives"
-    User ||--o{ DNC : "blocks"
+    Student ||--o{ Session : "has"
+    Student ||--o| Workspace : "owns"
+    Student ||--o| Mailbox : "connects"
+    Student ||--o| Preference : "sets"
+    Student ||--o{ OutreachLog : "sends"
+    Student ||--o{ Notification : "receives"
+    Student ||--o{ DNC : "blocks"
 
-    User {
+    Student {
         bigint id PK
         string name
         string email UK
         string passwordHash
-        bool isAdmin
         timestamptz createdAt
     }
 
@@ -122,7 +125,7 @@ erDiagram
     }
 ```
 
-> **Note:** `Workspace.dataJson` stores each student's `Profile`, `SavedItem[]` (tracker cards), `Draft[]` (outreach queue), and manually added `Scholar[]`. `Catalog.dataJson` holds the shared live `opportunities` (EURAXESS) and `professors` (OpenAlex seed directory) lists.
+> **Note:** `Workspace.dataJson` stores each student's `Profile`, `SavedItem[]` (tracker cards), `Draft[]` (outreach queue), and manually added `Scholar[]`. `Catalog.dataJson` holds the shared live `opportunities` (EURAXESS university funding & degrees) and `professors` (OpenAlex seed directory) cache.
 
 ---
 
@@ -130,14 +133,14 @@ erDiagram
 
 ```mermaid
 classDiagram
-    class User {
+    class Student {
         +int id
         +string name
         +string email
-        +bool isAdmin
         +signUp()
         +signIn()
         +signOut()
+        +deleteAccount()
     }
 
     class Workspace {
@@ -150,6 +153,7 @@ classDiagram
     }
 
     class Profile {
+        +string currentDegree
         +string degree
         +string field
         +float gpa
@@ -167,16 +171,18 @@ classDiagram
     class Opportunity {
         +string id
         +string title
-        +string org
+        +string organization
+        +string department
         +string country
+        +string city
         +string type
+        +string opportunityKind
         +string area
-        +float gpaMin
-        +float ieltsMin
-        +string[] skills
-        +bool funded
+        +string[] researchFields
+        +string euFundingProgramme
+        +string fundingAmount
         +string deadline
-        +string source
+        +string url
     }
 
     class Scholar {
@@ -251,15 +257,14 @@ classDiagram
     }
 
     class MatchEngine {
-        +scoreOpp(profile, opp) Fit
         +scoreScholar(profile, scholar) int
-        +tier(score) string
-        +gapActions(profile, opps) Action[]
+        +rankScholars(profile, scholars) Scholar[]
     }
 
     class AIService {
         +extractCV(file) Profile
         +reviewSOP(text) Review
+        +suggestScholars(profile, scholars) Suggestion[]
         +draftEmail(profile, scholar) Draft
         +classifyReply(text) string
     }
@@ -267,16 +272,16 @@ classDiagram
     class Catalog {
         +Opportunity[] opps
         +Scholar[] scholars
-        +refreshEURAXESS()
+        +discoverEURAXESS(filters) Opportunity[]
         +refreshOpenAlex()
     }
 
-    User "1" --> "1" Workspace
-    User "1" --> "0..1" Mailbox
-    User "1" --> "0..1" Preference
-    User "1" --> "0..*" OutreachLog
-    User "1" --> "0..*" Notification
-    User "1" --> "0..*" DNC
+    Student "1" --> "1" Workspace
+    Student "1" --> "0..1" Mailbox
+    Student "1" --> "0..1" Preference
+    Student "1" --> "0..*" OutreachLog
+    Student "1" --> "0..*" Notification
+    Student "1" --> "0..*" DNC
     Workspace *-- "1" Profile
     Workspace *-- "0..*" SavedItem
     Workspace *-- "0..*" Draft
@@ -284,9 +289,9 @@ classDiagram
     SavedItem ..> Opportunity
     SavedItem ..> Scholar
     MatchEngine ..> Profile
-    MatchEngine ..> Opportunity
     MatchEngine ..> Scholar
     AIService ..> Profile
+    AIService ..> Scholar
     AIService ..> Draft
     AIService ..> OutreachLog
     Catalog o-- "0..*" Opportunity
@@ -299,30 +304,26 @@ classDiagram
 
 ```mermaid
 flowchart LR
-    Guest["Guest Visitor"]
-    Student["Student User"]
-    Admin["Admin User"]
+    Guest["Guest Visitor\n(No Login)"]
+    Student["Student User\n(Signed In)"]
     Sys(("0.0 ScholarMatch\nSystem"))
     OAuth["Google OAuth &\nGmail API"]
     OpenAlex["OpenAlex API\n(Key + Public)"]
-    Euraxess["EURAXESS\nJobs Feed"]
+    Euraxess["EURAXESS\nUniversity Feed"]
     ScholarExt["Google Scholar\n& Web/PDF"]
     AI["AI Providers\n(Gemini Fallback)"]
 
-    Guest -->|"Browse & filter"| Sys
-    Sys -->|"Public opportunities"| Guest
+    Guest -->|"Search & filter by\ncountry, degree, field"| Sys
+    Sys -->|"Live university\nopportunities"| Guest
 
     Student -->|"Profile, CV, filters,\napproved drafts"| Sys
-    Sys -->|"Scores, scholars, replies,\ntracker & alerts"| Student
-
-    Admin -->|"Manage users, roles,\ncatalog & exports"| Sys
-    Sys -->|"Admin stats & CSV"| Admin
+    Sys -->|"Matched scholars, AI picks,\nreplies, tracker & alerts"| Student
 
     Sys <-->|"Login, send mail,\nread reply threads"| OAuth
     Sys <-->|"Search authors &\npublication metrics"| OpenAlex
-    Sys <-->|"Fetch live funding"| Euraxess
+    Sys <-->|"Fetch live scholarships,\nfellowships & degrees"| Euraxess
     Sys <-->|"Parse profile &\nfind emails"| ScholarExt
-    Sys <-->|"CV extract, SOP review,\ndrafts & classify"| AI
+    Sys <-->|"CV extract, SOP review,\nsuggestions, drafts & classify"| AI
 ```
 
 ---
@@ -331,18 +332,17 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    S["Student"]
-    A["Admin"]
+    G["Guest (No Login)"]
+    S["Student (Signed In)"]
 
     P1(("1.0 Auth &\nAccount"))
-    P2(("2.0 Profile &\nCV/SOP AI"))
-    P3(("3.0 Discover\nOpps & Scholars"))
-    P4(("4.0 Match &\nRank Engine"))
+    P2(("2.0 Profile, CV\n& SOP AI"))
+    P3(("3.0 Live University\nOpportunities"))
+    P4(("4.0 Scholar Discovery,\nScore & AI Picks"))
     P5(("5.0 Outreach &\nReply Sync"))
     P6(("6.0 Tracker &\nNotifications"))
-    P7(("7.0 Admin &\nCSV Export"))
 
-    D1[("D1: User")]
+    D1[("D1: Student")]
     D2[("D2: Session")]
     D3[("D3: Workspace")]
     D4[("D4: Catalog")]
@@ -352,6 +352,12 @@ flowchart TD
     D8[("D8: Preference")]
     D9[("D9: DNC")]
 
+    G -->|"Search / Country / Degree / Field"| P3
+    S -->|"Search / Filter / Load more"| P3
+    P3 <--> D4
+    P3 -->|"University funding & degrees"| G
+    P3 -->|"University funding & degrees"| S
+
     S -->|"Sign up / Sign in / Google"| P1
     P1 <--> D1
     P1 <--> D2
@@ -360,13 +366,9 @@ flowchart TD
     S -->|"CV file / SOP / fields"| P2
     P2 <--> D3
 
-    S -->|"Countries / topics / Scholar URL"| P3
-    P3 <--> D4
-    P3 -->|"Live scholars & opps"| P4
-
+    S -->|"Countries / fields / Scholar URL"| P4
     D3 -->|"Profile"| P4
-    D4 -->|"Catalog items"| P4
-    P4 -->|"Fit score & gaps"| S
+    P4 -->|"Match score, emails & AI picks"| S
 
     S -->|"Draft / Approve / Send"| P5
     P5 <--> D5
@@ -380,11 +382,6 @@ flowchart TD
     P6 <--> D7
     D6 -->|"Sent / Reply badge"| P6
     P6 -->|"Kanban & bell alerts"| S
-
-    A -->|"Edit users / catalog / export"| P7
-    P7 <--> D1
-    P7 <--> D3
-    P7 <--> D4
 ```
 
 ---
@@ -393,29 +390,28 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    Guest(["Guest"])
-    Student(["Student"])
-    Admin(["Admin"])
+    Guest(["Guest (No Login)"])
+    Student(["Student (Signed In)"])
 
     subgraph SM["ScholarMatch System"]
-        UC1("Browse Public Opportunities")
-        UC2("Sign Up / Sign In / Google Login")
-        UC3("Upload CV & Import Scholar Profile")
-        UC4("Run AI SOP & CV Review")
-        UC5("View Opportunity Fit Score")
-        UC6("Search & Rank Scholars")
-        UC7("Generate AI Outreach Draft")
-        UC8("Connect Gmail & Send Approved Mail")
-        UC9("Sync & Classify Replies")
-        UC10("View Notification Alerts")
-        UC11("Track Applications on Kanban")
-        UC12("Manage Daily Cap, DNC & Account")
-        UC13("Manage Users & Roles")
-        UC14("Edit Shared Catalog & Export CSV")
+        UC1("Browse & Filter University Opportunities")
+        UC2("View Opportunity Details & Official Link")
+        UC3("Sign Up / Sign In / Google Login")
+        UC4("Upload Private CV & Import Scholar Profile")
+        UC5("Run AI CV Extraction & SOP/CV Review")
+        UC6("Discover, Match & Rank Scholars")
+        UC7("Get AI Top 1-2 Scholar Suggestions")
+        UC8("Generate AI Outreach & Follow-Up Drafts")
+        UC9("Connect Gmail & Send Approved Emails")
+        UC10("Sync Gmail Replies & Classify Intent")
+        UC11("View Topbar Notification Alerts")
+        UC12("Track Saved Opportunities & Scholars on Kanban")
+        UC13("Manage Daily Cap, DNC, Consent & Account")
     end
 
     Guest --> UC1
     Guest --> UC2
+    Guest --> UC3
 
     Student --> UC1
     Student --> UC2
@@ -429,17 +425,14 @@ flowchart LR
     Student --> UC10
     Student --> UC11
     Student --> UC12
-
-    Admin --> UC2
-    Admin --> UC13
-    Admin --> UC14
+    Student --> UC13
 ```
 
 ---
 
 ## 7. Sequence Diagrams
 
-### A. Scholar Search & Approved Gmail Outreach
+### A. Scholar Search, Match Scoring, AI Suggestion & Approved Gmail Outreach
 
 ```mermaid
 sequenceDiagram
@@ -451,11 +444,17 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant G as Gmail API
 
-    U->>UI: Select countries & topics, click Search
-    UI->>API: GET /api/openalex?q=...&countries=...
+    U->>UI: Select countries & fields, click Search
+    UI->>API: GET /api/openalex?q=...&countries=...&fields=...
     API->>OA: Fetch works (keyed first, public fallback)
     OA-->>API: Authors & institutions
-    API-->>UI: Up to 15 ranked scholars
+    API-->>UI: Up to 15 matched & scored scholars
+
+    U->>UI: Click AI suggest top 2
+    UI->>API: POST /api/ai/suggest-scholars
+    API->>AI: Rank top 1-2 grounded scholars
+    AI-->>API: Picks, fit reasons & outreach angles
+    API-->>UI: Highlighted AI picks
 
     U->>UI: Click Outreach on a Scholar
     UI->>API: POST /api/ai/draft
@@ -470,7 +469,7 @@ sequenceDiagram
     API->>G: Send message via OAuth token
     G-->>API: messageId & threadId
     API->>DB: Insert OutreachLog (status = sent)
-    API-->>UI: Sent confirmation
+    API-->>UI: Sent confirmation & Tracker -> Applied
 ```
 
 ### B. Gmail Reply Sync & Notification Flow
@@ -524,22 +523,23 @@ stateDiagram-v2
 ```mermaid
 flowchart TB
     subgraph Client["Browser / Mobile Web"]
-        Web["React 19 + Next.js App Router\n(Public Pages, Student & Admin Shells)"]
+        Web["React 19 + Next.js App Router\n(Public Guest Board & Student Workspace)"]
     end
 
     subgraph Server["Vercel Serverless Runtime"]
-        API["Next.js Route Handlers\n(/api/auth, /api/workspace, /api/ai,\n/api/openalex, /api/outreach, /api/admin)"]
+        API["Next.js Route Handlers\n(/api/auth, /api/cv, /api/workspace,\n/api/opportunities, /api/openalex,\n/api/scholar, /api/ai, /api/outreach)"]
         Py["Python Serverless Function\n(api/scholar_pipeline.py)"]
     end
 
     subgraph Data["Supabase / PostgreSQL"]
         PG[("PostgreSQL (9 RLS Tables)")]
+        Storage[("Private CV Storage")]
         SupaAuth["Supabase Google OAuth"]
     end
 
     subgraph External["External APIs"]
         OA["OpenAlex API\n(API Key + Public Fallback)"]
-        EX["EURAXESS Live Feed"]
+        EX["EURAXESS Live University Feed"]
         GS["Google Scholar / PDF / DDG"]
         GM["Gmail API (Send & Read)"]
         LLM["Gemini / Claude / OpenAI / OpenRouter"]
@@ -547,6 +547,7 @@ flowchart TB
 
     Web <--> API
     API <--> PG
+    API <--> Storage
     API <--> SupaAuth
     API <--> Py
     API <--> OA
