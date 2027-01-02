@@ -108,6 +108,18 @@ export async function getDailySendLimit(userId: string): Promise<number> {
   }
 }
 
+export async function notifyStudent(userId: string, title: string, message: string): Promise<void> {
+  try {
+    await getPool().query(
+      `INSERT INTO public.user_notifications (user_id,kind,title,message,link)
+       VALUES ($1,'subscription',$2,$3,'/subscription')`,
+      [userId, title, message],
+    );
+  } catch (error) {
+    console.error("Could not notify student about their plan", error);
+  }
+}
+
 type Quota = { denied: NextResponse; refund?: never } | { denied: null; refund: () => Promise<void> };
 const UNMETERED: Quota = { denied: null, refund: async () => {} };
 

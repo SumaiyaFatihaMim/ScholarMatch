@@ -39,7 +39,7 @@ ScholarMatch solves both problems with real-time external research feeds and an 
 - **Live University Opportunities (EURAXESS)**: `GET /api/opportunities/discover`, `lib/public-opportunities.ts`, `lib/opportunity-filters.ts`, and `lib/euraxess.ts` parse live university scholarships, fellowships, studentships, grants, and funded Master's/PhD/Postdoc openings from EURAXESS (`euraxess.ec.europa.eu`) for public and student browsing on `/` and `/opportunities` — internally scoped to universities/higher-education institutions with live Search, Country, Degree, and Research Field filters, Load More pagination, full field/subfield tags, EU funding programme badges, and extracted funding amounts when mentioned.
 - **Scholars Directory, Match Scoring, AI Suggestions, Outreach & Tracker**: Live author search via OpenAlex (`/api/openalex`) and 4-step Scholar pipeline (`/api/scholar`) filtered by required interested countries and optional research fields, deterministic zero-floor **75% Core Priority (Country 30% + Field/Topics 45%) + 25% Profile Details & Signals (Skills/Projects/SOP 15% + Academic/Scholar Signals 10%)** match scoring with visible breakdowns on Overview, Profile, Scholars cards, and Professor Detail, AI top 1–2 scholar suggestions (`POST /api/ai/suggest-scholars`), Gemini-drafted outreach and follow-up emails (`POST /api/ai/draft`), Gmail API sending with daily cap/DNC/same-department guardrails, thread reply sync & AI reply classification, a 5-stage drag-and-drop application tracker (`Saved` -> `Result`), and Settings (Gmail connection, consent, retention, daily cap, DNC, account deletion).
 
-- **Subscription Plans**: Free, Plus, and Pro set monthly AI credits, monthly Scholar match runs, and daily emails. Upgrades are requested and confirmed by hand; there is no online payment.
+- **Subscription Plans**: Free, Plus, and Pro set monthly AI credits, monthly Scholar match runs, and daily emails. Students pay through SSLCommerz (test mode until live store keys are set), or send a request that is confirmed by hand.
 
 ### B. Automated 4-Step Google Scholar Discovery & Dual-Layer Email Pipeline (`python/scholar_pipeline.py`)
 1. **Step 1 — User Profile Parsing (Input Processing)**
@@ -99,6 +99,7 @@ Browser (Next.js App Router: Public Guest Pages & Protected Student Workspace)
            +--> /api/openalex                --> OpenAlex /works + /authors (1h server cache)
            +--> /api/ai/*                    --> lib/ai.ts (CV extract, SOP/CV review, top scholar suggestions, email drafting)
            +--> /api/subscription            --> lib/subscriptions.ts + lib/plans.ts (plan, usage, requests)
+           +--> /api/subscription/checkout   --> lib/payments.ts + lib/sslcommerz.ts (SSLCommerz checkout)
            +--> /api/outreach/*              --> lib/gmail.ts + DNC + daily cap + reply sync & classifier
            +--> /api/notifications           --> In-app mail reply alerts
 ```

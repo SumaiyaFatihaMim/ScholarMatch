@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { listRecentPayments } from "@/lib/payments";
 import { getPlan, isBillingCycle, isPlanId, parsePlanConfig } from "@/lib/plans";
 import {
   getPlanConfig,
   getSubscription,
   isMissingTable,
+  notifyStudent,
   savePlanConfig,
   toSubscriptionInfo,
   type SubscriptionRow,
@@ -34,6 +36,7 @@ export async function GET() {
       return NextResponse.json({
         ready: true,
         config,
+        payments: await listRecentPayments(),
         accounts: rows.map((row) => ({
           id: row.account_id,
           name: row.name,
@@ -42,7 +45,7 @@ export async function GET() {
         })),
       });
     } catch (error) {
-      if (isMissingTable(error)) return NextResponse.json({ ready: false, config, accounts: [] });
+      if (isMissingTable(error)) return NextResponse.json({ ready: false, config, accounts: [], payments: [] });
       throw error;
     }
   } catch (error) {
@@ -67,18 +70,6 @@ export async function PUT(request: Request) {
   } catch (error) {
     console.error("Could not save plans", error);
     return NextResponse.json({ error: "Could not save the plans. Try again." }, { status: 503 });
-  }
-}
-
-async function notifyStudent(userId: string, title: string, message: string): Promise<void> {
-  try {
-    await getPool().query(
-      `INSERT INTO public.user_notifications (user_id,kind,title,message,link)
-       VALUES ($1,'subscription',$2,$3,'/subscription')`,
-      [userId, title, message],
-    );
-  } catch (error) {
-    console.error("Could not notify student about their plan", error);
   }
 }
 

@@ -24,6 +24,7 @@ ScholarMatch/
 │   └── scholar_pipeline.py               # 4-step Google Scholar parser, ranker, and dual-layer email finder
 ├── database/
 │   ├── subscriptions-migration.sql       # Adds user_subscriptions & user_usage to an existing database
+│   ├── payments-migration.sql            # Adds plan_payments to an existing database
 │   └── schema.sql                        # Consolidated idempotent schema: 11 RLS-enabled tables in public schema
 ├── docs/
 │   ├── about.md                          # Problem, roles (Guest & Student), solution, tech stack, and architecture
@@ -47,6 +48,8 @@ ScholarMatch/
 │   ├── matching.ts                       # Zero-floor 75/25 Profile Readiness & Scholar Match scoring (`profileStrengthBreakdown`, `scoreProfessorBreakdown`), regex CV parser, outreach email draft builder
 │   ├── openalex.ts                       # fetchOpenAlexWithFallback (tries OPENALEX_API_KEY first, falls back to free public endpoint)
 │   ├── plans.ts                          # Plan types, defaults, validation, price and limit text
+│   ├── payments.ts                       # Start, close and settle plan payments
+│   ├── sslcommerz.ts                     # SSLCommerz session and payment validation; demo store fallback
 │   ├── opportunity-filters.ts            # Shared Country/Degree/Main Research Field filter options, EURAXESS taxonomy IDs, and opportunity filter/label helpers
 │   ├── public-opportunities.ts           # Safe server-only loader for public /opportunities & landing preview (catalog -> cached EURAXESS fallback)
 │   ├── rate-limit.ts                     # In-memory sliding-window rate limiter (checkRateLimit, getClientIp)
@@ -116,6 +119,8 @@ ScholarMatch/
 │       ├── cv/file/route.ts              # GET saved CV bytes for the viewer, or ?download=1
 │       ├── scholar/route.ts              # POST 4-step Python Scholar pipeline runner (Vercel proxy or local .venv)
 │       ├── subscription/route.ts         # GET plan + usage, POST request/cancel_request/switch_free
+│       ├── subscription/checkout/route.ts # POST: start an SSLCommerz checkout
+│       ├── payments/sslcommerz/[event]/route.ts # SSLCommerz returns: success, fail, cancel, ipn
 │       └── workspace/route.ts            # GET/PUT authenticated student's Store + shared catalog
 └── components/
     ├── auth/
@@ -203,6 +208,7 @@ app/(protected)/layout.tsx
    - Three plan IDs (`free`, `plus`, `pro`). Settings are stored in `platform_catalog` under `subscription_plans`; defaults are in `DEFAULT_PLAN_CONFIG`. A paid plan past `current_period_end` counts as Free.
    - `spendQuota(user, metric)` checks and counts usage in one SQL statement (`402` at the limit) and returns `refund` for failed work. AI routes use `ai_credits`; Scholar match runs use `scholar_runs`. Counters reset on the 1st (UTC).
    - Until the migration runs, missing-table errors are caught and no plan limits apply.
+   - SSLCommerz payments use the public demo store unless `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` are set; `SSLCOMMERZ_LIVE=true` takes real money. Risk-flagged payments become a manual request. Without `plan_payments`, only manual requests are offered.
 
 ---
 
@@ -262,6 +268,8 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `/api/outreach/send` | `POST` | Session (`401`, RL 20/10m) | Gmail API, `user_mailboxes`, `outreach_logs`, `user_do_not_contact`, `user_preferences` | Enforces `approved: true`, DNC (`403`), rolling 24h daily cap (`429`), sends via Gmail API |
 | `/api/workspace` | `GET`, `PUT` | Session (`401`) | `user_workspaces`, `platform_catalog` | `PUT` enforces `1,000,000` byte cap (`413`) and `isValidWorkspace` (`400`) |
 | `/api/subscription` | `GET`, `POST` | Session (`401`, RL 15/10m) | `user_subscriptions`, `user_usage`, `platform_catalog` | Plan, usage, and upgrade requests; `ready: false` before the migration |
+| `/api/subscription/checkout` | `POST` | Session (`401`, RL 10/10m) | `plan_payments` | Records the attempt and returns the SSLCommerz page URL |
+| `/api/payments/sslcommerz/[event]` | `POST` | None; payment is verified with SSLCommerz | `plan_payments`, `user_subscriptions` | Browser returns and server notification; safe to receive twice |
 | `/api/scholar` | `POST` | Session (`401`) | `/api/scholar_pipeline` or local `python/scholar_pipeline.py` | 4-step pipeline (`mode: profile\|match`, requires `countries` for `match`, `sortMode: highest\|peer`) |
 | `/api/scholar_pipeline` | `POST` | `x-internal-secret` (`401`/`503`) | `python/scholar_pipeline.py` | Vercel Python serverless handler (`maxDuration: 180`, `includeFiles: python/**`) |
 | `/api/opportunities/discover` | `GET` | Public (RL 30/m/IP) | `euraxess.ec.europa.eu`, `platform_catalog` | Live university EURAXESS discovery (`?q=&country=&degree=&field=&page=`); `?sync=1` persists up to 250 items to catalog when signed in |
@@ -279,6 +287,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 - `user_preferences (user_id PK/FK, consent_accepted_at, retention_days, daily_send_cap, updated_at)`
 - `user_do_not_contact (id, user_id FK, email, reason, created_at)` (unique on `(user_id, LOWER(email))`)
 - `user_subscriptions (user_id PK/FK, plan_id, billing_cycle, current_period_end, requested_*, updated_at)`
+- `plan_payments (tran_id PK, user_id FK, plan_id, billing_cycle, amount, currency, status, is_test, card_type, created_at, paid_at)`
 - `user_usage (user_id FK, metric, period_start, used)`
 
 ### Environment Variables (`.env.example` / `.env.local`)
@@ -304,6 +313,7 @@ Legacy `/dashboard/*` paths redirect permanently via `next.config.ts`.
 | `DATABASE_URL` fails with `Invalid URL` | Ensure special characters like `#` in the Supabase database password are URL-encoded (`%23`). |
 | Outreach send returns `403` or `429` | `403` = email is in `user_do_not_contact` or Gmail disconnected; `429` = rolling 24h `daily_send_cap` (`1..20`) or rate limit reached. |
 | AI or Scholar request returns `402` | The plan's monthly limit is used up. Check `user_usage`. |
+| Paid but plan did not start | Check `plan_payments.status` and server logs. SSLCommerz cannot send `ipn` to localhost, so the browser must return to the site there. |
 | Google Scholar pipeline fails or cannot spawn Python | Locally: check `resolvePythonBin()` in `app/api/scholar/route.ts` and test `python/scholar_pipeline.py --json`. On Vercel: verify `INTERNAL_API_SECRET` and `vercel.json` `includeFiles`. |
 | Scholar `label:` search shows fallback warning | Google Scholar `view_op=search_authors` redirects unauthenticated requests to `accounts.google.com`; `scholar_pipeline.py` automatically falls back to OpenAlex `/works`. |
 | Scholars search returns results but shows `0 profiles` | Check the `ranked` field filter in `provider.tsx` and that `/api/openalex` returns the selected field in `matchedTags`; broad disciplines are mapped in `lib/research-fields.ts`. |

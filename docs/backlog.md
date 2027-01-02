@@ -90,4 +90,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Free, Plus, and Pro plans with limits enforced on the server
 - [x] Upgrade requests, renewal, and automatic fallback to Free at the end date
 - [x] Run the subscriptions migration on the live database
+- [x] SSLCommerz checkout in test mode
+- [x] Run the payments migration on the live database
+- [ ] Add live SSLCommerz store keys and take real payments
 - [ ] Online payment gateway (requests are approved by hand for now)

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Clock, LoaderCircle, RefreshCw, TriangleAlert } from "lucide-react";
+import { CircleCheck, Clock, CreditCard, LoaderCircle, RefreshCw, TriangleAlert } from "lucide-react";
 import { CycleToggle, PlanCard, PlanIcon } from "@/components/plans/plan-cards";
 import {
   formatPrice,
@@ -15,7 +15,16 @@ import {
 } from "@/lib/plans";
 import { useScholarMatch } from "../provider";
 
-type PlanData = { ready: boolean; config: PlanConfig; subscription?: SubscriptionInfo; usage?: UsageInfo };
+type PlanData = { ready: boolean; config: PlanConfig; subscription?: SubscriptionInfo; usage?: UsageInfo; gateway?: { test: boolean } | null };
+
+/** Shown once after returning from SSLCommerz. The plan itself is always read from the server. */
+const PAYMENT_RESULTS: Record<string, { title: string; text: string; good?: boolean }> = {
+  paid: { title: "Payment received", text: "Your plan is up to date below.", good: true },
+  review: { title: "Payment received, being checked", text: "An administrator will confirm it soon. You do not need to pay again.", good: true },
+  pending: { title: "We could not confirm your payment yet", text: "If money left your account, do not pay again. Refresh this page in a few minutes, or contact support." },
+  failed: { title: "The payment did not go through", text: "Your plan has not changed. You can try again." },
+  cancelled: { title: "Payment cancelled", text: "Your plan has not changed." },
+};
 
 const formatDate = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(iso));
 
@@ -54,6 +63,9 @@ export default function SubscriptionScreen() {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [selected, setSelected] = useState<Plan | null>(null);
   const [note, setNote] = useState("");
+  const [phone, setPhone] = useState("");
+  const [payManually, setPayManually] = useState(false);
+  const [paymentResult, setPaymentResult] = useState("");
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -70,10 +82,24 @@ export default function SubscriptionScreen() {
     }
   }, []);
   useEffect(() => void load(), [load]);
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("payment");
+    if (!result) return;
+    setPaymentResult(result);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+  // Coming back with the browser's Back button can restore this page with its button still busy.
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => event.persisted && setBusy(false);
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
 
   function choose(plan: Plan) {
     setSelected(plan);
     setNote("");
+    setPayManually(false);
+    if (data?.gateway?.test) setPhone("01700000000");
     setDialogError("");
     dialog.current?.showModal();
   }
@@ -98,9 +124,28 @@ export default function SubscriptionScreen() {
     }
   }
 
+  async function payOnline(plan: Plan) {
+    setBusy(true);
+    setDialogError("");
+    try {
+      const response = await fetch("/api/subscription/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: plan.id, cycle, phone }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not open the payment page.");
+      window.location.assign(result.url);
+    } catch (cause) {
+      setDialogError(cause instanceof Error ? cause.message : "Could not open the payment page.");
+      setBusy(false);
+    }
+  }
+
   async function confirmChoice(event: FormEvent) {
     event.preventDefault();
     if (!selected) return;
+    if (selected.id !== "free" && online) return void payOnline(selected);
     const failure =
       selected.id === "free"
         ? await update({ action: "switch_free" }, `You are now on ${selected.name}`)
@@ -113,6 +158,8 @@ export default function SubscriptionScreen() {
     const failure = await update({ action: "cancel_request" }, "Plan request withdrawn");
     if (failure) notify(failure);
   }
+
+  const online = Boolean(data?.gateway) && !payManually;
 
   if (!data) {
     return error ? (
@@ -129,7 +176,8 @@ export default function SubscriptionScreen() {
     );
   }
 
-  const { config, subscription, usage } = data;
+  const { config, subscription, usage, gateway } = data;
+  const result = PAYMENT_RESULTS[paymentResult];
   const current = subscription && getPlan(config, subscription.planId);
   const request = subscription?.request;
   const renewalDue = Boolean(subscription && isRenewalDue(subscription.periodEnd));
@@ -165,6 +213,16 @@ export default function SubscriptionScreen() {
         </div>
       </div>
 
+      {result && (
+        <div className={`plan-request ${result.good ? "is-success" : "is-warning"}`} role="status">
+          {result.good ? <CircleCheck size={18} /> : <TriangleAlert size={18} />}
+          <div>
+            <strong>{result.title}</strong>
+            <p>{result.text}</p>
+          </div>
+          <button type="button" className="btn btn-light btn-small" onClick={() => setPaymentResult("")}>Dismiss</button>
+        </div>
+      )}
       {!data.ready && (
         <div className="notice" role="status">
           <Clock size={17} />
@@ -244,11 +302,43 @@ export default function SubscriptionScreen() {
               </>
             ) : (
               <>
-                <h2 id="plan-dialog-title">Request {selected.name}</h2>
+                <h2 id="plan-dialog-title">{online ? "Pay for" : "Request"} {selected.name}</h2>
                 <p className="plan-dialog-price">
                   <strong>{formatPrice(planPrice(selected, cycle), config.currency)}</strong> for one{" "}
                   {cycle === "yearly" ? "year" : "month"}
                 </p>
+                {online ? (
+                  <>
+                    {gateway?.test && (
+                      <p className="plan-test-note">
+                        <strong>Test mode.</strong> No real money is taken. Do not enter a real card or wallet: use card
+                        4111 1111 1111 1111, any future expiry date, CVV 111 and OTP 111111.
+                      </p>
+                    )}
+                    <label className="field">
+                      <span>Mobile number</span>
+                      <input
+                        className="form-control"
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        maxLength={20}
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                      />
+                    </label>
+                    <p className="fineprint">
+                      You pay on the SSLCommerz page by card, mobile banking or internet banking.
+                      {current && current.id !== "free" && current.id !== selected.id
+                        ? ` ${selected.name} starts straight away and replaces any time left on ${current.name}.`
+                        : " It does not renew by itself."}
+                    </p>
+                    <button type="button" className="plan-pay-switch" onClick={() => { setPayManually(true); setDialogError(""); }}>
+                      Paid another way? Send a request instead
+                    </button>
+                  </>
+                ) : (
+                  <>
                 {config.paymentNote && <p>{config.paymentNote}</p>}
                 <label className="field">
                   <span>Payment reference (optional)</span>
@@ -261,6 +351,8 @@ export default function SubscriptionScreen() {
                   />
                 </label>
                 <p className="fineprint">Nothing is charged here. Your current plan stays active until the request is approved.</p>
+                  </>
+                )}
               </>
             )}
             {dialogError && <p className="auth-error" role="alert">{dialogError}</p>}
@@ -269,7 +361,15 @@ export default function SubscriptionScreen() {
                 Keep current plan
               </button>
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {selected.id === "free" ? `Switch to ${selected.name}` : "Send request"}
+                {selected.id === "free" ? (
+                  `Switch to ${selected.name}`
+                ) : !online ? (
+                  "Send request"
+                ) : busy ? (
+                  <><LoaderCircle className="spin" size={15} /> Opening…</>
+                ) : (
+                  <><CreditCard size={15} /> Pay {formatPrice(planPrice(selected, cycle), config.currency)}</>
+                )}
               </button>
             </div>
           </form>

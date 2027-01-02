@@ -1395,6 +1395,15 @@ input[type=checkbox]{accent-color:#365ee8;width:15px;height:15px}
 .plan-request p{margin:4px 0 0;font-size:12.5px;line-height:1.55;color:#40507a;white-space:pre-line;overflow-wrap:anywhere}
 .plan-request.is-warning{border-color:#f1d9a6;background:#fff9eb;color:#7a5410}
 .plan-request.is-warning p{color:#7a5f30}
+.plan-request.is-success{border-color:#b5e3cd;background:#effaf4;color:#14633f}
+.plan-request.is-success p{color:#2f6a4f}
+.plan-dialog .plan-test-note{padding:11px 13px;border:1px solid #f1d9a6;border-radius:10px;background:#fff9eb;color:#7a5410}
+.plan-pay-switch{align-self:flex-start;padding:4px 0;border:0;background:none;color:#2f57e5;font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer}
+.plan-pay-switch:hover{text-decoration:underline}
+.payment-status{padding:4px 10px;border-radius:99px;background:#eef1f7;color:#475569;font-size:12px;font-weight:700}
+.payment-status.is-paid{background:#e3f6ec;color:#14633f}
+.payment-status.is-review{background:#fff3d9;color:#7a5410}
+.payment-status.is-failed{background:#fdeaea;color:#a12b2b}
 .plan-overview{display:grid;grid-template-columns:minmax(190px,.7fr) minmax(0,2.3fr);gap:28px;align-items:center;margin-bottom:26px}
 .plan-overview-head{display:flex;align-items:center;gap:13px}
 .plan-overview-head h2{margin:0 0 4px;font-size:18px}

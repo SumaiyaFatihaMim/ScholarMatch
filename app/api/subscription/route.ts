@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { getGateway } from "@/lib/payments";
 import { isBillingCycle } from "@/lib/plans";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getPlanConfig, getSubscription, getUsage, isMissingTable } from "@/lib/subscriptions";
@@ -15,8 +16,8 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
     const config = await getPlanConfig();
     try {
-      const [subscription, usage] = await Promise.all([getSubscription(user.id), getUsage(user.id)]);
-      return NextResponse.json({ ready: true, config, subscription, usage });
+      const [subscription, usage, gateway] = await Promise.all([getSubscription(user.id), getUsage(user.id), getGateway()]);
+      return NextResponse.json({ ready: true, config, subscription, usage, gateway });
     } catch (error) {
       if (isMissingTable(error)) return NextResponse.json({ ready: false, config });
       throw error;

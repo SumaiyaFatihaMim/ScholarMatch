@@ -13,6 +13,7 @@ import {
   parsePlanConfig,
   planPrice,
   type BillingCycle,
+  type Currency,
   type Plan,
   type PlanConfig,
   type PlanId,
@@ -21,9 +22,23 @@ import {
 import { AdminHeader, readAdminJson } from "./admin-chrome";
 
 type Account = { id: string; name: string; email: string; subscription: SubscriptionInfo };
+type Payment = {
+  tranId: string;
+  name: string;
+  email: string;
+  planId: PlanId;
+  cycle: BillingCycle;
+  amount: number;
+  currency: Currency;
+  status: "pending" | "paid" | "review" | "failed" | "cancelled";
+  isTest: boolean;
+  cardType: string | null;
+  createdAt: string;
+};
 type Term = BillingCycle | "none";
 
 const formatDate = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(iso));
+const PAYMENT_LABELS = { pending: "Not finished", paid: "Paid", review: "Needs review", failed: "Failed", cancelled: "Cancelled" };
 const TERM_OPTIONS = [
   { value: "monthly" as Term, label: "1 month" },
   { value: "yearly" as Term, label: "1 year" },
@@ -154,6 +169,7 @@ export default function PlanManager() {
   const [saved, setSaved] = useState<PlanConfig | null>(null);
   const [draft, setDraft] = useState<PlanConfig>(DEFAULT_PLAN_CONFIG);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [ready, setReady] = useState(true);
   const [activeId, setActiveId] = useState<PlanId>("plus");
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
@@ -171,6 +187,7 @@ export default function PlanManager() {
       setSaved(data.config);
       setDraft(data.config);
       setAccounts(data.accounts);
+      setPayments(data.payments);
       setReady(data.ready);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load plans.");
@@ -316,6 +333,34 @@ export default function PlanManager() {
                   })}
                 </ul>
               )}
+            </section>
+          )}
+
+          {payments.length > 0 && (
+            <section className="panel admin-panel plan-section" aria-label="Online payments">
+              <div className="admin-panel-head">
+                <div><h2>Online payments</h2><p>The latest 30 SSLCommerz checkouts. Paid plans start by themselves. Test payments are not real money.</p></div>
+              </div>
+              <ul className="plan-accounts is-scrolling">
+                {payments.map((payment) => (
+                  <li className="plan-account" key={payment.tranId}>
+                    <PlanIcon id={payment.planId} size={17} />
+                    <div className="plan-account-main">
+                      <strong>{payment.name}</strong>
+                      <span>{payment.email}</span>
+                      <span>
+                        {getPlan(saved, payment.planId).name} {payment.cycle}, {formatPrice(payment.amount, payment.currency)}, {formatDate(payment.createdAt)}
+                        {payment.cardType && `, ${payment.cardType}`}
+                      </span>
+                      <span>Transaction ID: {payment.tranId}</span>
+                    </div>
+                    <div className="plan-account-controls">
+                      {payment.isTest && <span className="payment-status">Test</span>}
+                      <span className={`payment-status is-${payment.status}`}>{PAYMENT_LABELS[payment.status]}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
