@@ -64,7 +64,7 @@ export const DEFAULT_PLAN_CONFIG: PlanConfig = {
       yearlyPrice: 0,
       badge: "",
       features: ["Opportunity match scores", "Scholars search", "Application tracker"],
-      limits: { aiCredits: 30, scholarRuns: 5, dailySends: 10 },
+      limits: { aiCredits: 30, scholarRuns: 5, dailySends: 5 },
     },
     {
       id: "plus",
@@ -74,7 +74,7 @@ export const DEFAULT_PLAN_CONFIG: PlanConfig = {
       yearlyPrice: 90,
       badge: "Most popular",
       features: ["Everything in Free", "More drafts, SOP reviews and CV help"],
-      limits: { aiCredits: 200, scholarRuns: 40, dailySends: 15 },
+      limits: { aiCredits: 200, scholarRuns: 40, dailySends: 10 },
     },
     {
       id: "pro",
