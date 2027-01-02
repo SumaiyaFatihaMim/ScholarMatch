@@ -57,7 +57,7 @@ function UsageMeter({ label, used, limit, hint }: { label: string; used: number;
 }
 
 export default function SubscriptionScreen() {
-  const { notify } = useScholarMatch();
+  const { notify, refreshNotifications } = useScholarMatch();
   const [data, setData] = useState<PlanData | null>(null);
   const [error, setError] = useState("");
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
@@ -116,6 +116,7 @@ export default function SubscriptionScreen() {
       if (!response.ok) throw new Error(result.error || "Could not update your plan.");
       setData((current) => current && { ...current, subscription: result.subscription });
       notify(success);
+      void refreshNotifications();
       return "";
     } catch (cause) {
       return cause instanceof Error ? cause.message : "Could not update your plan.";

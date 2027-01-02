@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getGateway } from "@/lib/payments";
-import { isBillingCycle } from "@/lib/plans";
+import { activePlanId, getPlan, isBillingCycle, type PlanId } from "@/lib/plans";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getPlanConfig, getSubscription, getUsage, isMissingTable } from "@/lib/subscriptions";
+import { getPlanConfig, getSubscription, getUsage, isMissingTable, notifyStudent } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -69,20 +69,38 @@ export async function POST(request: Request) {
         [user.id, planId, cycle, note || null],
       );
     } else if (body.action === "cancel_request") {
-      await getPool().query(
-        `UPDATE public.user_subscriptions
+      const { rows } = await getPool().query<{ plan_id: PlanId }>(
+        `WITH old AS (
+           SELECT user_id,requested_plan_id FROM public.user_subscriptions
+           WHERE user_id=$1 AND requested_plan_id IS NOT NULL FOR UPDATE
+         )
+         UPDATE public.user_subscriptions s
          SET requested_plan_id=NULL,requested_cycle=NULL,requested_note=NULL,requested_at=NULL,updated_at=CURRENT_TIMESTAMP
-         WHERE user_id=$1`,
+         FROM old WHERE s.user_id=old.user_id RETURNING old.requested_plan_id AS plan_id`,
         [user.id],
       );
+      if (rows[0]) {
+        const name = getPlan(await getPlanConfig(), rows[0].plan_id).name;
+        await notifyStudent(user.id, "Plan request withdrawn", `You withdrew your ${name} request. Your plan has not changed.`);
+      }
     } else if (body.action === "switch_free") {
-      await getPool().query(
-        `UPDATE public.user_subscriptions
+      const { rows } = await getPool().query<{ plan_id: PlanId; period_end: Date | null }>(
+        `WITH old AS (
+           SELECT user_id,plan_id,current_period_end FROM public.user_subscriptions WHERE user_id=$1 FOR UPDATE
+         )
+         UPDATE public.user_subscriptions s
          SET plan_id='free',billing_cycle=NULL,current_period_end=NULL,
              requested_plan_id=NULL,requested_cycle=NULL,requested_note=NULL,requested_at=NULL,updated_at=CURRENT_TIMESTAMP
-         WHERE user_id=$1`,
+         FROM old WHERE s.user_id=old.user_id
+         RETURNING old.plan_id,old.current_period_end AS period_end`,
         [user.id],
       );
+      const left = rows[0] && activePlanId(rows[0].plan_id, rows[0].period_end);
+      if (left && left !== "free") {
+        const config = await getPlanConfig();
+        const [leftName, freeName] = [getPlan(config, left).name, config.plans[0].name];
+        await notifyStudent(user.id, `You switched to ${freeName}`, `Your ${leftName} plan was cancelled and has ended.`);
+      }
     } else {
       return NextResponse.json({ error: "Unknown plan action." }, { status: 400 });
     }

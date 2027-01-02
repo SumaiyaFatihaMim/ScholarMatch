@@ -120,6 +120,29 @@ export async function notifyStudent(userId: string, title: string, message: stri
   }
 }
 
+/**
+ * Adds one notification after a paid plan reaches its end date. Nothing runs at that moment,
+ * so this is checked when the student's notifications load.
+ */
+export async function notifyPlanEnded(userId: string): Promise<void> {
+  try {
+    const { expiredPlanId } = await getSubscription(userId);
+    if (!expiredPlanId) return;
+    const config = await getPlanConfig();
+    const ended = getPlan(config, expiredPlanId).name;
+    await getPool().query(
+      `INSERT INTO public.user_notifications (user_id,kind,title,message,link)
+       SELECT s.user_id,'subscription_ended',$2,$3,'/subscription' FROM public.user_subscriptions s
+       WHERE s.user_id=$1 AND s.current_period_end<=CURRENT_TIMESTAMP AND NOT EXISTS (
+         SELECT 1 FROM public.user_notifications n
+         WHERE n.user_id=s.user_id AND n.kind='subscription_ended' AND n.created_at>=s.current_period_end)`,
+      [userId, `${ended} has ended`, `Your ${ended} plan reached its end date. You are on ${config.plans[0].name} now.`],
+    );
+  } catch (error) {
+    if (!isMissingTable(error)) console.error("Could not check for an ended plan", error);
+  }
+}
+
 type Quota = { denied: NextResponse; refund?: never } | { denied: null; refund: () => Promise<void> };
 const UNMETERED: Quota = { denied: null, refund: async () => {} };
 

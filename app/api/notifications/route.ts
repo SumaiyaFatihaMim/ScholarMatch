@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { notifyPlanEnded } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
   try {
+    await notifyPlanEnded(user.id);
     const [listRes, unreadRes] = await Promise.all([
       getPool().query<NotificationRow>(
         `SELECT id, kind, title, message, link, is_read, created_at

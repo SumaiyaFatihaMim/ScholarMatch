@@ -58,14 +58,30 @@ export async function startPayment(
       origin,
     });
   } catch (error) {
-    await closePayment(tranId, "failed");
+    await markClosed(tranId, "failed");
     throw error;
   }
 }
 
 /** Marks an unfinished attempt. A verified payment can still turn it into 'paid' later. */
+async function markClosed(tranId: string, status: "failed" | "cancelled"): Promise<PaymentRow | undefined> {
+  const { rows } = await getPool().query<PaymentRow>(
+    "UPDATE public.plan_payments SET status=$2 WHERE tran_id=$1 AND status='pending' RETURNING *",
+    [tranId, status],
+  );
+  return rows[0];
+}
+
+/** Closes an attempt that ended on the SSLCommerz page and tells the student once. */
 export async function closePayment(tranId: string, status: "failed" | "cancelled"): Promise<void> {
-  await getPool().query("UPDATE public.plan_payments SET status=$2 WHERE tran_id=$1 AND status='pending'", [tranId, status]);
+  const payment = await markClosed(tranId, status);
+  if (!payment) return;
+  const planName = getPlan(await getPlanConfig(), payment.plan_id).name;
+  await notifyStudent(
+    payment.user_id,
+    status === "cancelled" ? "Payment cancelled" : "Payment failed",
+    `Your ${planName} payment ${status === "cancelled" ? "was cancelled" : "did not go through"}. Your plan has not changed.`,
+  );
 }
 
 /**
