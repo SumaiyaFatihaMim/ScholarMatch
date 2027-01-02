@@ -28,6 +28,7 @@ Legend: `[x]` done · `[ ]` undone
 - [x] Mobile-responsive single-row public header with drawer, reorganized uniform `OpportunityCard` layout, tighter mobile landing spacing, and footer developer credit without raw Gmail
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`), final JSON/storage hardening, and Scholars source clarity (**Clear results**)
 - [x] Report-ready UML/ERD/DFD/Use Case/Sequence/State/Architecture diagrams with short logical names (`docs/diagrams.md`) aligned to Guest & Student roles
+- [x] Local-only `docs/reports/` folder added to `.gitignore` for private report writing
 - [x] Public page class names changed from `pub-*` to `site-*` so ad blockers no longer hide the page (`app/globals.css`, `components/public/site-chrome.tsx`)
 - [ ] Automatic deletion of data after the saved `retention_days` period
 - [x] Serverless-safe PostgreSQL pool config (`lib/db.ts`), React `cache()` auth deduplication + optional fallback on `/opportunities` (`lib/auth.ts`), and `try/catch` around session checks in `/api/workspace`

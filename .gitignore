@@ -9,6 +9,7 @@ __pycache__/
 .DS_Store
 
 # Keep documents local, push code only
+docs/reports/
 *.pdf
 *.pptx
 ~$*

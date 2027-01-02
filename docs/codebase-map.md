@@ -29,7 +29,8 @@ ScholarMatch/
 │   ├── backlog.md                        # Modular backlog with [x] / [ ] status
 │   ├── changelog.md                      # Modular changelog with [x] / [ ] status
 │   ├── codebase-map.md                   # This file
-│   └── diagrams.md                       # Report-ready ERD, Class, DFD, Use Case, Sequence, State & Architecture diagrams
+│   ├── diagrams.md                       # Report-ready ERD, Class, DFD, Use Case, Sequence, State & Architecture diagrams
+│   └── reports/                          # Local-only reports workspace (gitignored, never pushed)
 ├── lib/
 │   ├── ai.ts                             # Multi-provider AI adapter (GEMINI_EMAIL_MODELS fallback, filters thought parts, extractJsonObject)
 │   ├── auth-http.ts                      # Form/JSON auth request parser and cookie/redirect response helpers

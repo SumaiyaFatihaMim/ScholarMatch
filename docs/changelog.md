@@ -82,4 +82,5 @@ Legend: `[x]` completed · `[ ]` pending
 - [x] Brand-matched favicon and app icons (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`) using the ScholarMatch blue rounded-square `GraduationCap` logo
 - [x] Public page class names changed from `pub-*` to `site-*` so ad blockers no longer hide the page (`app/globals.css`, `components/public/site-chrome.tsx`)
 - [x] Documentation suite (`README.md`, `docs/about.md`, `docs/changelog.md`, `docs/backlog.md`, `docs/codebase-map.md`, `docs/diagrams.md`) aligned to the two-role Guest (no login) + Student (signed in) architecture
+- [x] Added local-only `docs/reports/` directory excluded via `.gitignore` so report drafts and generated report files are never pushed to GitHub
 - [x] Post-task agent automation rules (`AGENTS.md`); removed duplicate `.agents/` folder, duplicate `python/requirements.txt`, superseded docs, and optional `tests/` folder
